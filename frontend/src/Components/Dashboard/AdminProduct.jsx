@@ -1,7 +1,7 @@
-import axios from "axios";
+import { api, authHeader } from "../../lib/api";
 import { LoaderCircle, ShoppingBag, Edit3, Trash2 } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
 import AddProduct from "./AddProduct";
 import EditProduct from "./EditProduct";
 
@@ -20,12 +20,7 @@ const AdminProduct = () => {
     if (!confirmDelete) return;
 
     try {
-      const token = localStorage.getItem("token");
-      await axios.delete(`https://shopper-be-kappa.vercel.app/api/clothes/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      await api.delete(`/clothes/${id}`, authHeader());
       toast.success("Product Delete Successfully");
       setData((prev) => prev.filter((product) => product.id !== id));
     } catch {
@@ -37,13 +32,9 @@ const AdminProduct = () => {
     try {
       setLoading(true);
 
-      const url =
-        category === "ALL"
-          ? "https://shopper-be-kappa.vercel.app/api/clothes"
-          : `https://shopper-be-kappa.vercel.app/api/clothes?category=${category}`;
-
-      const res = await axios.get(url);
-      setData(res.data.data);
+      const query = category === "ALL" ? "" : `?category=${category}`;
+      const res = await api.get(`/clothes${query}`);
+      setData(res.data || []);
     } catch {
       toast.error("Faild To Fetch Category Products");
     } finally {

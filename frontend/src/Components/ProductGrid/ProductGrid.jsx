@@ -1,0 +1,253 @@
+import { useEffect, useMemo, useState } from "react";
+import { SlidersHorizontal, X } from "lucide-react";
+import ProductCard from "../ProductCard/ProductCard";
+import { Container, EmptyState, Skeleton } from "../UI/Primitives";
+import { useReveal } from "../../hooks/useReveal";
+import { useShop } from "../../Context/ShopState";
+import { CATEGORY_LABELS } from "../../lib/format";
+
+const SORTS = [
+  { value: "newest", label: "Newest" },
+  { value: "price-asc", label: "Price: Low to High" },
+  { value: "price-desc", label: "Price: High to Low" },
+  { value: "discount", label: "Biggest Discount" },
+];
+
+const ProductRail = ({ items = [], loading = false, skeletonCount = 4 }) => {
+  const ref = useReveal();
+  return (
+    <div
+      ref={ref}
+      className="reveal grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
+    >
+      {loading
+        ? Array.from({ length: skeletonCount }).map((_, i) => (
+            <div key={i} className="flex flex-col gap-3">
+              <Skeleton className="aspect-[4/5] w-full" />
+              <Skeleton className="h-3 w-2/3" />
+              <Skeleton className="h-4 w-1/3" />
+            </div>
+          ))
+        : items.map((item, i) => (
+            <ProductCard key={item.id} product={item} index={i} />
+          ))}
+    </div>
+  );
+};
+
+const ProductGrid = ({
+  items = [],
+  loading = false,
+  error = null,
+  title = "Products",
+  subtitle,
+  eyebrow,
+  showFilters = false,
+  emptyAction,
+  lockedCategory = null,
+  scoped = false,
+}) => {
+  const [sort, setSort] = useState("newest");
+  const [category, setCategory] = useState("ALL");
+  const [maxPrice, setMaxPrice] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const headRef = useReveal();
+  const gridRef = useReveal();
+  const { products } = useShop();
+
+  const pool = scoped ? items : items.length ? items : products;
+
+  const priceCeiling = useMemo(
+    () =>
+      Math.max(
+        1000,
+        ...pool.map((p) => Number(p.discountPrice) || 0),
+      ),
+    [pool],
+  );
+
+  useEffect(() => {
+    setMaxPrice(priceCeiling);
+  }, [priceCeiling]);
+
+  const categories = useMemo(() => {
+    if (lockedCategory) return [lockedCategory];
+    const set = new Set(pool.map((p) => p.category).filter(Boolean));
+    return ["ALL", ...set];
+  }, [pool, lockedCategory]);
+
+  const visible = useMemo(() => {
+    let list = pool.filter((p) => {
+      if (lockedCategory && p.category !== lockedCategory) return false;
+      if (category !== "ALL" && p.category !== category) return false;
+      if (maxPrice && Number(p.discountPrice) > maxPrice) return false;
+      return true;
+    });
+
+    list = [...list];
+    if (sort === "price-asc") {
+      list.sort((a, b) => a.discountPrice - b.discountPrice);
+    } else if (sort === "price-desc") {
+      list.sort((a, b) => b.discountPrice - a.discountPrice);
+    } else if (sort === "discount") {
+      list.sort(
+        (a, b) =>
+          (b.price - b.discountPrice) / b.price -
+          (a.price - a.discountPrice) / a.price,
+      );
+    } else {
+      list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+    return list;
+  }, [pool, sort, category, maxPrice, lockedCategory]);
+
+  return (
+    <Container className="py-12 sm:py-16">
+      <div ref={headRef} className="reveal">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            {eyebrow ? (
+              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+                {eyebrow}
+              </span>
+            ) : null}
+            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              {title}
+            </h2>
+            {subtitle ? (
+              <p className="mt-2 text-sm text-neutral-500">{subtitle}</p>
+            ) : null}
+          </div>
+
+          {showFilters ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((v) => !v)}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-ink lg:hidden"
+              >
+                <SlidersHorizontal size={15} />
+                Filters
+              </button>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                aria-label="Sort products"
+                className="h-10 rounded-full border border-line bg-white px-4 text-sm font-medium text-ink outline-none transition-colors hover:border-ink"
+              >
+                {SORTS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+        </div>
+
+        {showFilters ? (
+          <div
+            className={`mt-5 flex flex-col gap-4 rounded-2xl border border-line bg-mist/60 p-4 lg:flex-row lg:items-center ${
+              filtersOpen ? "block" : "hidden lg:flex"
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {!lockedCategory ? (
+                <button
+                  type="button"
+                  onClick={() => setCategory("ALL")}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
+                    category === "ALL"
+                      ? "bg-ink text-white"
+                      : "bg-white text-ink border border-line hover:border-ink"
+                  }`}
+                >
+                  All
+                </button>
+              ) : null}
+              {categories.filter((c) => c !== "ALL").map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCategory(c)}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
+                    category === c || lockedCategory === c
+                      ? "bg-ink text-white"
+                      : "bg-white text-ink border border-line hover:border-ink"
+                  }`}
+                >
+                  {CATEGORY_LABELS[c] || c}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-3 lg:ml-auto">
+              <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                Max {maxPrice}
+              </span>
+              <input
+                type="range"
+                min={100}
+                max={priceCeiling}
+                step={50}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Number(e.target.value))}
+                aria-label="Maximum price"
+                className="w-40 accent-[var(--color-brand)]"
+              />
+              {(category !== "ALL" || maxPrice !== priceCeiling) &&
+              !lockedCategory ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory("ALL");
+                    setMaxPrice(priceCeiling);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand"
+                >
+                  <X size={12} /> Reset
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="mt-8">
+        {loading ? (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="flex flex-col gap-3">
+                <Skeleton className="aspect-[4/5] w-full" />
+                <Skeleton className="h-3 w-2/3" />
+                <Skeleton className="h-4 w-1/3" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <EmptyState
+            title="Could not load products"
+            description={error}
+          />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            title="No products found"
+            description="Try adjusting your filters or browse another category."
+            action={emptyAction}
+          />
+        ) : (
+          <div
+            ref={gridRef}
+            className="reveal grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
+          >
+            {visible.map((item, i) => (
+              <ProductCard key={item.id} product={item} index={i} />
+            ))}
+          </div>
+        )}
+      </div>
+    </Container>
+  );
+};
+
+export { ProductRail, ProductGrid };
+export default ProductGrid;

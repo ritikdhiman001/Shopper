@@ -1,12 +1,16 @@
 import { Outlet, Route, Routes } from "react-router-dom";
 import Navbar from "../Components/Navbar/Navbar";
-import Shop from "../Pages/Shop";
+import Home from "../Pages/Shop";
+import ShopAll from "../Pages/ShopAll";
 import { Product } from "../Pages/Product";
 import { Cart } from "../Pages/Cart";
+import { Checkout } from "../Pages/Checkout";
+import Orders from "../Pages/Orders";
+import Wishlist from "../Pages/Wishlist";
 import Footer from "../Components/Footer/Footer";
 import Signup from "../Pages/Signup";
 import Login from "../Pages/Login";
-import CategoryPage from "../Pages/CategoryPage ";
+import CategoryPage from "../Pages/CategoryPage";
 import ScrollToTop from "./ScrollToTop";
 import AdminDashboard from "../Components/Dashboard/AdminDashboard";
 import AdminLogin from "../Components/Dashboard/AdminLogin";
@@ -18,11 +22,13 @@ import Sales from "../Components/Dashboard/Sales";
 
 const UserLayout = () => {
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <Navbar />
-      <Outlet />
+      <main className="flex-1">
+        <Outlet />
+      </main>
       <Footer />
-    </>
+    </div>
   );
 };
 
@@ -31,19 +37,23 @@ function Navigations() {
     <>
       <ScrollToTop />
       <Routes>
-        {/* User Routes */}
+        {/* Storefront */}
         <Route element={<UserLayout />}>
-          <Route path="/" element={<Shop />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/shop" element={<ShopAll />} />
           <Route path="/category/:type" element={<CategoryPage />} />
           <Route path="/product/:productId" element={<Product />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/wishlist" element={<Wishlist />} />
         </Route>
 
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/adminlogin" element={<AdminLogin />} />
 
-        {/* Admin Routes */}
+        {/* Admin */}
         <Route
           path="/admin"
           element={

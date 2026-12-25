@@ -1,90 +1,133 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ChevronDown,
+  CreditCard,
+  Instagram,
+  MessageCircle,
+  Truck,
+} from "lucide-react";
+import { Container } from "../UI/Primitives";
+
+const COLUMNS = [
+  {
+    title: "Shop",
+    links: [
+      { label: "Men", to: "/category/mens" },
+      { label: "Women", to: "/category/womens" },
+      { label: "Kids", to: "/category/kids" },
+      { label: "All products", to: "/shop" },
+      { label: "Wishlist", to: "/wishlist" },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { label: "My orders", to: "/orders" },
+      { label: "Login", to: "/login" },
+      { label: "Create account", to: "/signup" },
+      { label: "Admin dashboard", to: "/adminlogin" },
+    ],
+  },
+];
 
 const Footer = () => {
-  const today = new Date();
+  const [open, setOpen] = useState(null);
+  const year = new Date().getFullYear();
+
   return (
-    <footer className="flex flex-col justify-center items-center gap-8 p-8 bg-white">
-      <div className="flex items-center gap-4">
-        <img
-          src="https://res.cloudinary.com/dpqggtyjw/image/upload/v1771500056/logo_big_ayetdt.png"
-          alt="logo"
-          className="w-20 lg:w-16"
-        />
-        <p className="text-[#383838] text-4xl font-bold tracking-tight">
-          SHOPPER
-        </p>
-      </div>
-      <ul className="flex flex-wrap justify-center items-center list-none gap-6 lg:gap-12 text-3xl lg:text-lg font-medium">
-        <Link
-          to="/category/mens"
-          className="cursor-pointer hover:underline transition-colors duration-300"
-        >
-          Men
-        </Link>
-        <Link
-          to="/category/womens"
-          className="cursor-pointer hover:underline transition-colors duration-300"
-        >
-          Women
-        </Link>
-        <Link
-          to="/category/kids"
-          className="cursor-pointer hover:underline transition-colors duration-300"
-        >
-          Kids
-        </Link>
-        <Link className="cursor-pointer hover:underline transition-colors duration-300">
-          About
-        </Link>
-        <Link className="cursor-pointer hover:underline transition-colors duration-300">
-          Contact
-        </Link>
-      </ul>
+    <footer className="mt-20 border-t border-line bg-ink text-white">
+      <Container className="py-14">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+          <div className="lg:pr-8">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand font-display text-lg font-bold">
+                S
+              </span>
+              <span className="font-display text-xl font-bold">SHOPPER</span>
+            </div>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/55">
+              Everyday essentials and trend-led fashion for men, women and kids.
+              Free shipping over ₹999 and easy 7-day returns.
+            </p>
+            <div className="mt-5 flex gap-2">
+              {[
+                { Icon: Instagram, href: "https://www.instagram.com/" },
+                { Icon: MessageCircle, href: "https://web.whatsapp.com/" },
+                { Icon: CreditCard, href: "https://www.razorpay.com/" },
+              ].map(({ Icon, href }) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Social link"
+                  className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand"
+                >
+                  <Icon size={17} />
+                </a>
+              ))}
+            </div>
+          </div>
 
-      <div className="flex gap-4 ">
-        <Link
-          to="https://www.instagram.com/"
-          target="_blank"
-          className="p-3 bg-[#fbfbfb] border border-[#ebebeb] rounded-xl cursor-pointer hover:bg-gray-100 transition-colors"
-        >
-          <img
-            src="https://res.cloudinary.com/dpqggtyjw/image/upload/v1771500562/instagram_icon_mxnmqm.png"
-            alt="instagram"
-            className="w-10 lg:w-5"
-          />
-        </Link>
-        <Link
-          to="https://web.whatsapp.com/"
-          target="_blank"
-          className="p-3 bg-[#fbfbfb] border border-[#ebebeb] rounded-xl cursor-pointer hover:bg-gray-100 transition-colors"
-        >
-          <img
-            src="https://res.cloudinary.com/dpqggtyjw/image/upload/v1771500541/whatsapp_icon_gws434.png"
-            alt="whatsapp"
-            className="w-10 lg:w-5"
-          />
-        </Link>
-        <Link
-          to="https://www.pinterest.com/"
-          target="_blank"
-          className="p-3 bg-[#fbfbfb] border border-[#ebebeb] rounded-xl cursor-pointer hover:bg-gray-100 transition-colors"
-        >
-          <img
-            src="https://res.cloudinary.com/dpqggtyjw/image/upload/v1771500604/pintester_icon_nmwqhd.png"
-            alt="pinterest"
-            className="w-10 lg:w-5"
-          />
-        </Link>
-      </div>
-
-      <div className="flex flex-col items-center gap-6 w-full mt-10 text-[#1a1a1a]">
-        <hr className="w-[85%] border-none h-[1.5px] bg-gray-200" />
-        <div className="text-center px-4">
-          <p className="text-2xl lg:text-base font-medium text-gray-500">
-            Copyright © {today.getFullYear()} - All Rights Reserved
-          </p>
+          {COLUMNS.map((col) => (
+            <div key={col.title}>
+              <button
+                type="button"
+                onClick={() => setOpen(open === col.title ? null : col.title)}
+                className="flex w-full items-center justify-between font-display text-sm font-semibold uppercase tracking-[0.18em] text-white/80 md:block"
+              >
+                {col.title}
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform md:hidden ${
+                    open === col.title ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              <ul
+                className={`mt-4 flex-col gap-2.5 text-sm text-white/55 ${
+                  open === col.title ? "flex" : "hidden md:flex"
+                }`}
+              >
+                {col.links.map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      to={link.to}
+                      className="transition-colors hover:text-brand"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      </div>
+
+        <div className="mt-12 grid gap-3 border-t border-white/10 pt-8 sm:grid-cols-3">
+          {[
+            { Icon: Truck, title: "Free shipping", text: "On orders over ₹999" },
+            { Icon: CreditCard, title: "Secure payments", text: "UPI, cards & COD" },
+            { Icon: MessageCircle, title: "24/7 support", text: "We reply within a day" },
+          ].map(({ Icon, title, text }) => (
+            <div key={title} className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-white/10">
+                <Icon size={17} />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">{title}</p>
+                <p className="text-xs text-white/50">{text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/45 sm:flex-row">
+          <p>© {year} Shopper. All rights reserved.</p>
+          <p>Designed for fast, modern shopping everywhere.</p>
+        </div>
+      </Container>
     </footer>
   );
 };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { login } from "../../lib/api";
 import { toast } from "react-hot-toast";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -26,9 +26,9 @@ const AdminLogin = () => {
 
     try {
       setLoading(true);
-      const res = await axios.post("https://shopper-be-kappa.vercel.app/api/login", formData);
+      const res = await login(formData);
 
-      const { token, user } = res.data;
+      const { token, user } = res;
 
       if (user.role !== "ADMIN") {
         toast.error("Access Denied, Only Login Admin.");
@@ -40,7 +40,7 @@ const AdminLogin = () => {
 
       navigate("/admin");
     } catch (error) {
-      toast.error(error.response?.data?.message || "Login Failed");
+      toast.error(error.message || "Login Failed");
     } finally {
       setLoading(false);
     }

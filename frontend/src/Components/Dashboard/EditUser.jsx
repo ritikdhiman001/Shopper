@@ -1,7 +1,7 @@
-import axios from "axios";
+import { api, authHeader } from "../../lib/api";
 import { X } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { useState } from "react";
-import toast from "react-hot-toast";
 
 const EditUser = ({ user, onClose, refreshUser }) => {
   const { name, email, address, phone } = user;
@@ -23,24 +23,12 @@ const EditUser = ({ user, onClose, refreshUser }) => {
     e.preventDefault();
 
     try {
-      const token = localStorage.getItem("token");
-      await axios.put(
-        `https://shopper-be-kappa.vercel.app/api/admin/user/${user.id}`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
+      await api.put(`/admin/user/${user.id}`, formData, authHeader());
       toast.success("User Update Successfully");
       refreshUser();
       onClose();
     } catch (error) {
-      const message =
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        "Failed To Update User";
+      const message = error.message || "Failed To Update User";
 
       toast.error(message);
       console.error(error);

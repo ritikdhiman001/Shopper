@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { useState } from "react";
-import axios from "axios";
-import toast from "react-hot-toast";
+import { api, authHeader } from "../../lib/api";
 
 const AddProduct = ({ onClose, refreshProducts }) => {
   const [formData, setFormData] = useState({
@@ -26,7 +26,6 @@ const AddProduct = ({ onClose, refreshProducts }) => {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem("token");
 
       const form = new FormData();
       form.append("name", formData.name);
@@ -42,19 +41,12 @@ const AddProduct = ({ onClose, refreshProducts }) => {
 
       form.append("image", selectedFile);
 
-      await axios.post("https://shopper-be-kappa.vercel.app/api/clothes", form, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      await api.postForm("/clothes", form, authHeader());
       toast.success("Product Added Successfully");
       refreshProducts();
       onClose();
     } catch (error) {
-      const message =
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        "Something went wrong";
+      const message = error.message || "Something went wrong";
 
       toast.error(message);
     } finally {

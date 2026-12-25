@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { useEffect, useState } from "react";
-import axios from "axios";
-import toast from "react-hot-toast";
+import { api, authHeader } from "../../lib/api";
 
 const EditProduct = ({ product, onClose, refreshProducts }) => {
   const [selectedFile, setSelectedFile] = useState(null);
@@ -46,7 +46,6 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem("token");
       const form = new FormData();
       form.append("name", formData.name);
       form.append("price", formData.price);
@@ -57,11 +56,7 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       if (selectedFile) {
         form.append("image", selectedFile);
       }
-      await axios.put(`https://shopper-be-kappa.vercel.app/api/clothes/${product.id}`, form, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      await api.putForm(`/clothes/${product.id}`, form, authHeader());
       toast.success("Product Update Successfully");
       refreshProducts();
       onClose();

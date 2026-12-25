@@ -1,120 +1,121 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Eye, EyeOff, Home, Lock, Mail, Phone, User } from "lucide-react";
 import { toast } from "react-hot-toast";
-import axios from "axios";
-import { ArrowLeft } from "lucide-react";
-import { Eye, EyeOff } from "lucide-react";
+import { register } from "../lib/api";
+import { Button } from "../Components/UI/Primitives";
+import { AuthShell } from "./Login";
+
+const field =
+  "h-12 w-full rounded-2xl border border-line bg-white pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
+
+const FIELDS = [
+  { name: "name", label: "Full name", Icon: User, type: "text" },
+  { name: "email", label: "Email address", Icon: Mail, type: "email" },
+  { name: "phone", label: "Phone number", Icon: Phone, type: "tel" },
+  { name: "address", label: "Address", Icon: Home, type: "text" },
+];
 
 function Signup() {
   const [formData, setFormData] = useState({
     name: "",
+    email: "",
     phone: "",
     address: "",
-    email: "",
     password: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleValue = (event) => {
-    setFormData({ ...formData, [event.target.name]: event.target.value });
-  };
-
-  const handleSubmit = async () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
     setLoading(true);
     try {
-      const res = await axios.post(
-        "https://shopper-be-kappa.vercel.app/api/register",
-        formData,
-      );
-      toast.success(res.data.message || "Registration Successful!");
+      const res = await register(formData);
+      toast.success(res.message || "Account created");
       navigate("/login");
-    } catch (error) {
-      const errorMsg = error.response?.data?.message || error.message;
-      toast.error(errorMsg);
+    } catch (err) {
+      setError(err.message || "Registration failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 py-8 md:py-6 flex justify-center items-center px-4">
-      <div className="w-full max-w-md md:max-w-xl bg-white rounded-2xl md:rounded-3xl p-6 sm:p-10 md:p-14 shadow-xl border border-gray-100 flex flex-col gap-4 md:gap-6">
-        <Link
-          to="/"
-          className="text-sm font-medium text-gray-500 hover:text-black flex items-center gap-2 mb-8 transition-colors group"
-        >
-          <ArrowLeft
-            size={16}
-            className="group-hover:-translate-x-1 transition-transform"
-          />
-          Back to site
-        </Link>
-        <header>
-          <h1 className="text-[#171717] text-2xl md:text-4xl font-bold text-center">
-            Create Account
-          </h1>
-          <p className="text-center text-gray-500 text-sm md:text-base mt-2">
-            Join us to buy products
-          </p>
-        </header>
-
-        <div className="flex flex-col gap-4 mt-2">
-          {[
-            { name: "name", placeholder: "Your Name", type: "text" },
-            { name: "phone", placeholder: "Phone Number", type: "tel" },
-            { name: "address", placeholder: "Your Address", type: "text" },
-            { name: "email", placeholder: "Email Address", type: "email" },
-          ].map((input) => (
-            <input
-              key={input.name}
-              type={input.type}
-              name={input.name}
-              placeholder={input.placeholder}
-              onChange={handleValue}
-              className="h-12 md:h-14 w-full pl-5 border border-gray-300 rounded-xl outline-none text-gray-700 text-base md:text-lg focus:border-black focus:ring-1 focus:ring-black transition-all"
+    <AuthShell
+      title="Create your account"
+      subtitle="Join Shopper for faster checkout, order tracking and member pricing."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="font-semibold text-ink underline-offset-4 hover:underline">
+            Login
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+        {FIELDS.map(({ name, label, Icon, type }) => (
+          <div key={name} className="relative">
+            <Icon
+              size={16}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
             />
-          ))}
-        </div>
+            <input
+              required
+              type={type}
+              name={name}
+              placeholder={label}
+              value={formData[name]}
+              onChange={(e) =>
+                setFormData((p) => ({ ...p, [name]: e.target.value }))
+              }
+              className={field}
+            />
+          </div>
+        ))}
+
         <div className="relative">
+          <Lock
+            size={16}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+          />
           <input
+            required
             type={showPassword ? "text" : "password"}
             name="password"
             placeholder="Password"
-            onChange={handleValue}
-            className="h-12 md:h-14 w-full pl-5 border border-gray-300 rounded-xl outline-none text-gray-700 text-base md:text-lg focus:border-black focus:ring-1 focus:ring-black transition-all"
+            value={formData.password}
+            onChange={(e) =>
+              setFormData((p) => ({ ...p, password: e.target.value }))
+            }
+            className={`${field} pr-12`}
           />
-
-          <span
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500"
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((v) => !v)}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 transition-colors hover:text-ink"
           >
-            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-          </span>
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
         </div>
 
-        <button
-          onClick={handleSubmit}
-          disabled={loading}
-          className={`w-full h-12 md:h-14 text-white bg-black mt-2 rounded-xl text-lg md:text-xl font-semibold cursor-pointer active:scale-95 transition-all shadow-md ${
-            loading ? "opacity-70 cursor-not-allowed" : ""
-          }`}
-        >
-          {loading ? "Creating Account..." : "Continue"}
-        </button>
+        {error ? (
+          <p className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600">
+            {error}
+          </p>
+        ) : null}
 
-        <p className="mt-2 text-[#5c5c5c] text-sm md:text-base font-medium text-center">
-          Already have an account?{" "}
-          <Link to="/login">
-            <span className="text-black font-bold hover:underline underline-offset-4 ml-1">
-              Login here
-            </span>
-          </Link>
-        </p>
-      </div>
-    </div>
+        <Button type="submit" size="lg" className="mt-2 w-full" disabled={loading}>
+          {loading ? "Creating account…" : "Create account"}
+          {!loading ? <ArrowRight size={16} /> : null}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
 

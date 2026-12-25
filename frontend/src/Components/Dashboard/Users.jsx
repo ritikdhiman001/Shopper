@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import toast from "react-hot-toast";
+import { api, authHeader } from "../../lib/api";
 import { LoaderCircle, UserPen, Trash2, UsersIcon } from "lucide-react";
+import { toast } from "react-hot-toast";
 import EditUser from "./EditUser";
 
 const Users = () => {
@@ -14,15 +14,7 @@ const Users = () => {
 
     if (!confirmDelete) return;
     try {
-      const token = localStorage.getItem("token");
-      await axios.delete(
-        `https://shopper-be-kappa.vercel.app/api/admin/user/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
+      await api.delete(`/admin/user/${id}`, authHeader());
       toast.success("User Delete Successfully");
 
       setData((prev) => prev.filter((user) => user.id !== id));
@@ -34,14 +26,8 @@ const Users = () => {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const token = localStorage.getItem("token");
-      const res = await axios.get(
-        "https://shopper-be-kappa.vercel.app/api/admin/users",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      setData(res.data.data);
+      const res = await api.get("/admin/users", authHeader());
+      setData(res.data || []);
     } catch (error) {
       toast.error("Failed to fetch user data");
       console.error(error);

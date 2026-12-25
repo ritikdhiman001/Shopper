@@ -1,105 +1,140 @@
-import axios from "axios";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { ArrowLeft, Eye, EyeClosed } from "lucide-react";
+import { login } from "../lib/api";
+import { Button } from "../Components/UI/Primitives";
+
+export const AuthShell = ({ title, subtitle, children, footer }) => (
+  <div className="relative min-h-screen overflow-hidden bg-mist px-4 py-10 sm:py-16">
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand/15 blur-[100px] animate-float-slow"
+    />
+    <div className="relative mx-auto w-full max-w-md">
+      <Link
+        to="/"
+        className="group inline-flex items-center gap-2 text-sm font-medium text-neutral-500 transition-colors hover:text-ink"
+      >
+        <ArrowLeft
+          size={16}
+          className="transition-transform group-hover:-translate-x-1"
+        />
+        Back to store
+      </Link>
+
+      <div className="mt-6 animate-rise rounded-3xl border border-line bg-white p-7 shadow-[0_30px_80px_-50px_rgba(11,11,15,0.5)] sm:p-10">
+        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-ink font-display text-lg font-bold text-white">
+          S
+        </div>
+        <h1 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          {title}
+        </h1>
+        <p className="mt-1.5 text-sm text-neutral-500">{subtitle}</p>
+        <div className="mt-7">{children}</div>
+      </div>
+
+      <p className="mt-5 text-center text-sm text-neutral-500">{footer}</p>
+    </div>
+  </div>
+);
+
+const field =
+  "h-12 w-full rounded-2xl border border-line bg-white pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
 
 function Login() {
-  const [loginData, setLoginData] = useState({ email: "", password: "" });
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    setLoginData({ ...loginData, [e.target.name]: e.target.value });
-  };
-
-  const handleLogin = async () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
     setLoading(true);
     try {
-      const res = await axios.post(
-        "https://shopper-be-kappa.vercel.app/api/login",
-        loginData,
-      );
-
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("user", JSON.stringify(res.data.user));
-      toast.success(res.data.message);
+      const res = await login(credentials);
+      localStorage.setItem("token", res.token);
+      localStorage.setItem("user", JSON.stringify(res.user));
+      toast.success(res.message || "Welcome back");
       navigate("/");
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Login failed");
+    } catch (err) {
+      setError(err.message || "Login failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 py-10 md:py-20 flex justify-center items-center px-4">
-      <div className="w-full max-w-2xl bg-white rounded-2xl md:rounded-3xl p-6 sm:p-10 md:p-14 shadow-xl border border-gray-100 flex flex-col gap-4 md:gap-6">
-        <Link
-          to="/"
-          className="text-sm font-medium text-gray-500 hover:text-black flex items-center gap-2 mb-8 transition-colors group"
-        >
-          <ArrowLeft
+    <AuthShell
+      title="Welcome back"
+      subtitle="Login to track orders, save favourites and check out faster."
+      footer={
+        <>
+          New to Shopper?{" "}
+          <Link to="/signup" className="font-semibold text-ink underline-offset-4 hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+        <div className="relative">
+          <Mail
             size={16}
-            className="group-hover:-translate-x-1 transition-transform"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
           />
-          Back to site
-        </Link>
-        <header>
-          <h1 className="text-[#171717] text-3xl md:text-4xl font-bold text-center">
-            Welcome Back
-          </h1>
-          <p className="text-center text-gray-500 text-sm mt-2">
-            Please enter your details to login
-          </p>
-        </header>
-
-        <div className="flex flex-col gap-4 mt-2">
           <input
             type="email"
-            placeholder="Email Address"
+            required
             name="email"
-            onChange={handleChange}
-            className="h-12 md:h-16 w-full pl-6 border border-[#c3c3c3] rounded-xl outline-none text-[#5c5c5c] text-base md:text-lg focus:border-black focus:ring-1 focus:ring-black transition-all"
+            placeholder="Email address"
+            value={credentials.email}
+            onChange={(e) =>
+              setCredentials((p) => ({ ...p, email: e.target.value }))
+            }
+            className={field}
           />
         </div>
         <div className="relative">
+          <Lock
+            size={16}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+          />
           <input
             type={showPassword ? "text" : "password"}
-            placeholder="Password"
+            required
             name="password"
-            onChange={handleChange}
-            className="h-12 md:h-16 w-full pl-6 border border-[#c3c3c3] rounded-xl outline-none text-[#5c5c5c] text-base md:text-lg focus:border-black focus:ring-1 focus:ring-black transition-all"
+            placeholder="Password"
+            value={credentials.password}
+            onChange={(e) =>
+              setCredentials((p) => ({ ...p, password: e.target.value }))
+            }
+            className={`${field} pr-12`}
           />
-          <span
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-6 top-1/2 transform -translate-y-1/2 text-[#5c5c5c] cursor-pointer"
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            onClick={() => setShowPassword((v) => !v)}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 transition-colors hover:text-ink"
           >
-            {showPassword ? <EyeClosed /> : <Eye />}
-          </span>
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
         </div>
 
-        <button
-          onClick={handleLogin}
-          disabled={loading}
-          className={`w-full h-12 md:h-16 text-white bg-black mt-2 rounded-xl text-lg md:text-xl font-semibold cursor-pointer active:scale-95 transition-all shadow-md  ${
-            loading ? "opacity-70 cursor-not-allowed" : ""
-          }`}
-        >
-          {loading ? "Logging in..." : "Login"}
-        </button>
+        {error ? (
+          <p className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600">
+            {error}
+          </p>
+        ) : null}
 
-        <p className="mt-2 text-[#5c5c5c] text-sm md:text-base font-medium text-center">
-          Don&apos;t have an account yet?{" "}
-          <Link to="/signup">
-            <span className="text-black font-bold hover:underline underline-offset-4 ml-1">
-              Signup here
-            </span>
-          </Link>
-        </p>
-      </div>
-    </div>
+        <Button type="submit" size="lg" className="mt-2 w-full" disabled={loading}>
+          {loading ? "Logging in…" : "Login"}
+          {!loading ? <ArrowRight size={16} /> : null}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
 
