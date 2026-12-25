@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Heart, Plus, Check } from "lucide-react";
+import { Heart, Plus, Check, GitCompareArrows } from "lucide-react";
 import { useShop } from "../../Context/ShopState";
 import { currency, discountPercent } from "../../lib/format";
 import { Rating } from "../UI/Primitives";
@@ -7,7 +7,15 @@ import { optimizeImage, srcSet } from "../../lib/image";
 import Highlight from "../Search/Highlight";
 
 const ProductCard = ({ product, index = 0, compact = false, highlight = "" }) => {
-  const { addToCart, cartItems, wishlist, toggleWishlist } = useShop();
+  const {
+    addToCart,
+    cartItems,
+    wishlist,
+    toggleWishlist,
+    compare,
+    compareLimit,
+    toggleCompare,
+  } = useShop();
   if (!product) return null;
 
   const { id, name, image, price, discountPrice, category } = product;
@@ -17,6 +25,8 @@ const ProductCard = ({ product, index = 0, compact = false, highlight = "" }) =>
   const reviewCount = Number(product.reviewCount ?? product.ratingCount ?? 0);
   const wished = wishlist.includes(id);
   const inCart = Boolean(cartItems[id]);
+  const comparing = compare.includes(id);
+  const compareFull = !comparing && compare.length >= compareLimit;
 
   return (
     <article
@@ -61,6 +71,22 @@ const ProductCard = ({ product, index = 0, compact = false, highlight = "" }) =>
           }`}
         >
           <Heart size={16} className={wished ? "fill-current" : ""} />
+        </button>
+
+        <button
+          type="button"
+          aria-label={comparing ? "Remove from compare" : "Add to compare"}
+          aria-pressed={comparing}
+          disabled={compareFull}
+          onClick={() => toggleCompare(id)}
+          title={compareFull ? "Compare list is full" : "Compare"}
+          className={`absolute right-3 top-14 grid h-9 w-9 place-items-center rounded-full backdrop-blur transition-all duration-200 active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 ${
+            comparing
+              ? "bg-ink text-on-ink"
+              : "bg-surface/85 text-ink hover:bg-surface"
+          }`}
+        >
+          <GitCompareArrows size={16} />
         </button>
 
         <button

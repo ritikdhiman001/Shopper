@@ -6,6 +6,12 @@ import {
   MAX_QUANTITY,
   SHIPPING_FEE,
 } from "../lib/format";
+import {
+  COMPARE_LIMIT,
+  removeCompareId,
+  sanitizeCompare,
+  toggleCompareId,
+} from "../lib/compare";
 import { ShopContext, COUPONS } from "./ShopState";
 
 /**
@@ -49,6 +55,9 @@ const readUser = () => {
 const ShopContextProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState(() => readStorage("cart", {}));
   const [wishlist, setWishlist] = useState(() => readStorage("wishlist", []));
+  const [compare, setCompare] = useState(() =>
+    sanitizeCompare(readStorage("shopper-compare", [])),
+  );
   const [orders, setOrders] = useState(() => readStorage("orders", []));
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -105,6 +114,7 @@ const ShopContextProvider = ({ children }) => {
 
   useEffect(() => writeStorage("cart", cartItems), [cartItems]);
   useEffect(() => writeStorage("wishlist", wishlist), [wishlist]);
+  useEffect(() => writeStorage("shopper-compare", compare), [compare]);
   useEffect(() => writeStorage("orders", orders), [orders]);
   useEffect(() => writeStorage("coupon", coupon), [coupon]);
 
@@ -119,6 +129,17 @@ const ShopContextProvider = ({ children }) => {
         Object.entries(prev).filter(([id]) => valid.has(String(id))),
       );
       return Object.keys(next).length === Object.keys(prev).length ? prev : next;
+    });
+  }, [products, productsLoading, productsError]);
+
+  // Drop compare entries for products that no longer exist, mirroring the
+  // cart prune so a stale id never leaves a blank column on the compare page.
+  useEffect(() => {
+    if (productsLoading || productsError || !products.length) return;
+    setCompare((prev) => {
+      const valid = new Set(products.map((p) => String(p.id)));
+      const next = prev.filter((id) => valid.has(String(id)));
+      return next.length === prev.length ? prev : next;
     });
   }, [products, productsLoading, productsError]);
 
@@ -166,6 +187,30 @@ const ShopContextProvider = ({ children }) => {
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   }, []);
+
+  /**
+   * Adds/removes a product from the comparison list.
+   * @returns {"added" | "removed" | "full"} lets callers show the right toast.
+   */
+  const toggleCompare = useCallback(
+    (id) => {
+      const result = toggleCompareId(compare, id);
+      setCompare(result.list);
+      return result.status;
+    },
+    [compare],
+  );
+
+  const removeCompare = useCallback((id) => {
+    setCompare((prev) => removeCompareId(prev, id));
+  }, []);
+
+  const clearCompare = useCallback(() => setCompare([]), []);
+
+  const isComparing = useCallback(
+    (id) => compare.some((item) => String(item) === String(id)),
+    [compare],
+  );
 
   const cartCount = useMemo(
     () => Object.values(cartItems).reduce((a, b) => a + b, 0),
@@ -321,6 +366,12 @@ const ShopContextProvider = ({ children }) => {
     clearCart,
     wishlist,
     toggleWishlist,
+    compare,
+    compareLimit: COMPARE_LIMIT,
+    toggleCompare,
+    removeCompare,
+    clearCompare,
+    isComparing,
     products,
     productsLoading,
     productsError,

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Check,
   ChevronRight,
+  GitCompareArrows,
   Heart,
   Minus,
   Plus,
@@ -40,7 +41,16 @@ const PERKS = [
 
 export const Product = () => {
   const { productId } = useParams();
-  const { addToCart, setCartOpen, wishlist, toggleWishlist, products } = useShop();
+  const {
+    addToCart,
+    setCartOpen,
+    wishlist,
+    toggleWishlist,
+    products,
+    compare,
+    compareLimit,
+    toggleCompare,
+  } = useShop();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -128,11 +138,20 @@ export const Product = () => {
 
   const off = discountPercent(product.price, product.discountPrice);
   const wished = wishlist.includes(product.id);
+  const comparing = compare.includes(product.id);
+  const compareFull = !comparing && compare.length >= compareLimit;
 
   const handleAdd = () => {
     addToCart(product.id, qty);
     toast.success(`${product.name} added to bag`);
     setCartOpen(true);
+  };
+
+  const handleCompare = () => {
+    const status = toggleCompare(product.id);
+    if (status === "added") toast.success("Added to compare");
+    else if (status === "removed") toast("Removed from compare", { icon: "🧺" });
+    else toast.error(`You can compare up to ${compareLimit} products`);
   };
 
   return (
@@ -252,6 +271,22 @@ export const Product = () => {
                 }`}
               >
                 <Heart size={18} className={wished ? "fill-current" : ""} />
+              </button>
+
+              <button
+                type="button"
+                aria-label={comparing ? "Remove from compare" : "Add to compare"}
+                aria-pressed={comparing}
+                disabled={compareFull}
+                onClick={handleCompare}
+                title={compareFull ? "Compare list is full" : "Compare"}
+                className={`grid h-12 w-12 place-items-center rounded-full border transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+                  comparing
+                    ? "border-ink bg-ink text-on-ink"
+                    : "border-line text-ink hover:border-ink"
+                }`}
+              >
+                <GitCompareArrows size={18} />
               </button>
             </div>
 
