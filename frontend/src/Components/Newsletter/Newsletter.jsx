@@ -52,7 +52,7 @@ export const Newsletter = () => {
         </div>
 
         {done ? (
-          <p className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-5 py-3 text-sm font-semibold text-emerald-700">
+          <p className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-5 py-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
             <Check size={16} /> You&apos;re on the list. Welcome in!
           </p>
         ) : (

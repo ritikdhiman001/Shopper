@@ -92,7 +92,7 @@ export const CartItems = () => {
                       type="button"
                       aria-label="Remove item"
                       onClick={() => setQuantity(product.id, 0)}
-                      className="shrink-0 rounded-full p-1.5 text-faint transition-colors hover:bg-red-50 hover:text-red-600"
+                      className="shrink-0 rounded-full p-1.5 text-faint transition-colors hover:bg-red-500/10 hover:text-red-600"
                     >
                       <Trash2 size={16} />
                     </button>

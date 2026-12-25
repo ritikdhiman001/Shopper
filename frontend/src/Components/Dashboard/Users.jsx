@@ -136,7 +136,7 @@ const Users = () => {
                           type="button"
                           onClick={() => deleteUser(elem.id)}
                           aria-label={`Delete ${elem.name}`}
-                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-red-600"
+                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-600"
                           title="Delete User"
                         >
                           <Trash2 size={17} />

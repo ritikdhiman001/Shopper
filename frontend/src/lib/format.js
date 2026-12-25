@@ -54,10 +54,22 @@ export const normalizeCategory = (value) =>
 export const categorySlug = (value) => CATEGORY_SLUGS[normalizeCategory(value)];
 
 export const ORDER_STATUS = {
-  PLACED: { label: "Order placed", tone: "bg-amber-50 text-amber-700" },
-  PACKED: { label: "Packed", tone: "bg-sky-50 text-sky-700" },
-  SHIPPED: { label: "Shipped", tone: "bg-indigo-50 text-indigo-700" },
-  DELIVERED: { label: "Delivered", tone: "bg-emerald-50 text-emerald-700" },
+  PLACED: {
+    label: "Order placed",
+    tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+  PACKED: {
+    label: "Packed",
+    tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  },
+  SHIPPED: {
+    label: "Shipped",
+    tone: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  },
+  DELIVERED: {
+    label: "Delivered",
+    tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
 };
 
 export const PAYMENT_METHODS = {

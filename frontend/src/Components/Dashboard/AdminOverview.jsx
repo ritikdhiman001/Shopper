@@ -64,25 +64,27 @@ const AdminOverview = () => {
   }, [fetchOverview]);
 
   // Revenue is best effort — the payments table may not be migrated yet.
-  useEffect(() => {
-    let active = true;
-    getPayments()
-      .then((res) => {
-        if (active) setRevenue(Number(res.totalAmount) || 0);
-      })
-      .catch((err) => {
-        if (!active) return;
-        if (handleAdminAuthFailure(err)) return;
-        // Show the failure rather than silently rendering "₹0" revenue.
-        setRevenue(null);
-        setRevenueError(
-          err.message || "Revenue could not be loaded — is the database migrated?",
-        );
-      });
-    return () => {
-      active = false;
-    };
+  const fetchRevenue = useCallback(async () => {
+    try {
+      setRevenueError("");
+      const res = await getPayments();
+      setRevenue(Number(res.totalAmount) || 0);
+    } catch (err) {
+      if (handleAdminAuthFailure(err)) return;
+      // Show the failure rather than silently rendering "₹0" revenue.
+      setRevenue(null);
+      setRevenueError(
+        err.message || "Revenue could not be loaded — is the database migrated?",
+      );
+    }
   }, []);
+
+  useEffect(() => {
+    fetchOverview();
+    fetchRevenue();
+  }, [fetchOverview, fetchRevenue]);
+
+  const refresh = () => Promise.all([fetchOverview(), fetchRevenue()]);
 
   const cards = [
     { label: "Men Products", value: overview.totalMen, icon: ICONS.men },
@@ -111,7 +113,7 @@ const AdminOverview = () => {
             A snapshot of your catalogue, customers and sales.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchOverview}>
+        <Button variant="outline" size="sm" onClick={refresh}>
           <RefreshCw size={15} /> Refresh
         </Button>
       </div>
@@ -121,12 +123,12 @@ const AdminOverview = () => {
           <Spinner className="h-8 w-8" />
         </div>
       ) : error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
-          <p className="font-semibold text-red-700">{error}</p>
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-6">
+          <p className="font-semibold text-red-600 dark:text-red-400">{error}</p>
           <button
             type="button"
-            onClick={fetchOverview}
-            className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-red-300 bg-surface px-4 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100"
+            onClick={refresh}
+            className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink"
           >
             <RefreshCw size={15} /> Try again
           </button>

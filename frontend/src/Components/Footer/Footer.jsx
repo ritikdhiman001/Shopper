@@ -37,7 +37,7 @@ const Footer = () => {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-20 border-t border-line bg-ink text-on-ink">
+    <footer className="mt-20 border-t border-white/10 bg-panel text-white">
       <Container className="py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="lg:pr-8">

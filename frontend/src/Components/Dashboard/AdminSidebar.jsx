@@ -107,7 +107,7 @@ const AdminSidebar = () => {
             <span
               className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${
                 active
-                  ? "bg-white/15 text-on-ink"
+                  ? "bg-on-ink/10 text-on-ink"
                   : "bg-mist text-ink group-hover:bg-surface"
               }`}
             >
@@ -206,7 +206,7 @@ const AdminSidebar = () => {
                 <X size={18} />
               </button>
             </div>
-            <div className="mt-7 flex min-h-0 flex-1 flex-col">
+            <div className="mt-7 flex min-h-0 flex-1 flex-col overflow-y-auto">
               {nav}
               {footer}
             </div>
@@ -216,7 +216,7 @@ const AdminSidebar = () => {
 
       <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r border-line bg-surface p-5 lg:flex">
         <div className="px-1">{brand}</div>
-        <div className="mt-8 flex min-h-0 flex-1 flex-col">
+        <div className="mt-8 flex min-h-0 flex-1 flex-col overflow-y-auto">
           {nav}
           {footer}
         </div>

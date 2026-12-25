@@ -165,7 +165,7 @@ const Orders = () => {
                   ) : null}
 
                   {order.paymentStatus === "UNRECORDED" ? (
-                    <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
+                    <p className="mt-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-600 dark:text-amber-400">
                       Payment could not be recorded for this order. Our team
                       will follow up to confirm the payment.
                     </p>

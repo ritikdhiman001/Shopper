@@ -185,7 +185,7 @@ export const Product = () => {
                   <span className="text-lg text-faint line-through">
                     {currency(product.price)}
                   </span>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                  <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                     Save {currency(product.price - product.discountPrice)}
                   </span>
                 </>

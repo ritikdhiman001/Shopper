@@ -238,7 +238,7 @@ const Navbar = () => {
                       <button
                         type="button"
                         onClick={logout}
-                        className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                        className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10"
                       >
                         Logout
                       </button>

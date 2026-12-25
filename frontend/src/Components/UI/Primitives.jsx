@@ -77,7 +77,7 @@ export const Badge = ({ children, tone = "neutral" }) => {
     neutral: "bg-ink text-on-ink",
     brand: "bg-brand text-white",
     soft: "bg-mist text-ink",
-    success: "bg-emerald-50 text-emerald-700",
+    success: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   };
   return (
     <span
@@ -100,7 +100,7 @@ export const Rating = ({ value, count }) => {
             key={i}
             viewBox="0 0 20 20"
             className={`h-3.5 w-3.5 ${
-              i < Math.round(rating) ? "fill-brand" : "fill-neutral-200"
+              i < Math.round(rating) ? "fill-brand" : "fill-line"
             }`}
           >
             <path d="M10 1.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L10 14.9l-5.3 2.7 1-5.8L1.5 7.7l5.9-.9z" />
