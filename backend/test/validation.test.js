@@ -63,9 +63,8 @@ describe("validateProduct", () => {
 describe("validatePayment", () => {
   const validPayment = {
     orderId: "order_123",
-    amount: 999,
     method: "upi",
-    items: [{ id: "p1", name: "Oversized Tee", price: 999, qty: 1 }],
+    items: [{ id: "p1", qty: 1 }],
   };
 
   it("accepts a well formed payment", () => {
@@ -80,33 +79,69 @@ describe("validatePayment", () => {
 
   it("requires an order id", () => {
     assert.match(
-      validatePayment({ ...validPayment, orderId: "" }),
+      validatePayment({ ...validPayment, orderId: "" }).message,
       /Order id is required/i,
     );
   });
 
-  it("requires a positive amount", () => {
-    assert.match(
-      validatePayment({ ...validPayment, amount: 0 }),
-      /positive number/i,
-    );
-    assert.match(
-      validatePayment({ ...validPayment, amount: "abc" }),
-      /positive number/i,
-    );
+  it("ignores any amount the client sends", () => {
+    // The amount is recomputed from database prices, so a tampered amount
+    // must not cause the request to be rejected — and must never be used.
+    assert.equal(validatePayment({ ...validPayment, amount: 1 }), null);
+    assert.equal(validatePayment({ ...validPayment, amount: -500 }), null);
   });
 
   it("rejects unsupported methods", () => {
     assert.match(
-      validatePayment({ ...validPayment, method: "crypto" }),
+      validatePayment({ ...validPayment, method: "crypto" }).message,
       /Unsupported payment method/i,
     );
   });
 
   it("requires at least one item", () => {
     assert.match(
-      validatePayment({ ...validPayment, items: [] }),
+      validatePayment({ ...validPayment, items: [] }).message,
       /at least one item/i,
+    );
+  });
+
+  it("rejects an item without a product reference", () => {
+    assert.match(
+      validatePayment({ ...validPayment, items: [{ qty: 1 }] }).message,
+      /must reference a product/i,
+    );
+  });
+
+  it("rejects a quantity below one", () => {
+    assert.match(
+      validatePayment({ ...validPayment, items: [{ id: "p1", qty: 0 }] }).message,
+      /at least 1/i,
+    );
+  });
+
+  it("rejects a quantity above the per-product limit", () => {
+    assert.match(
+      validatePayment({ ...validPayment, items: [{ id: "p1", qty: 99 }] })
+        .message,
+      /cannot exceed 10/i,
+    );
+  });
+
+  it("rejects too many line items", () => {
+    const items = Array.from({ length: 60 }, (_, i) => ({
+      id: `p${i}`,
+      qty: 1,
+    }));
+    assert.match(
+      validatePayment({ ...validPayment, items }).message,
+      /at most 50 items/i,
+    );
+  });
+
+  it("rejects a malformed email address", () => {
+    assert.match(
+      validatePayment({ ...validPayment, email: "not-an-email" }).message,
+      /valid email/i,
     );
   });
 });

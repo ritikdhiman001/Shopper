@@ -1,4 +1,5 @@
 import prisma from "../../../PrismaClient.js";
+import { sendServerError } from "../../lib/errors.js";
 import cloudinary from "../../config/cloudinary.js";
 
 const CATEGORIES = ["MEN", "WOMEN", "KIDS"];
@@ -78,11 +79,7 @@ export const addClothes = async (req, res) => {
       data: cloth,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -107,11 +104,7 @@ export const getClothes = async (req, res) => {
       data: clothes,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -135,11 +128,7 @@ export const getClothesById = async (req, res) => {
       data: cloth,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -188,11 +177,7 @@ export const updateClothes = async (req, res) => {
       data: cloth,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -215,10 +200,6 @@ export const deleteClothes = async (req, res) => {
         message: "Product not found",
       });
     }
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };

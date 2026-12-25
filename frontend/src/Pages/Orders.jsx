@@ -147,7 +147,17 @@ const Orders = () => {
 
                   {order.payment ? (
                     <p className="mt-1 text-xs text-neutral-500">
-                      Paid via {order.paymentLabel || paymentMethodLabel(order.payment)}
+                      {order.payment === "cod"
+                        ? "Cash on delivery"
+                        : "Payment recorded"}{" "}
+                      via {order.paymentLabel || paymentMethodLabel(order.payment)}
+                    </p>
+                  ) : null}
+
+                  {order.paymentStatus === "UNRECORDED" ? (
+                    <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
+                      Payment could not be recorded for this order. Our team
+                      will follow up to confirm the payment.
                     </p>
                   ) : null}
 

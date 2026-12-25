@@ -1,4 +1,5 @@
 import prisma from "../../../PrismaClient.js";
+import { sendServerError } from "../../lib/errors.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -77,10 +78,7 @@ export const registerUser = async (req, res) => {
       });
     }
 
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -144,10 +142,7 @@ export const loginUser = async (req, res) => {
       },
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -172,10 +167,7 @@ export const getUser = async (req, res) => {
       data: user,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -200,10 +192,7 @@ export const deleteUser = async (req, res) => {
         message: "User Not Found",
       });
     }
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -274,9 +263,6 @@ export const updateUser = async (req, res) => {
         message: "User Not Found",
       });
     }
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendServerError(res, error);
   }
 };

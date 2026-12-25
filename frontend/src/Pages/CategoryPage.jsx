@@ -68,7 +68,6 @@ const CategoryPage = () => {
         error={productsError}
         title={`${config.label} collection`}
         showFilters
-        scoped
         lockedCategory={config.value}
         initialCategory={config.value}
       />

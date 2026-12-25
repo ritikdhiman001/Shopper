@@ -100,11 +100,18 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Edit product"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+    >
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white">
         <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
           <h2 className="text-xl font-semibold">Edit Product</h2>
           <button
+            type="button"
+            aria-label="Close edit product dialog"
             onClick={onClose}
             className="p-1 rounded-full hover:bg-gray-200 text-black cursor-pointer"
           >
@@ -114,10 +121,11 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
 
         <form onSubmit={handleSubmit} className="p-6">
           <div className="py-1">
-            <label className="text-[16px] font-medium">Product Title</label>
+            <label htmlFor="edit-name" className="text-[16px] font-medium">Product Title</label>
             <input
               required
               type="text"
+              id="edit-name"
               name="name"
               value={formData.name}
               onChange={handleChange}
@@ -126,7 +134,7 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
           </div>
 
           <div className="py-1">
-            <label className="text-[16px] font-medium">Product Image</label>
+            <label htmlFor="edit-image" className="text-[16px] font-medium">Product Image</label>
             <div className="flex gap-4">
               {preview && (
                 <img
@@ -137,7 +145,8 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
               )}
               <input
                 type="file"
-                name="image"
+                id="edit-image"
+              name="image"
                 onChange={handleImageChange}
                 className="w-full border border-gray-300 pl-1 pr-4 py-2 rounded-xl outline-none"
               />
@@ -146,22 +155,24 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="py-1">
-              <label className="text-[16px] font-medium">Original Price</label>
+              <label htmlFor="edit-price" className="text-[16px] font-medium">Original Price</label>
               <input
                 required
                 type="number"
-                name="price"
+                id="edit-price"
+              name="price"
                 value={formData.price}
                 onChange={handleChange}
                 className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
               />
             </div>
             <div className="py-1">
-              <label className="text-[16px] font-medium">Discount Price</label>
+              <label htmlFor="edit-discountPrice" className="text-[16px] font-medium">Discount Price</label>
               <input
                 required
                 type="number"
-                name="discountPrice"
+                id="edit-discountPrice"
+              name="discountPrice"
                 value={formData.discountPrice}
                 onChange={handleChange}
                 className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
@@ -170,8 +181,9 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
           </div>
 
           <div className="py-1">
-            <label className="text-[16px] font-medium]">Category</label>
+            <label htmlFor="edit-category" className="text-[16px] font-medium]">Category</label>
             <select
+              id="edit-category"
               name="category"
               required
               value={formData.category}
@@ -186,12 +198,13 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
           </div>
 
           <div className="py-1">
-            <label className="block text-[16px] font-medium">
+            <label htmlFor="edit-description" className="block text-[16px] font-medium">
               Product Description
             </label>
             <textarea
               value={formData.description}
               onChange={handleChange}
+              id="edit-description"
               name="description"
               required
               rows="3"

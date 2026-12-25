@@ -79,7 +79,12 @@ const AddProduct = ({ onClose, refreshProducts }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Add product"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+    >
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white">
         <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-6 py-4">
           <h2 className="text-xl font-bold">New Product</h2>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { login } from "../lib/api";
+import { login, hasExpiredSession, clearSession } from "../lib/api";
 import { Button } from "../Components/UI/Primitives";
 
 export const AuthShell = ({ title, subtitle, children, footer }) => (
@@ -50,7 +50,15 @@ function Login() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (localStorage.getItem("token")) navigate("/", { replace: true });
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    // An expired token must not leave the shopper stuck on a signed-in-looking
+    // UI — clear it and let them sign in again.
+    if (hasExpiredSession()) {
+      clearSession();
+      return;
+    }
+    navigate("/", { replace: true });
   }, [navigate]);
 
   const handleSubmit = async (e) => {
@@ -86,14 +94,19 @@ function Login() {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="relative">
+          <label htmlFor="login-email" className="sr-only">
+            Email address
+          </label>
           <Mail
             size={16}
             className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
           />
           <input
+            id="login-email"
             type="email"
             required
             name="email"
+            autoComplete="email"
             placeholder="Email address"
             value={credentials.email}
             onChange={(e) =>
@@ -103,14 +116,19 @@ function Login() {
           />
         </div>
         <div className="relative">
+          <label htmlFor="login-password" className="sr-only">
+            Password
+          </label>
           <Lock
             size={16}
             className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
           />
           <input
+            id="login-password"
             type={showPassword ? "text" : "password"}
             required
             name="password"
+            autoComplete="current-password"
             placeholder="Password"
             value={credentials.password}
             onChange={(e) =>

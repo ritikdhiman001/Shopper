@@ -32,8 +32,8 @@ const PERKS = [
     title: "Free shipping",
     text: `On orders over ${currency(FREE_SHIPPING_THRESHOLD)}`,
   },
-  { Icon: ShieldCheck, title: "7-day returns", text: "No questions asked" },
-  { Icon: Check, title: "100% authentic", text: "Quality checked" },
+  { Icon: ShieldCheck, title: "7-day returns", text: "On unworn items with tags" },
+  { Icon: Check, title: "Secure checkout", text: "Cards, UPI and cash on delivery" },
 ];
 
 export const Product = () => {

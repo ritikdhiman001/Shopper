@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, authHeader, getPayments } from "../../lib/api";
+import { api, authHeader, getPayments, handleAdminAuthFailure } from "../../lib/api";
 import {
   LoaderCircle,
   Baby,
@@ -20,6 +20,7 @@ const AdminOverview = () => {
     totalClothes: 0,
   });
   const [revenue, setRevenue] = useState(0);
+  const [revenueError, setRevenueError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -27,16 +28,18 @@ const AdminOverview = () => {
     try {
       setError("");
       const res = await api.get("/admin/overviewdata", authHeader());
-      setOverview((prev) => ({ ...prev, ...(res.data || res) }));
+      const payload = res?.data || res || {};
+      setOverview({
+        totalMen: Number(payload.totalMen) || 0,
+        totalWomen: Number(payload.totalWomen) || 0,
+        totalKids: Number(payload.totalKids) || 0,
+        totalUser: Number(payload.totalUser) || 0,
+        totalClothes: Number(payload.totalClothes) || 0,
+      });
     } catch (err) {
       // Only bounce to the login screen on an auth failure — a transient
       // network error should not sign the admin out.
-      if (err.status === 401 || err.status === 403) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        window.location.href = "/adminlogin";
-        return;
-      }
+      if (handleAdminAuthFailure(err)) return;
       setError(err.message || "Could not load dashboard data");
     } finally {
       setLoading(false);
@@ -54,8 +57,14 @@ const AdminOverview = () => {
       .then((res) => {
         if (active) setRevenue(Number(res.totalAmount) || 0);
       })
-      .catch(() => {
-        if (active) setRevenue(0);
+      .catch((err) => {
+        if (!active) return;
+        if (handleAdminAuthFailure(err)) return;
+        // Show the failure rather than silently rendering "₹0" revenue.
+        setRevenue(null);
+        setRevenueError(
+          err.message || "Revenue could not be loaded — is the database migrated?",
+        );
       });
     return () => {
       active = false;
@@ -90,7 +99,7 @@ const AdminOverview = () => {
     },
     {
       label: "Revenue",
-      value: currency(revenue),
+      value: revenue === null ? "—" : currency(revenue),
       Icon: IndianRupee,
     },
   ];
@@ -127,6 +136,9 @@ const AdminOverview = () => {
                 {label} <Icon size={25} />
               </h2>
               <p className="text-2xl font-bold">{value}</p>
+              {label === "Revenue" && revenueError ? (
+                <p className="mt-2 text-xs text-amber-700">{revenueError}</p>
+              ) : null}
             </div>
           ))}
         </div>

@@ -1,11 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getProducts } from "../lib/api";
+import { clearSession, getProducts, hasExpiredSession } from "../lib/api";
 import {
+  buildOrderId,
   FREE_SHIPPING_THRESHOLD,
   MAX_QUANTITY,
   SHIPPING_FEE,
 } from "../lib/format";
 import { ShopContext, COUPONS } from "./ShopState";
+
+/**
+ * Fields a caller may supply to `placeOrder` in addition to the ones handled
+ * explicitly there. Anything outside this list is dropped so a caller can
+ * never override the computed items, totals or status.
+ */
+const ORDER_EXTRA_FIELDS = [
+  "delivery",
+  "notes",
+  "paymentId",
+  "paymentRecordedAt",
+];
 
 const readStorage = (key, fallback) => {
   try {
@@ -47,13 +60,30 @@ const ShopContextProvider = ({ children }) => {
   const [user, setUser] = useState(() => readUser());
 
   useEffect(() => {
-    const syncUser = () => setUser(readUser());
+    const syncUser = () => {
+      // An expired token must not keep the shopper in a signed-in state.
+      if (hasExpiredSession()) {
+        clearSession();
+        setUser(null);
+        return;
+      }
+      setUser(readUser());
+    };
     window.addEventListener("storage", syncUser);
     window.addEventListener("auth-change", syncUser);
     return () => {
       window.removeEventListener("storage", syncUser);
       window.removeEventListener("auth-change", syncUser);
     };
+  }, []);
+
+  // Check the token expiry once on mount so a shopper returning to a tab
+  // with an expired session is signed out immediately.
+  useEffect(() => {
+    if (hasExpiredSession()) {
+      clearSession();
+      setUser(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -155,19 +185,14 @@ const ShopContextProvider = ({ children }) => {
 
   const subtotal = useMemo(
     () =>
-      cartDetails.reduce(
-        (sum, item) => sum + Number(item.product.discountPrice) * item.qty,
-        0,
-      ),
+      Math.round(
+        cartDetails.reduce(
+          (sum, item) => sum + Number(item.product.discountPrice) * item.qty,
+          0,
+        ) * 100,
+      ) / 100,
     [cartDetails],
   );
-
-  const shipping = useMemo(() => {
-    if (!cartDetails.length) return 0;
-    if (subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
-    if (coupon && COUPONS[coupon]?.type === "shipping") return 0;
-    return SHIPPING_FEE;
-  }, [cartDetails.length, subtotal, coupon]);
 
   const discount = useMemo(() => {
     if (!coupon) return 0;
@@ -178,7 +203,19 @@ const ShopContextProvider = ({ children }) => {
     return 0;
   }, [coupon, subtotal]);
 
-  const total = Math.max(0, subtotal - discount + shipping);
+  const discountedSubtotal = Math.max(0, subtotal - discount);
+
+  // Mirrors `backend/src/lib/pricing.js` exactly: free shipping is based on
+  // the amount payable after any discount, so the displayed total always
+  // matches the amount the server charges.
+  const shipping = useMemo(() => {
+    if (!cartDetails.length) return 0;
+    if (discountedSubtotal >= FREE_SHIPPING_THRESHOLD) return 0;
+    if (coupon && COUPONS[coupon]?.type === "shipping") return 0;
+    return SHIPPING_FEE;
+  }, [cartDetails.length, discountedSubtotal, coupon]);
+
+  const total = Math.round((discountedSubtotal + shipping) * 100) / 100;
 
   const applyCoupon = useCallback((code) => {
     const key = String(code || "").trim().toUpperCase();
@@ -191,10 +228,24 @@ const ShopContextProvider = ({ children }) => {
   const removeCoupon = useCallback(() => setCoupon(null), []);
 
   const placeOrder = useCallback(
-    (payload) => {
+    (payload = {}) => {
       const customer = payload.customer || {};
+      const {
+        id,
+        payment,
+        paymentLabel,
+        paymentStatus,
+        address,
+        total: authoritativeTotal,
+      } = payload;
+
+      const extra = {};
+      for (const key of ORDER_EXTRA_FIELDS) {
+        if (payload[key] !== undefined) extra[key] = payload[key];
+      }
+
       const order = {
-        id: `ORD-${Date.now().toString(36).toUpperCase()}`,
+        id: id || buildOrderId(),
         createdAt: new Date().toISOString(),
         status: "PLACED",
         items: cartDetails.map((entry) => ({
@@ -207,13 +258,21 @@ const ShopContextProvider = ({ children }) => {
         subtotal,
         discount,
         shipping,
-        total,
+        // Prefer the server-calculated total when one was returned.
+        total:
+          typeof authoritativeTotal === "number" && authoritativeTotal >= 0
+            ? authoritativeTotal
+            : total,
         coupon,
-        ...payload,
+        ...extra,
         customer: {
           ...customer,
           name: customer.name || customer.fullName || "",
         },
+        payment,
+        paymentLabel,
+        paymentStatus: paymentStatus || "RECORDED",
+        address,
       };
       setOrders((prev) => [order, ...prev]);
       setCartItems({});

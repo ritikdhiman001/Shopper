@@ -1,18 +1,20 @@
-import { api, authHeader } from "../../lib/api";
+import { api, authHeader, handleAdminAuthFailure } from "../../lib/api";
 import { LoaderCircle, ShoppingBag, Edit3, Trash2 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AddProduct from "./AddProduct";
 import EditProduct from "./EditProduct";
 
 const AdminProduct = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [category, setCategory] = useState("ALL");
 
   const [selectProduct, setSelectProduct] = useState(null);
+  const latestRequest = useRef(0);
 
   const deleteProduct = async (id) => {
     const confirmDelete = window.confirm("Are You Sure To Delete Product ?");
@@ -23,22 +25,31 @@ const AdminProduct = () => {
       await api.delete(`/clothes/${id}`, authHeader());
       toast.success("Product deleted successfully");
       setData((prev) => prev.filter((product) => product.id !== id));
-    } catch {
-      toast.error("Failed to delete product");
+    } catch (err) {
+      if (handleAdminAuthFailure(err)) return;
+      toast.error(err.message || "Failed to delete product");
     }
   };
 
   const fetchData = async (category) => {
+    // A request sequence guard stops a slower earlier response from
+    // overwriting a newer one when the category filter changes quickly.
+    const requestId = ++latestRequest.current;
     try {
       setLoading(true);
+      setError("");
 
       const query = category === "ALL" ? "" : `?category=${category}`;
       const res = await api.get(`/clothes${query}`);
-      setData(res.data || []);
-    } catch {
-      toast.error("Failed to fetch products");
+      if (requestId !== latestRequest.current) return;
+      setData(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      if (requestId !== latestRequest.current) return;
+      if (handleAdminAuthFailure(err)) return;
+      setError(err.message || "Failed to fetch products");
+      toast.error(err.message || "Failed to fetch products");
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   };
   useEffect(() => {
@@ -82,7 +93,7 @@ const AdminProduct = () => {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
-        <div className="hide-scrollbar max-h-[70vh] overflow-auto">
+        <div className="max-h-[70vh] overflow-auto">
           <table className="w-full min-w-[760px] text-left">
             <thead className="sticky top-0 bg-gray-50">
               <tr className="text-[15px] font-bold uppercase">
@@ -101,6 +112,12 @@ const AdminProduct = () => {
                     <div className="flex flex-col items-center justify-center">
                       <LoaderCircle className="w-10 h-10 text-black animate-spin" />
                     </div>
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan="5" className="px-6 py-20 text-center">
+                    <p className="font-semibold text-red-600">{error}</p>
                   </td>
                 </tr>
               ) : data.length === 0 ? (
@@ -151,18 +168,22 @@ const AdminProduct = () => {
                     <td className="px-6 py-4">
                       <div className="flex justify-center items-center gap-2">
                         <button
+                          type="button"
                           onClick={() => {
                             setSelectProduct(elem);
                             setIsEditOpen(true);
                           }}
-                          className="p-2 hover:text-blue-500 rounded-xl cursor-pointer"
+                          aria-label={`Edit ${elem.name}`}
+                          className="cursor-pointer rounded-xl p-2 hover:text-blue-500"
                           title="Edit Product"
                         >
                           <Edit3 size={18} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => deleteProduct(elem.id)}
-                          className="p-2 hover:text-red-500 rounded-xl cursor-pointer"
+                          aria-label={`Delete ${elem.name}`}
+                          className="cursor-pointer rounded-xl p-2 hover:text-red-500"
                           title="Delete Product"
                         >
                           <Trash2 size={18} />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, authHeader } from "../../lib/api";
+import { api, authHeader, handleAdminAuthFailure } from "../../lib/api";
 import { LoaderCircle, UserPen, Trash2, UsersIcon } from "lucide-react";
 import { toast } from "react-hot-toast";
 import EditUser from "./EditUser";
@@ -7,6 +7,7 @@ import EditUser from "./EditUser";
 const Users = () => {
   const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const deleteUser = async (id) => {
@@ -18,19 +19,22 @@ const Users = () => {
       toast.success("User deleted successfully");
 
       setData((prev) => prev.filter((user) => user.id !== id));
-    } catch {
-      toast.error("Failed to delete user");
+    } catch (err) {
+      if (handleAdminAuthFailure(err)) return;
+      toast.error(err.message || "Failed to delete user");
     }
   };
 
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      setError("");
       const res = await api.get("/admin/users", authHeader());
-      setData(res.data || []);
-    } catch (error) {
-      toast.error("Failed to fetch user data");
-      console.error(error);
+      setData(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      if (handleAdminAuthFailure(err)) return;
+      setError(err.message || "Failed to fetch user data");
+      toast.error(err.message || "Failed to fetch user data");
     } finally {
       setIsLoading(false);
     }
@@ -53,7 +57,7 @@ const Users = () => {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
-        <div className="hide-scrollbar max-h-[70vh] overflow-auto">
+        <div className="max-h-[70vh] overflow-auto">
           <table className="w-full min-w-[720px] text-left">
             <thead className="sticky top-0 bg-gray-50">
               <tr className="text-[15px] font-bold uppercase">
@@ -72,6 +76,12 @@ const Users = () => {
                     <div className="flex flex-col justify-center items-center ">
                       <LoaderCircle className="w-10 h-10 text-black animate-spin" />
                     </div>
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan="5" className="px-6 py-20 text-center">
+                    <p className="font-semibold text-red-600">{error}</p>
                   </td>
                 </tr>
               ) : data.length === 0 ? (
@@ -103,18 +113,22 @@ const Users = () => {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-5 ">
                         <button
+                          type="button"
                           onClick={() => {
                             setSelectedUser(elem);
                             setIsEditOpen(true);
                           }}
-                          className="hover:text-blue-600 cursor-pointer"
+                          aria-label={`Edit ${elem.name}`}
+                          className="cursor-pointer hover:text-blue-600"
                           title="Edit User"
                         >
                           <UserPen size={20} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => deleteUser(elem.id)}
-                          className="hover:text-red-600 cursor-pointer"
+                          aria-label={`Delete ${elem.name}`}
+                          className="cursor-pointer hover:text-red-600"
                           title="Delete User"
                         >
                           <Trash2 size={19} />

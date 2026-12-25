@@ -70,8 +70,10 @@ const AdminSidebar = () => {
       {/* Mobile drawer */}
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/50"
+          <button
+            type="button"
+            aria-label="Close admin menu"
+            className="absolute inset-0 h-full w-full cursor-default bg-black/50"
             onClick={() => setOpen(false)}
           />
           <div className="absolute inset-x-0 top-0 bg-black p-5 pt-16 shadow-2xl">

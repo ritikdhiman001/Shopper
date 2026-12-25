@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { LoaderCircle, ReceiptIndianRupee } from "lucide-react";
-import { getPayments } from "../../lib/api";
+import { getPayments, handleAdminAuthFailure } from "../../lib/api";
 import {
   currency,
   formatDate,
@@ -15,7 +15,11 @@ const StatusTone = {
 
 const Sales = () => {
   const [payments, setPayments] = useState([]);
-  const [totals, setTotals] = useState({ totalAmount: 0, totalPayments: 0 });
+  const [totals, setTotals] = useState({
+    totalAmount: 0,
+    totalPayments: 0,
+    hasMore: false,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -28,8 +32,10 @@ const Sales = () => {
       setTotals({
         totalAmount: Number(res.totalAmount) || 0,
         totalPayments: Number(res.totalPayments) || 0,
+        hasMore: Boolean(res.hasMore),
       });
     } catch (err) {
+      if (handleAdminAuthFailure(err)) return;
       setError(
         err.message ||
           "Payments could not be loaded. Make sure the payments table exists on the database.",
@@ -52,6 +58,18 @@ const Sales = () => {
       : names.join(", ");
   };
 
+  const deliverySummary = (payment) => {
+    const place = [payment.city, payment.state, payment.zip]
+      .filter(Boolean)
+      .join(", ");
+    return [payment.name, place].filter(Boolean).join(" · ") || "—";
+  };
+
+  // The API returns the newest N payments but totals across all of them, so
+  // the header says explicitly when the list is only a partial view.
+  const truncated =
+    totals.hasMore || totals.totalPayments > payments.length;
+
   return (
     <div className="p-4 sm:p-6">
       <div className="flex flex-col justify-between gap-3 py-4 md:flex-row md:items-center">
@@ -61,6 +79,7 @@ const Sales = () => {
             {totals.totalPayments} payment
             {totals.totalPayments === 1 ? "" : "s"} recorded ·{" "}
             {currency(totals.totalAmount)} revenue
+            {truncated ? ` · showing the latest ${payments.length}` : ""}
           </p>
         </div>
         <button
@@ -73,13 +92,14 @@ const Sales = () => {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
-        <div className="hide-scrollbar max-h-[70vh] overflow-auto">
-          <table className="w-full min-w-[720px] text-left">
+        <div className="max-h-[70vh] overflow-auto">
+          <table className="w-full min-w-[900px] text-left">
             <thead className="sticky top-0 bg-gray-50">
               <tr className="text-[15px] font-bold uppercase">
                 <th className="px-6 py-5">Payment Id</th>
                 <th className="px-6 py-5">Order</th>
                 <th className="px-6 py-5">Customer</th>
+                <th className="px-6 py-5">Ship To</th>
                 <th className="px-6 py-5">Product</th>
                 <th className="px-6 py-5">Method</th>
                 <th className="px-6 py-5 text-right">Amount</th>
@@ -91,19 +111,19 @@ const Sales = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-20 text-center">
+                  <td colSpan="9" className="px-6 py-20 text-center">
                     <LoaderCircle className="mx-auto h-10 w-10 animate-spin text-black" />
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-20 text-center">
+                  <td colSpan="9" className="px-6 py-20 text-center">
                     <p className="font-semibold text-red-600">{error}</p>
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-20 text-center">
+                  <td colSpan="9" className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center">
                       <div className="mb-4 rounded-full bg-gray-100 p-4">
                         <ReceiptIndianRupee className="h-8 w-8" />
@@ -128,6 +148,11 @@ const Sales = () => {
                       {payment.orderId}
                     </td>
                     <td className="px-6 py-4">{payment.email || "Guest"}</td>
+                    <td className="px-6 py-4">
+                      <p className="max-w-[220px] truncate">
+                        {deliverySummary(payment)}
+                      </p>
+                    </td>
                     <td className="px-6 py-4">
                       <p className="max-w-[220px] truncate">
                         {itemsSummary(payment.items)}

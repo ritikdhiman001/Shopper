@@ -35,8 +35,18 @@ const AdminLogin = () => {
 
       const { token, user } = res;
 
-      if (user?.role !== "ADMIN") {
-        toast.error("Access denied — admin accounts only.");
+      if (!token || !user) {
+        const message =
+          "The server did not return a usable session. Please try again.";
+        setError(message);
+        toast.error(message);
+        return;
+      }
+
+      if (user.role !== "ADMIN") {
+        const message = "This account is not an admin account.";
+        setError(message);
+        toast.error(message);
         return;
       }
 

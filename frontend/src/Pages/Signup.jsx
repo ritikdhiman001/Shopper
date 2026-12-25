@@ -84,14 +84,27 @@ function Signup() {
         {FIELDS.map(({ name, label, Icon, type }) => (
           <div key={name}>
             <div className="relative">
+              <label htmlFor={`signup-${name}`} className="sr-only">
+                {label}
+              </label>
               <Icon
                 size={16}
                 className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
               />
               <input
+                id={`signup-${name}`}
                 required
                 type={type}
                 name={name}
+                autoComplete={
+                  name === "email"
+                    ? "email"
+                    : name === "name"
+                      ? "name"
+                      : name === "phone"
+                        ? "tel"
+                        : "street-address"
+                }
                 placeholder={label}
                 aria-invalid={Boolean(fieldErrors[name])}
                 value={formData[name]}
@@ -112,14 +125,19 @@ function Signup() {
 
         <div>
           <div className="relative">
+            <label htmlFor="signup-password" className="sr-only">
+              Password
+            </label>
             <Lock
               size={16}
               className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
             />
             <input
+              id="signup-password"
               required
               type={showPassword ? "text" : "password"}
               name="password"
+              autoComplete="new-password"
               placeholder="Password"
               aria-invalid={Boolean(fieldErrors.password)}
               value={formData.password}

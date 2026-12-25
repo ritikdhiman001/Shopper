@@ -3,7 +3,6 @@ import { SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "../ProductCard/ProductCard";
 import { Container, EmptyState, Skeleton } from "../UI/Primitives";
 import { useReveal } from "../../hooks/useReveal";
-import { useShop } from "../../Context/ShopState";
 import { CATEGORY_LABELS } from "../../lib/format";
 
 const SORTS = [
@@ -50,33 +49,43 @@ const ProductGrid = ({
   showFilters = false,
   emptyAction,
   lockedCategory = null,
-  scoped = false,
   initialCategory = null,
 }) => {
   const [sort, setSort] = useState("newest");
   const [category, setCategory] = useState(
     initialCategory || lockedCategory || "ALL",
   );
-  const [maxPrice, setMaxPrice] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const headRef = useReveal();
   const gridRef = useReveal();
-  const { products } = useShop();
 
-  const pool = scoped ? items : items.length ? items : products;
+  // `items` is the authoritative list for this grid. Falling back to the
+  // global catalogue here would make the empty state unreachable and would
+  // contradict the product count shown in the page header.
+  const pool = items;
 
-  const priceCeiling = useMemo(
-    () =>
-      Math.max(
-        1000,
-        ...pool.map((p) => Number(p.discountPrice) || 0),
-      ),
-    [pool],
-  );
+  const { priceFloor, priceCeiling } = useMemo(() => {
+    const prices = pool
+      .map((p) => Number(p.discountPrice) || 0)
+      .filter((value) => value > 0);
+    if (!prices.length) return { priceFloor: 0, priceCeiling: 100 };
+    return {
+      priceFloor: Math.floor(Math.min(...prices)),
+      priceCeiling: Math.ceil(Math.max(...prices)),
+    };
+  }, [pool]);
 
+  // Keep the shopper's price filter when the catalogue changes. Only clamp it
+  // when the new ceiling falls below the current selection, otherwise widening
+  // the catalogue would silently discard the filter they set.
   useEffect(() => {
-    setMaxPrice(priceCeiling);
+    setMaxPrice((prev) =>
+      prev == null || prev > priceCeiling ? priceCeiling : prev,
+    );
   }, [priceCeiling]);
+
+  const effectiveMaxPrice = maxPrice == null ? priceCeiling : maxPrice;
 
   useEffect(() => {
     setCategory(initialCategory || lockedCategory || "ALL");
@@ -98,7 +107,7 @@ const ProductGrid = ({
       const productCategory = String(p.category || "").toUpperCase();
       if (locked && productCategory !== locked) return false;
       if (selected !== "ALL" && productCategory !== selected) return false;
-      if (maxPrice && Number(p.discountPrice) > maxPrice) return false;
+      if (effectiveMaxPrice && Number(p.discountPrice) > effectiveMaxPrice) return false;
       return true;
     });
 
@@ -117,7 +126,7 @@ const ProductGrid = ({
       list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
     return list;
-  }, [pool, sort, selected, maxPrice, locked]);
+  }, [pool, sort, selected, effectiveMaxPrice, locked]);
 
   return (
     <Container className="py-12 sm:py-16">
@@ -200,19 +209,19 @@ const ProductGrid = ({
             </div>
             <div className="flex items-center gap-3 lg:ml-auto">
               <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                Max {maxPrice}
+                Max {effectiveMaxPrice}
               </span>
               <input
                 type="range"
-                min={100}
+                min={priceFloor}
                 max={priceCeiling}
-                step={50}
-                value={maxPrice}
+                step={Math.max(1, Math.round((priceCeiling - priceFloor) / 50))}
+                value={effectiveMaxPrice}
                 onChange={(e) => setMaxPrice(Number(e.target.value))}
                 aria-label="Maximum price"
                 className="w-40 accent-[var(--color-brand)]"
               />
-              {(selected !== "ALL" || maxPrice !== priceCeiling) &&
+              {(selected !== "ALL" || effectiveMaxPrice !== priceCeiling) &&
               !locked ? (
                 <button
                   type="button"

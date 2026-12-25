@@ -69,3 +69,14 @@ export const PAYMENT_METHODS = {
 export const paymentMethodLabel = (value) =>
   PAYMENT_METHODS[String(value || "").toLowerCase()] || value || "—";
 
+/**
+ * Builds a unique, collision-resistant order id. It is shared between the
+ * local order record and the server payment record so the two can be
+ * reconciled, and it is idempotent on the server so a retry cannot create a
+ * duplicate payment.
+ */
+export const buildOrderId = () => {
+  const random = Math.random().toString(36).slice(2, 8).toUpperCase();
+  return `ORD-${Date.now().toString(36).toUpperCase()}-${random}`;
+};
+

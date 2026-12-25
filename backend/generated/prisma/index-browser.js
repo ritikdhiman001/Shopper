@@ -147,11 +147,28 @@ exports.Prisma.ClothesScalarFieldEnum = {
 exports.Prisma.PaymentScalarFieldEnum = {
   id: 'id',
   orderId: 'orderId',
+  userId: 'userId',
   amount: 'amount',
   method: 'method',
   email: 'email',
   items: 'items',
   status: 'status',
+  subtotal: 'subtotal',
+  discount: 'discount',
+  shipping: 'shipping',
+  coupon: 'coupon',
+  name: 'name',
+  phone: 'phone',
+  address: 'address',
+  city: 'city',
+  state: 'state',
+  zip: 'zip',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.NewsletterSubscriberScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
   createdAt: 'createdAt'
 };
 
@@ -193,7 +210,8 @@ exports.Category = exports.$Enums.Category = {
 exports.Prisma.ModelName = {
   User: 'User',
   Clothes: 'Clothes',
-  Payment: 'Payment'
+  Payment: 'Payment',
+  NewsletterSubscriber: 'NewsletterSubscriber'
 };
 
 /**

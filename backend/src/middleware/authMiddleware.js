@@ -11,17 +11,25 @@ export const authMiddleware = (req, res, next) => {
 
   const token = authHeader.split(" ")[1];
 
+  if (!token) {
+    return res.status(401).json({ message: "No Token Provided" });
+  }
+
   try {
     const decoded = jwt.verify(token, process.env.USERSECRETKEY);
     req.user = decoded;
     next();
   } catch (error) {
-    return res.status(401).json({ message: "Invalid token" });
+    const expired = error.name === "TokenExpiredError";
+    return res.status(401).json({
+      message: expired ? "Token expired" : "Invalid token",
+    });
   }
 };
 
 export const adminMiddleware = (req, res, next) => {
-  if (req.user.role !== "ADMIN") {
+  // Defensive: never trust that authMiddleware ran.
+  if (!req.user || req.user.role !== "ADMIN") {
     return res.status(403).json({ message: "Access Denied" });
   }
   next();

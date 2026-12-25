@@ -12,7 +12,11 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useShop } from "../Context/ShopState";
-import { currency, paymentMethodLabel } from "../lib/format";
+import {
+  buildOrderId,
+  currency,
+  paymentMethodLabel,
+} from "../lib/format";
 import { Button, Container } from "../Components/UI/Primitives";
 import { optimizeImage } from "../lib/image";
 import { createPayment } from "../lib/api";
@@ -54,13 +58,13 @@ export const Checkout = () => {
   const [errors, setErrors] = useState({});
   const [placing, setPlacing] = useState(false);
 
-  // Prefill the delivery form for signed in shoppers.
+  // Prefill the delivery form for signed in shoppers. Cleared on sign out so
+  // a stale name/email never lingers in the form.
   useEffect(() => {
-    if (!user) return;
     setForm((prev) => ({
       ...prev,
-      fullName: prev.fullName || user.name || "",
-      email: prev.email || user.email || "",
+      fullName: user ? prev.fullName || user.name || "" : "",
+      email: user ? prev.email || user.email || "" : "",
     }));
   }, [user]);
 
@@ -90,33 +94,71 @@ export const Checkout = () => {
   const handlePlaceOrder = async () => {
     setPlacing(true);
     try {
+      // One order id is shared by the local order and the server payment
+      // record so the two can always be reconciled.
+      const orderId = buildOrderId();
+
+      // The server recomputes every price from the database, so only the
+      // product ids and quantities are sent. Amounts, names and totals sent
+      // from the browser are ignored by the API.
+      const requestedItems = cartDetails.map(({ product, qty }) => ({
+        id: product.id,
+        qty,
+      }));
+
+      let paymentResult = null;
+
+      try {
+        paymentResult = await createPayment({
+          orderId,
+          method: payment,
+          email: form.email,
+          coupon,
+          items: requestedItems,
+          delivery: {
+            name: form.fullName,
+            phone: form.phone,
+            address: form.address,
+            city: form.city,
+            state: form.state,
+            zip: form.zip,
+          },
+        });
+      } catch (err) {
+        // A rejected request (validation, rate limit) means the order was
+        // never accepted — keep the bag intact and tell the user why.
+        if (err.status === 400 || err.status === 429) {
+          toast.error(err.message || "We could not accept this order.");
+          return;
+        }
+        // A server/network failure is different: the order still stands and
+        // staff can reconcile it later, so it is recorded as unconfirmed.
+        toast.error(
+          err.message ||
+            "Order placed, but the payment could not be recorded. Our team will follow up.",
+        );
+      }
+
       const order = placeOrder({
+        id: orderId,
         customer: { ...form },
         payment,
         paymentLabel: paymentMethodLabel(payment),
+        paymentStatus: paymentResult ? "RECORDED" : "UNRECORDED",
         address: `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
+        // Store the server-calculated total so the receipt matches what was
+        // actually charged.
+        total:
+          paymentResult?.data?.total != null
+            ? paymentResult.data.total
+            : total,
       });
 
-      // Record the payment server side (best effort — never blocks the order).
-      try {
-        await createPayment({
-          orderId: order.id,
-          amount: order.total,
-          method: order.payment,
-          email: form.email,
-          items: order.items.map((item) => ({
-            id: item.id,
-            name: item.name,
-            price: item.price,
-            qty: item.qty,
-          })),
-        });
-      } catch {
-        /* payment recording is non-critical for the checkout flow */
-      }
+      if (paymentResult) toast.success("Order placed successfully");
 
-      toast.success("Order placed successfully");
       navigate(`/orders?placed=${order.id}`);
+    } catch {
+      toast.error("Something went wrong while placing your order.");
     } finally {
       setPlacing(false);
     }
@@ -154,11 +196,14 @@ export const Checkout = () => {
         Checkout
       </h1>
 
-      <div className="mt-8 flex items-center gap-2 sm:gap-4">
+      <ol className="mt-8 flex items-center gap-1.5 sm:gap-4">
         {STEPS.map((label, i) => (
-          <div key={label} className="flex flex-1 items-center gap-2 sm:gap-3">
+          <li
+            key={label}
+            className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3"
+          >
             <span
-              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold transition-all duration-300 ${
+              className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold transition-all duration-300 sm:h-8 sm:w-8 sm:text-xs ${
                 i < step
                   ? "bg-emerald-500 text-white"
                   : i === step
@@ -166,21 +211,21 @@ export const Checkout = () => {
                     : "bg-mist text-neutral-400"
               }`}
             >
-              {i < step ? <Check size={14} /> : i + 1}
+              {i < step ? <Check size={13} /> : i + 1}
             </span>
             <span
-              className={`text-xs font-semibold uppercase tracking-wide sm:text-sm ${
+              className={`truncate text-[11px] font-semibold uppercase tracking-wide sm:text-sm ${
                 i <= step ? "text-ink" : "text-neutral-400"
               }`}
             >
               {label}
             </span>
             {i < STEPS.length - 1 ? (
-              <span className="h-px flex-1 bg-line" />
+              <span className="h-px min-w-2 flex-1 bg-line" />
             ) : null}
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
         <div className="rounded-3xl border border-line bg-white p-6 sm:p-8">
@@ -191,9 +236,14 @@ export const Checkout = () => {
               </h2>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
+                  <label htmlFor="co-name" className="sr-only">
+                    Full name
+                  </label>
                   <input
+                    id="co-name"
                     className={field}
                     placeholder="Full name"
+                    autoComplete="name"
                     value={form.fullName}
                     onChange={set("fullName")}
                   />
@@ -202,10 +252,15 @@ export const Checkout = () => {
                   ) : null}
                 </div>
                 <div>
+                  <label htmlFor="co-email" className="sr-only">
+                    Email
+                  </label>
                   <input
+                    id="co-email"
                     className={field}
                     placeholder="Email"
                     type="email"
+                    autoComplete="email"
                     value={form.email}
                     onChange={set("email")}
                   />
@@ -214,10 +269,15 @@ export const Checkout = () => {
                   ) : null}
                 </div>
                 <div>
+                  <label htmlFor="co-phone" className="sr-only">
+                    Phone number
+                  </label>
                   <input
+                    id="co-phone"
                     className={field}
                     placeholder="Phone number"
                     inputMode="numeric"
+                    autoComplete="tel"
                     value={form.phone}
                     onChange={set("phone")}
                   />
@@ -226,9 +286,14 @@ export const Checkout = () => {
                   ) : null}
                 </div>
                 <div className="sm:col-span-2">
+                  <label htmlFor="co-address" className="sr-only">
+                    Address
+                  </label>
                   <input
+                    id="co-address"
                     className={field}
                     placeholder="Address"
+                    autoComplete="street-address"
                     value={form.address}
                     onChange={set("address")}
                   />
@@ -237,9 +302,14 @@ export const Checkout = () => {
                   ) : null}
                 </div>
                 <div>
+                  <label htmlFor="co-city" className="sr-only">
+                    City
+                  </label>
                   <input
+                    id="co-city"
                     className={field}
                     placeholder="City"
+                    autoComplete="address-level2"
                     value={form.city}
                     onChange={set("city")}
                   />
@@ -248,18 +318,28 @@ export const Checkout = () => {
                   ) : null}
                 </div>
                 <div>
+                  <label htmlFor="co-state" className="sr-only">
+                    State
+                  </label>
                   <input
+                    id="co-state"
                     className={field}
                     placeholder="State"
+                    autoComplete="address-level1"
                     value={form.state}
                     onChange={set("state")}
                   />
                 </div>
                 <div>
+                  <label htmlFor="co-zip" className="sr-only">
+                    PIN code
+                  </label>
                   <input
+                    id="co-zip"
                     className={field}
                     placeholder="PIN code"
                     inputMode="numeric"
+                    autoComplete="postal-code"
                     value={form.zip}
                     onChange={set("zip")}
                   />
@@ -276,11 +356,17 @@ export const Checkout = () => {
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
                 <CreditCard size={18} className="text-brand" /> Payment method
               </h2>
-              <div className="mt-5 flex flex-col gap-3">
+              <div
+                className="mt-5 flex flex-col gap-3"
+                role="radiogroup"
+                aria-label="Payment method"
+              >
                 {PAYMENTS.map(({ id, label, Icon, hint }) => (
                   <button
                     key={id}
                     type="button"
+                    role="radio"
+                    aria-checked={payment === id}
                     onClick={() => setPayment(id)}
                     className={`flex items-center gap-4 rounded-2xl border p-4 text-left transition-all duration-200 ${
                       payment === id

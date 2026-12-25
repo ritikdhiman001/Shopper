@@ -46,11 +46,32 @@ enum Category {
 
 model Payment {
   id        String   @id @default(uuid())
-  orderId   String
+  orderId   String   @unique
+  userId    String?
   amount    Float
   method    String
   email     String?
   items     Json
   status    String   @default("PAID")
+  /// Server-computed money breakdown — the authoritative record of the order.
+  subtotal  Float    @default(0)
+  discount  Float    @default(0)
+  shipping  Float    @default(0)
+  coupon    String?
+  /// Delivery details captured at checkout so an order can be fulfilled.
+  name      String?
+  phone     String?
+  address   String?
+  city      String?
+  state     String?
+  zip       String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
   createdAt DateTime @default(now())
 }

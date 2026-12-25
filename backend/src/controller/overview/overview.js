@@ -1,4 +1,5 @@
 import prisma from "../../../PrismaClient.js";
+import { sendServerError } from "../../lib/errors.js";
 
 export const overviewData = async (req, res) => {
   try {
@@ -33,9 +34,6 @@ export const overviewData = async (req, res) => {
       totalClothes,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendServerError(res, error);
   }
 };

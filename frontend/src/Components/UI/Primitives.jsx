@@ -85,25 +85,30 @@ export const Badge = ({ children, tone = "neutral" }) => {
   );
 };
 
-export const Rating = ({ value = 4.6, count }) => (
-  <span className="inline-flex items-center gap-1.5">
-    <span className="flex items-center gap-0.5" aria-hidden="true">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <svg
-          key={i}
-          viewBox="0 0 20 20"
-          className={`h-3.5 w-3.5 ${
-            i < Math.round(value) ? "fill-brand" : "fill-neutral-200"
-          }`}
-        >
-          <path d="M10 1.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L10 14.9l-5.3 2.7 1-5.8L1.5 7.7l5.9-.9z" />
-        </svg>
-      ))}
+export const Rating = ({ value, count }) => {
+  const rating = Number(value);
+  if (!Number.isFinite(rating) || rating <= 0) return null;
+
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="flex items-center gap-0.5" aria-hidden="true">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <svg
+            key={i}
+            viewBox="0 0 20 20"
+            className={`h-3.5 w-3.5 ${
+              i < Math.round(rating) ? "fill-brand" : "fill-neutral-200"
+            }`}
+          >
+            <path d="M10 1.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L10 14.9l-5.3 2.7 1-5.8L1.5 7.7l5.9-.9z" />
+          </svg>
+        ))}
+      </span>
+      <span className="text-xs font-medium text-neutral-500">{rating}</span>
+      {count ? <span className="text-xs text-neutral-400">({count})</span> : null}
     </span>
-    <span className="text-xs font-medium text-neutral-500">{value}</span>
-    {count ? <span className="text-xs text-neutral-400">({count})</span> : null}
-  </span>
-);
+  );
+};
 
 export const Skeleton = ({ className = "" }) => (
   <div className={`shimmer rounded-xl ${className}`} />

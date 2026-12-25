@@ -10,14 +10,32 @@ async function request(path, options = {}) {
   const { multipart, headers, ...rest } = options;
 
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
-      ...rest,
-      signal: controller.signal,
-      headers: {
-        ...(multipart ? {} : { "Content-Type": "application/json" }),
-        ...(headers || {}),
-      },
-    });
+    let res;
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        ...rest,
+        signal: controller.signal,
+        headers: {
+          ...(multipart ? {} : { "Content-Type": "application/json" }),
+          ...(headers || {}),
+        },
+      });
+    } catch (err) {
+      // A timeout and a genuine network failure are both surfaced as a
+      // readable message rather than a raw DOMException.
+      if (err.name === "AbortError") {
+        const timeoutError = new Error(
+          "The server took too long to respond. Please try again.",
+        );
+        timeoutError.status = 0;
+        throw timeoutError;
+      }
+      const networkError = new Error(
+        "Could not reach the server. Check your connection and try again.",
+      );
+      networkError.status = 0;
+      throw networkError;
+    }
 
     let payload = null;
     const text = await res.text();
@@ -47,6 +65,47 @@ export const authHeader = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+/**
+ * Reads the expiry of a stored JWT without verifying it.
+ *
+ * This is only a client-side convenience to avoid showing a signed-in UI for a
+ * token the server will reject. The server remains the only authority on
+ * whether a session is valid.
+ *
+ * @param {string} [token] defaults to the stored token
+ * @returns {boolean} true when the token is missing or already expired
+ */
+export const isTokenExpired = (token = localStorage.getItem("token")) => {
+  if (!token) return true;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(
+      atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")),
+    );
+    if (!Number.isFinite(payload?.exp)) return false;
+    return payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * True only when a session exists AND has expired. Use this before clearing
+ * a session so a visitor with no session is not treated as expired.
+ */
+export const hasExpiredSession = () => {
+  const token = localStorage.getItem("token");
+  return Boolean(token) && isTokenExpired(token);
+};
+
+/** Clears a stored session that the server would reject. */
+export const clearSession = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  window.dispatchEvent(new Event("auth-change"));
+};
+
 export const api = {
   get: (path, headers) => request(path, { headers }),
   post: (path, body, headers) =>
@@ -73,7 +132,11 @@ export const api = {
 export const getProducts = async (category) => {
   const query = category ? `?category=${encodeURIComponent(category)}` : "";
   const data = await api.get(`/clothes${query}`);
-  return Array.isArray(data?.data) ? data.data : [];
+  // An unexpected payload shape is an error, not an empty catalogue.
+  if (!Array.isArray(data?.data)) {
+    throw new Error("The product catalogue came back in an unexpected format.");
+  }
+  return data.data;
 };
 
 export const getProduct = async (id) => {
@@ -88,3 +151,21 @@ export const createPayment = (payload) =>
   api.post("/payments", payload, authHeader());
 
 export const getPayments = () => api.get("/admin/payments", authHeader());
+
+export const subscribeNewsletter = (email) => api.post("/newsletter", { email });
+
+/**
+ * Handles an expired or rejected admin session.
+ *
+ * Returns true when the session was invalid and the admin was redirected to
+ * the login screen. A transient network failure returns false so the page can
+ * show an error instead of silently signing the admin out.
+ */
+export const handleAdminAuthFailure = (error) => {
+  if (error?.status !== 401 && error?.status !== 403) return false;
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  window.dispatchEvent(new Event("auth-change"));
+  window.location.href = "/adminlogin";
+  return true;
+};

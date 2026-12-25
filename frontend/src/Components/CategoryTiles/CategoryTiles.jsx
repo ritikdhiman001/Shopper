@@ -18,7 +18,7 @@ const CATEGORIES = [
     key: "WOMEN",
     to: "/category/womens",
     title: "Women",
-    caption: "Trending now",
+    caption: "Everyday edit",
     tone: "from-brand/75",
   },
   {

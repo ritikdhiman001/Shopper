@@ -1,21 +1,62 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { Container } from "../UI/Primitives";
 import { useReveal } from "../../hooks/useReveal";
 import { optimizeImage, srcSet } from "../../lib/image";
-import { currency, FREE_SHIPPING_THRESHOLD } from "../../lib/format";
+import {
+  currency,
+  discountPercent,
+  FREE_SHIPPING_THRESHOLD,
+  normalizeCategory,
+} from "../../lib/format";
+import { useShop } from "../../Context/ShopState";
 
-const HERO_IMAGE =
-  "https://res.cloudinary.com/dpqggtyjw/image/upload/v1774426785/Blur_rbdte1.png";
+const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD || "dpqggtyjw";
 
-const STATS = [
-  { value: "120K+", label: "Happy customers" },
-  { value: "4.9/5", label: "Average rating" },
-  { value: "2 days", label: "Average delivery" },
-];
+const HERO_IMAGE = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/v1774426785/Blur_rbdte1.png`;
 
 export const Hero = () => {
   const ref = useReveal({ threshold: 0.05 });
+  const { products } = useShop();
+
+  // Every figure below is derived from the live catalogue so nothing on the
+  // page is a fabricated claim.
+  const stats = useMemo(() => {
+    const collections = new Set(
+      products.map((p) => normalizeCategory(p.category)).filter(Boolean),
+    ).size;
+    const maxDiscount = products.reduce(
+      (max, p) => Math.max(max, discountPercent(p.price, p.discountPrice)),
+      0,
+    );
+
+    return [
+      {
+        value: products.length ? String(products.length) : "—",
+        label: products.length === 1 ? "Product" : "Products",
+      },
+      {
+        value: collections ? String(collections) : "—",
+        label: collections === 1 ? "Collection" : "Collections",
+      },
+      {
+        value: maxDiscount ? `Up to ${maxDiscount}%` : "—",
+        label: "Current savings",
+      },
+    ];
+  }, [products]);
+
+  const topDiscount = useMemo(() => {
+    const best = products.reduce(
+      (top, p) => {
+        const off = discountPercent(p.price, p.discountPrice);
+        return off > top.off ? { off, name: p.name } : top;
+      },
+      { off: 0, name: "" },
+    );
+    return best;
+  }, [products]);
 
   return (
     <section className="relative overflow-hidden bg-mist">
@@ -83,7 +124,7 @@ export const Hero = () => {
             </div>
 
             <div className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-line pt-6">
-              {STATS.map((stat) => (
+              {stats.map((stat) => (
                 <div key={stat.label}>
                   <p className="font-display text-xl font-bold text-ink sm:text-2xl">
                     {stat.value}
@@ -113,23 +154,27 @@ export const Hero = () => {
                 className="relative w-full animate-float-slow object-contain drop-shadow-2xl"
               />
 
-              <div className="absolute -left-2 top-6 hidden animate-pop rounded-2xl border border-line bg-white/90 px-4 py-3 shadow-lg backdrop-blur sm:block">
-                <p className="text-[11px] uppercase tracking-wide text-neutral-500">
-                  Bestseller
-                </p>
-                <p className="font-display text-lg font-bold text-ink">
-                  Urban Edit
-                </p>
-              </div>
+              {topDiscount.off > 0 ? (
+                <div className="absolute -left-2 top-6 hidden animate-pop rounded-2xl border border-line bg-white/90 px-4 py-3 shadow-lg backdrop-blur sm:block">
+                  <p className="text-[11px] uppercase tracking-wide text-neutral-500">
+                    Biggest saving
+                  </p>
+                  <p className="font-display text-lg font-bold text-ink">
+                    {topDiscount.off}% off
+                  </p>
+                </div>
+              ) : null}
 
               <div className="absolute -bottom-2 right-2 hidden animate-pop rounded-2xl border border-line bg-white/90 px-4 py-3 shadow-lg backdrop-blur [animation-delay:200ms] sm:block">
                 <div className="flex items-center gap-2 text-emerald-600">
                   <ShieldCheck size={16} />
-                  <span className="text-xs font-semibold">100% secure</span>
+                  <span className="text-xs font-semibold">Secure checkout</span>
                 </div>
                 <div className="mt-1 flex items-center gap-2 text-neutral-500">
                   <Truck size={16} />
-                  <span className="text-xs">Fast delivery</span>
+                  <span className="text-xs">
+                    Free shipping over {currency(FREE_SHIPPING_THRESHOLD)}
+                  </span>
                 </div>
               </div>
             </div>

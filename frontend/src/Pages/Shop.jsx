@@ -47,7 +47,7 @@ function Home() {
         <SectionHead
           eyebrow="Just landed"
           title="New arrivals"
-          subtitle="Fresh drops added weekly — shop the latest styles first."
+          subtitle="The most recently added pieces in the catalogue."
           align="left"
           action={
             <Link
@@ -67,9 +67,9 @@ function Home() {
 
       <Container className="py-6 sm:py-10">
         <SectionHead
-          eyebrow="Best sellers"
-          title="Trending right now"
-          subtitle="The pieces our customers keep coming back for."
+          eyebrow="Biggest savings"
+          title="Deepest discounts right now"
+          subtitle="The biggest markdowns across the current catalogue."
           align="left"
         />
         <div className="mt-8">

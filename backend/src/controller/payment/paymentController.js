@@ -1,66 +1,184 @@
 import prisma from "../../../PrismaClient.js";
+import { sendServerError } from "../../lib/errors.js";
+import {
+  calculateOrder,
+  MAX_LINE_ITEMS,
+  MAX_QUANTITY,
+} from "../../lib/pricing.js";
 
 export const PAYMENT_METHODS = ["upi", "card", "cod"];
 
 const isValidMethod = (value) =>
   PAYMENT_METHODS.includes(String(value).toLowerCase());
 
-/** Validates a payment payload and returns an error message, or null. */
-export const validatePayment = ({ orderId, amount, method, items }) => {
-  if (!orderId || !String(orderId).trim()) return "Order id is required";
+const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
-  const value = Number(amount);
-  if (!Number.isFinite(value) || value <= 0)
-    return "Amount must be a positive number";
-
-  if (!isValidMethod(method)) return "Unsupported payment method";
-
-  if (!Array.isArray(items) || items.length === 0)
-    return "Order must contain at least one item";
-
+/**
+ * Validates the *shape* of a payment request. Deliberately does NOT look at
+ * any amount the client sent — the amount is always recomputed on the server
+ * from database prices.
+ *
+ * @returns {{ message: string } | null} an error, or null when the shape is ok
+ */
+export const validatePayment = ({ orderId, method, items, email }) => {
+  if (!orderId || !String(orderId).trim()) {
+    return { message: "Order id is required" };
+  }
+  if (String(orderId).trim().length > 64) {
+    return { message: "Order id is too long" };
+  }
+  if (!isValidMethod(method)) {
+    return { message: "Unsupported payment method" };
+  }
+  if (!Array.isArray(items) || items.length === 0) {
+    return { message: "Order must contain at least one item" };
+  }
+  if (items.length > MAX_LINE_ITEMS) {
+    return { message: `An order can contain at most ${MAX_LINE_ITEMS} items` };
+  }
+  for (const item of items) {
+    if (!item || !item.id) {
+      return { message: "Every item must reference a product" };
+    }
+    const qty = Number(item.qty);
+    if (!Number.isFinite(qty) || qty < 1) {
+      return { message: "Item quantity must be at least 1" };
+    }
+    if (qty > MAX_QUANTITY) {
+      return { message: `Item quantity cannot exceed ${MAX_QUANTITY}` };
+    }
+  }
+  if (email && !EMAIL_PATTERN.test(String(email).trim())) {
+    return { message: "Enter a valid email address" };
+  }
   return null;
+};
+
+/** Delivery fields are optional but sanitised before they are stored. */
+const cleanDelivery = (delivery = {}) => {
+  const take = (value, max = 200) =>
+    value ? String(value).trim().slice(0, max) : null;
+
+  return {
+    name: take(delivery.name, 120),
+    phone: take(delivery.phone, 20),
+    address: take(delivery.address),
+    city: take(delivery.city, 120),
+    state: take(delivery.state, 120),
+    zip: take(delivery.zip, 12),
+  };
 };
 
 /**
  * Records a payment for an order placed on the storefront.
- * Auth is optional: guest checkout is allowed, but when a token is present
- * the payment is linked to the logged in user.
+ *
+ * Security notes:
+ * - The amount is NEVER taken from the request. It is recomputed from the
+ *   product rows in the database, so a tampered client cannot underpay.
+ * - Item names/prices stored on the payment record are the database values,
+ *   not the client supplied ones.
+ * - Auth is optional: guest checkout is allowed, but when a valid token is
+ *   present the payment is linked to the logged in user.
+ * - Recording is idempotent per order id — a retried request returns the
+ *   original payment instead of creating a duplicate.
  */
 export const createPayment = async (req, res) => {
   try {
-    const { orderId, amount, method, email, items } = req.body;
+    const { orderId, method, email, items, coupon, delivery } = req.body;
 
-    const invalid = validatePayment({ orderId, amount, method, items });
+    const invalid = validatePayment({ orderId, method, items, email });
     if (invalid) {
-      return res.status(400).json({
-        success: false,
-        message: invalid,
+      return res.status(400).json({ success: false, message: invalid.message });
+    }
+
+    const normalisedOrderId = String(orderId).trim();
+
+    // Idempotency: never record the same order twice.
+    const existing = await prisma.payment.findUnique({
+      where: { orderId: normalisedOrderId },
+    });
+    if (existing) {
+      return res.status(200).json({
+        success: true,
+        message: "Payment already recorded",
+        data: {
+          ...existing,
+          // The stored breakdown is authoritative — always report it back so
+          // the client never falls back to its own arithmetic.
+          total: existing.amount,
+        },
       });
     }
 
+    // Authoritative product records for everything the client asked for.
+    const requestedIds = [...new Set(items.map((item) => String(item.id)))];
+    const products = await prisma.clothes.findMany({
+      where: { id: { in: requestedIds } },
+    });
+
+    const found = new Set(products.map((p) => p.id));
+    const missing = requestedIds.filter((id) => !found.has(id));
+    if (missing.length) {
+      return res.status(400).json({
+        success: false,
+        message: `Unknown product${missing.length > 1 ? "s" : ""} in order`,
+      });
+    }
+
+    // Recalculate every money figure from the database.
+    const order = calculateOrder(products, items, coupon);
+
+    if (!order.items.length || order.total <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Order total must be greater than zero",
+      });
+    }
+
+    const methodKey = String(method).toLowerCase();
+    const deliveryDetails = cleanDelivery(delivery);
+
     const payment = await prisma.payment.create({
       data: {
-        orderId: String(orderId).trim(),
+        orderId: normalisedOrderId,
         userId: req.user?.id || null,
-        amount: Number(amount),
-        method: String(method).toLowerCase(),
-        email: email ? String(email).trim() : null,
-        items,
-        status: String(method).toLowerCase() === "cod" ? "PENDING" : "PAID",
+        amount: order.total,
+        method: methodKey,
+        email: email ? String(email).trim().toLowerCase() : null,
+        items: order.items,
+        status: methodKey === "cod" ? "PENDING" : "PAID",
+        subtotal: order.subtotal,
+        discount: order.discount,
+        shipping: order.shipping,
+        coupon: order.coupon,
+        ...deliveryDetails,
       },
     });
 
     return res.status(201).json({
       success: true,
       message: "Payment recorded",
-      data: payment,
+      data: {
+        ...payment,
+        // Return the authoritative breakdown so the client can reconcile.
+        total: order.total,
+      },
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-      error: error.message,
-    });
+    // Unique-constraint race: two identical requests landed at once.
+    if (error.code === "P2002") {
+      const existing = await prisma.payment.findUnique({
+        where: { orderId: String(req.body?.orderId || "").trim() },
+      });
+      if (existing) {
+        return res.status(200).json({
+          success: true,
+          message: "Payment already recorded",
+          data: { ...existing, total: existing.amount },
+        });
+      }
+    }
+    return sendServerError(res, error);
   }
 };
 
@@ -79,17 +197,19 @@ export const listPayments = async (req, res) => {
       _count: { _all: true },
     });
 
+    const totalPayments = totals._count._all || 0;
+
     return res.status(200).json({
       success: true,
       data: payments,
       totalAmount: totals._sum.amount || 0,
-      totalPayments: totals._count._all,
+      totalPayments,
+      limit,
+      // The totals cover every payment while `data` is truncated, so the client
+      // needs to know it is not looking at the full list.
+      hasMore: totalPayments > payments.length,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
