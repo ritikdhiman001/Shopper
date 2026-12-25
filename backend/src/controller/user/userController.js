@@ -1,5 +1,6 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
+import { findUserByEmail, normaliseEmail } from "../../lib/email.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -8,7 +9,7 @@ export const registerUser = async (req, res) => {
   const { name, phone, address, email, password } = req.body;
 
   const trimmedName = String(name || "").trim();
-  const trimmedEmail = String(email || "").trim().toLowerCase();
+  const trimmedEmail = normaliseEmail(email);
   const trimmedPhone = String(phone || "").replace(/\s/g, "");
   const trimmedAddress = String(address || "").trim();
 
@@ -86,9 +87,7 @@ export const registerUser = async (req, res) => {
 
 export const loginUser = async (req, res) => {
   const { email, password } = req.body;
-  const normalisedEmail = String(email || "")
-    .trim()
-    .toLowerCase();
+  const normalisedEmail = normaliseEmail(email);
 
   if (!normalisedEmail) {
     return res.status(400).json({
@@ -104,9 +103,7 @@ export const loginUser = async (req, res) => {
   }
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { email: normalisedEmail },
-    });
+    const user = await findUserByEmail(normalisedEmail);
 
     if (!user) {
       return res.status(404).json({
@@ -203,7 +200,7 @@ export const updateUser = async (req, res) => {
   const { name, email, address, phone } = req.body;
 
   const trimmedName = String(name || "").trim();
-  const trimmedEmail = String(email || "").trim().toLowerCase();
+  const trimmedEmail = normaliseEmail(email);
   const trimmedAddress = String(address || "").trim();
   const trimmedPhone = String(phone || "").replace(/\s/g, "");
 

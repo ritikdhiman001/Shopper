@@ -351,6 +351,39 @@ describe("live database: authentication", { skip: !hasDatabase && "no DATABASE_U
     assert.equal(res.status, 401);
   });
 
+  it("logs in regardless of the case of the email address", async () => {
+    const email = testEmails[0];
+    const password = "sup3rsecret";
+
+    for (const variant of [email.toUpperCase(), email]) {
+      const res = await post("/login", { email: variant, password });
+      assert.equal(res.status, 200, `login failed for ${variant}`);
+      const body = await res.json();
+      assert.equal(body.user.email, email);
+      assert.ok(body.token);
+    }
+  });
+
+  it("stores email addresses in lower case", async () => {
+    const email = testEmails[0];
+    const row = await prisma.user.findUnique({ where: { email } });
+    assert.ok(row, "the account should exist");
+    assert.equal(row.email, row.email.toLowerCase());
+  });
+
+  it("rejects a duplicate email that differs only in case", async () => {
+    const res = await post("/register", {
+      name: "Test User",
+      email: testEmails[0].toUpperCase(),
+      phone: "9876543210",
+      address: "1 Test Street",
+      password: "sup3rsecret",
+    });
+    assert.equal(res.status, 400);
+    const body = await res.json();
+    assert.match(body.message, /already exists/i);
+  });
+
   it("refuses a non-admin token on admin routes", async () => {
     const login = await post("/login", {
       email: testEmails[0],
