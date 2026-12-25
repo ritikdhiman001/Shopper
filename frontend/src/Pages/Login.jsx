@@ -101,13 +101,22 @@ function Login() {
       footer={
         <>
           New to Shopper?{" "}
-          <Link to="/signup" className="font-semibold text-ink underline-offset-4 hover:underline">
+          <Link
+            to="/signup"
+            state={{ from }}
+            className="font-semibold text-ink underline-offset-4 hover:underline"
+          >
             Create an account
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+        {from.startsWith("/checkout") ? (
+          <p className="rounded-xl bg-mist px-4 py-2.5 text-xs font-medium text-muted">
+            Sign in to continue to checkout. Your cart is saved.
+          </p>
+        ) : null}
         <div className="relative">
           <label htmlFor="login-email" className="sr-only">
             Email address

@@ -1,6 +1,7 @@
 import { describe, it, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import jwt from "jsonwebtoken";
 
 import prisma from "../PrismaClient.js";
 import app from "../app.js";
@@ -16,6 +17,12 @@ const WEBHOOK_SECRET = "rzp_test_webhooksecret";
 process.env.RAZORPAY_KEY_ID = KEY_ID;
 process.env.RAZORPAY_KEY_SECRET = KEY_SECRET;
 process.env.RAZORPAY_WEBHOOK_SECRET = WEBHOOK_SECRET;
+process.env.USERSECRETKEY = process.env.USERSECRETKEY || "test-secret";
+
+const USER_ID = "user-test";
+const AUTH = {
+  Authorization: `Bearer ${jwt.sign({ id: USER_ID, role: "USER" }, process.env.USERSECRETKEY)}`,
+};
 
 const hmac = (payload, secret) =>
   crypto.createHmac("sha256", secret).update(payload, "utf8").digest("hex");
@@ -241,10 +248,10 @@ beforeEach(() => {
   __setRazorpayClient(razorpayStub);
 });
 
-const post = (path, body) =>
+const post = (path, body, headers = {}) =>
   fetch(`${baseUrl}/api${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...AUTH, ...headers },
     body: JSON.stringify(body),
   });
 

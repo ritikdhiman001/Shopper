@@ -254,6 +254,14 @@ export const createRazorpayOrder = async (req, res) => {
       const replayPayment = await prisma.payment.findUnique({
         where: { id: replayed.paymentId },
       });
+      // An attempt key replayed by a different account must not leak or
+      // reopen someone else's payment.
+      if (replayPayment && replayPayment.userId !== req.user.id) {
+        return res.status(403).json({
+          success: false,
+          message: "This order belongs to another account",
+        });
+      }
       if (replayPayment?.orderId === normalisedOrderId) {
         return res.status(200).json({
           success: true,
@@ -280,6 +288,14 @@ export const createRazorpayOrder = async (req, res) => {
     const existing = await prisma.payment.findUnique({
       where: { orderId: normalisedOrderId },
     });
+
+    // The order id belongs to the account that created it.
+    if (existing && existing.userId !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "This order belongs to another account",
+      });
+    }
 
     if (existing?.status === PAYMENT_STATUS.PAID) {
       return res.status(409).json({
@@ -340,7 +356,8 @@ export const createRazorpayOrder = async (req, res) => {
       : await prisma.payment.create({
           data: {
             orderId: normalisedOrderId,
-            userId: req.user?.id || null,
+            // The account is the authenticated session's, never a client value.
+            userId: req.user.id,
             ...common,
           },
         });
@@ -549,6 +566,14 @@ export const verifyRazorpayPayment = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "Order not found",
+      });
+    }
+
+    // A signed-in shopper may only confirm their own order.
+    if (payment.userId !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "This order belongs to another account",
       });
     }
 

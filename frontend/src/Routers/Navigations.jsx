@@ -19,6 +19,7 @@ import CategoryPage from "../Pages/CategoryPage";
 import NotFound from "../Pages/NotFound";
 import ScrollToTop from "./ScrollToTop";
 import AdminRoute from "./AdminRoute";
+import ProtectedRoute from "./ProtectedRoute";
 
 // The admin studio is split out of the storefront bundle so shoppers never
 // download the management screens.
@@ -79,7 +80,14 @@ function Navigations() {
             <Route path="/category/:type" element={<CategoryPage />} />
             <Route path="/product/:productId" element={<Product />} />
             <Route path="/cart" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
+            <Route
+              path="/checkout"
+              element={
+                <ProtectedRoute>
+                  <Checkout />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/orders" element={<Orders />} />
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/compare" element={<Compare />} />

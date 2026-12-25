@@ -7,10 +7,13 @@
  */
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
+import jwt from "jsonwebtoken";
 
 import prisma from "../PrismaClient.js";
 import app from "../app.js";
 import { __setRazorpayClient, __resetRazorpayClient } from "../src/lib/razorpay.js";
+
+process.env.USERSECRETKEY = process.env.USERSECRETKEY || "test-secret";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
@@ -49,7 +52,11 @@ after(async () => {
 const post = (path, body, headers = {}) =>
   fetch(`${baseUrl}/api${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${jwt.sign({ id: `${RUN_ID}-buyer`, role: "USER" }, process.env.USERSECRETKEY)}`,
+      ...headers,
+    },
     body: JSON.stringify(body),
   });
 

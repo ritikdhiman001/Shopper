@@ -590,6 +590,7 @@ describe("notification hooks", () => {
 
     const res = await json("/api/payments", {
       method: "POST",
+      token: tokenFor("user-1", "USER"),
       body: {
         orderId: "ORD-COD-1",
         method: "cod",

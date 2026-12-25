@@ -1,7 +1,14 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
+import jwt from "jsonwebtoken";
 
 import app from "../app.js";
+
+process.env.USERSECRETKEY = process.env.USERSECRETKEY || "test-secret";
+
+const AUTH = {
+  Authorization: `Bearer ${jwt.sign({ id: "user-test", role: "USER" }, process.env.USERSECRETKEY)}`,
+};
 
 let server;
 let baseUrl;
@@ -78,11 +85,44 @@ describe("payment validation endpoint", () => {
   it("rejects a payment with no order id", async () => {
     const res = await fetch(`${baseUrl}/api/payments`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...AUTH },
       body: JSON.stringify({ amount: 100, method: "upi", items: [{ id: "1" }] }),
     });
     assert.equal(res.status, 400);
     const body = await res.json();
     assert.match(body.message, /order id/i);
   });
+});
+
+describe("purchase endpoints require a signed-in account", () => {
+  const endpoints = [
+    "/api/payments",
+    "/api/payments/razorpay/order",
+    "/api/payments/razorpay/verify",
+  ];
+
+  for (const path of endpoints) {
+    it(`rejects a guest at POST ${path} with 401`, async () => {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: "ORD-GUEST", items: [{ id: "1" }] }),
+      });
+      assert.equal(res.status, 401);
+      const body = await res.json();
+      assert.match(body.message, /token/i);
+    });
+
+    it(`rejects an invalid token at POST ${path} with 401`, async () => {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer not-a-real-token",
+        },
+        body: JSON.stringify({ orderId: "ORD-GUEST", items: [{ id: "1" }] }),
+      });
+      assert.equal(res.status, 401);
+    });
+  }
 });

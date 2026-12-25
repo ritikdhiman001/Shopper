@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, Home, Lock, Mail, Phone, User } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { register } from "../lib/api";
@@ -35,6 +35,14 @@ function Signup() {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const navigate = useNavigate();
+  const location = useLocation();
+  // Return the shopper to the checkout (or other flow) that sent them here.
+  const from =
+    typeof location.state?.from === "string" &&
+    location.state.from.startsWith("/") &&
+    !location.state.from.startsWith("//")
+      ? location.state.from
+      : "/";
 
   const validate = () => {
     const next = {};
@@ -65,7 +73,14 @@ function Signup() {
         address: formData.address.trim(),
       });
       toast.success(res.message || "Account created");
-      navigate("/login");
+      if (res.token) {
+        localStorage.setItem("token", res.token);
+        localStorage.setItem("user", JSON.stringify(res.user));
+        window.dispatchEvent(new Event("auth-change"));
+        navigate(from, { replace: true });
+      } else {
+        navigate("/login", { state: { from } });
+      }
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
@@ -80,7 +95,11 @@ function Signup() {
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-ink underline-offset-4 hover:underline">
+          <Link
+            to="/login"
+            state={{ from }}
+            className="font-semibold text-ink underline-offset-4 hover:underline"
+          >
             Login
           </Link>
         </>

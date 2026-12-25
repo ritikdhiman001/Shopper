@@ -123,6 +123,15 @@ export const createPayment = async (req, res) => {
       where: { orderId: normalisedOrderId },
     });
 
+    // The checkout id belongs to the account that created it. A different
+    // signed-in user may not read or overwrite it, even with a guessed id.
+    if (existing && existing.userId !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "This order belongs to another account",
+      });
+    }
+
     // A cash-on-delivery order that was already recorded is returned as it
     // is — a retried request must not create a second row.
     //
@@ -210,7 +219,8 @@ export const createPayment = async (req, res) => {
       : await prisma.payment.create({
           data: {
             orderId: normalisedOrderId,
-            userId: req.user?.id || null,
+            // The account is the authenticated session's, never a client value.
+            userId: req.user.id,
             ...record,
           },
         });
@@ -252,6 +262,12 @@ export const createPayment = async (req, res) => {
         where: { orderId: String(req.body?.orderId || "").trim() },
       });
       if (existing) {
+        if (existing.userId !== req.user.id) {
+          return res.status(403).json({
+            success: false,
+            message: "This order belongs to another account",
+          });
+        }
         const order = await ensureOrderFromPayment(existing, {
           paymentStatus: existing.status,
         });

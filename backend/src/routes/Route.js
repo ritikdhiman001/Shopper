@@ -13,11 +13,7 @@ import {
   updateClothes,
   deleteClothes,
 } from "../controller/clothes/clotheController.js";
-import {
-  adminMiddleware,
-  authMiddleware,
-  optionalAuthMiddleware,
-} from "../middleware/authMiddleware.js";
+import { adminMiddleware, authMiddleware } from "../middleware/authMiddleware.js";
 import upload from "../middleware/upload.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { overviewData } from "../controller/overview/overview.js";
@@ -243,11 +239,12 @@ routes.put(
   updateOrderStatus,
 );
 
-// Payments — guest checkout is allowed, admin listing is restricted
+// Payments — purchasing requires a signed-in account. Browsing stays public,
+// but no order or payment row can be created from a guest request.
 routes.post(
   "/payments",
+  authMiddleware,
   rateLimit({ key: "payments", windowMs: 60_000, max: 20 }),
-  optionalAuthMiddleware,
   createPayment,
 );
 routes.get(
@@ -265,14 +262,14 @@ routes.get(
 routes.get("/payments/razorpay/config", getRazorpayConfig);
 routes.post(
   "/payments/razorpay/order",
+  authMiddleware,
   rateLimit({ key: "razorpay-order", windowMs: 60_000, max: 20 }),
-  optionalAuthMiddleware,
   createRazorpayOrder,
 );
 routes.post(
   "/payments/razorpay/verify",
+  authMiddleware,
   rateLimit({ key: "razorpay-verify", windowMs: 60_000, max: 30 }),
-  optionalAuthMiddleware,
   verifyRazorpayPayment,
 );
 routes.post("/payments/razorpay/webhook", razorpayWebhook);

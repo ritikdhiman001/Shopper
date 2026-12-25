@@ -1,8 +1,16 @@
 import { describe, it, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import jwt from "jsonwebtoken";
 
 import prisma from "../PrismaClient.js";
 import app from "../app.js";
+
+process.env.USERSECRETKEY = process.env.USERSECRETKEY || "test-secret";
+
+const USER_ID = "user-test";
+const AUTH = {
+  Authorization: `Bearer ${jwt.sign({ id: USER_ID, role: "USER" }, process.env.USERSECRETKEY)}`,
+};
 
 let server;
 let baseUrl;
@@ -70,10 +78,10 @@ beforeEach(() => {
   };
 });
 
-const postPayment = (body) =>
+const postPayment = (body, headers = {}) =>
   fetch(`${baseUrl}/api/payments`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...AUTH, ...headers },
     body: JSON.stringify(body),
   });
 
@@ -193,5 +201,27 @@ describe("payment idempotency", () => {
     assert.equal(body.data.total, 999);
 
     assert.equal(payments.size, 1, "only one payment row should exist");
+  });
+
+  it("refuses to hand an existing order to another account", async () => {
+    const first = await postPayment({
+      orderId: "ORD-OWNED",
+      method: "cod",
+      items: [{ id: "p1", qty: 1 }],
+    });
+    assert.equal(first.status, 201);
+
+    const otherToken = jwt.sign(
+      { id: "user-other", role: "USER" },
+      process.env.USERSECRETKEY,
+    );
+    const res = await postPayment(
+      { orderId: "ORD-OWNED", method: "cod", items: [{ id: "p1", qty: 1 }] },
+      { Authorization: `Bearer ${otherToken}` },
+    );
+    assert.equal(res.status, 403);
+    const body = await res.json();
+    assert.match(body.message, /another account/i);
+    assert.equal(payments.size, 1);
   });
 });
