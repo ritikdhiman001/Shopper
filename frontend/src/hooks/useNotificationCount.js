@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getUnreadNotificationCount, handleAdminAuthFailure } from "../lib/api";
+import { getUnreadNotificationCount } from "../lib/api";
 
 /** Fired by any notification mutation so every watcher refreshes its badge. */
 export const NOTIFICATIONS_CHANGED = "admin-notifications-change";
@@ -26,8 +26,10 @@ export function useNotificationCount({ enabled = true, intervalMs = 30000 } = {}
       const res = await getUnreadNotificationCount();
       if (!alive.current) return;
       setCount(Number(res?.data?.count) || 0);
-    } catch (error) {
-      handleAdminAuthFailure(error);
+    } catch {
+      // A background badge poll must never clear the session or redirect. If
+      // the admin's token really is invalid, the page's own data fetch will
+      // handle it; here we simply keep the last known count.
     }
   }, []);
 

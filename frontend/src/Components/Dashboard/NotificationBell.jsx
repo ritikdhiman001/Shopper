@@ -4,7 +4,6 @@ import { Bell, CheckCheck, LoaderCircle } from "lucide-react";
 import {
   deleteNotification,
   getNotifications,
-  handleAdminAuthFailure,
   markAllNotificationsRead,
   updateNotification,
 } from "../../lib/api";
@@ -54,7 +53,7 @@ const NotificationBell = ({ count = 0, onChanged }) => {
       const res = await getNotifications({ status: "all", limit: RECENT_LIMIT });
       setItems(Array.isArray(res?.data) ? res.data : []);
     } catch (err) {
-      if (handleAdminAuthFailure(err)) return;
+      // Never sign the admin out from a background popover; just report it.
       setError(err.message || "Could not load notifications");
     } finally {
       setIsLoading(false);
@@ -85,7 +84,7 @@ const NotificationBell = ({ count = 0, onChanged }) => {
       );
       changed();
     } catch (err) {
-      if (!handleAdminAuthFailure(err)) setError(err.message || "Update failed");
+      setError(err.message || "Update failed");
     } finally {
       setBusyId("");
     }
@@ -98,7 +97,7 @@ const NotificationBell = ({ count = 0, onChanged }) => {
       setItems((prev) => prev.filter((row) => row.id !== notification.id));
       changed();
     } catch (err) {
-      if (!handleAdminAuthFailure(err)) setError(err.message || "Delete failed");
+      setError(err.message || "Delete failed");
     } finally {
       setBusyId("");
     }
@@ -111,7 +110,7 @@ const NotificationBell = ({ count = 0, onChanged }) => {
       setItems((prev) => prev.map((row) => ({ ...row, isRead: true })));
       changed();
     } catch (err) {
-      if (!handleAdminAuthFailure(err)) setError(err.message || "Update failed");
+      setError(err.message || "Update failed");
     } finally {
       setMarkingAll(false);
     }
