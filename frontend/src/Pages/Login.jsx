@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { login, hasExpiredSession, clearSession } from "../lib/api";
 import { Button } from "../Components/UI/Primitives";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 export const AuthShell = ({ title, subtitle, children, footer }) => (
   <div className="relative min-h-screen overflow-hidden bg-mist px-4 py-10 sm:py-16">
@@ -14,7 +15,7 @@ export const AuthShell = ({ title, subtitle, children, footer }) => (
     <div className="relative mx-auto w-full max-w-md">
       <Link
         to="/"
-        className="group inline-flex items-center gap-2 text-sm font-medium text-neutral-500 transition-colors hover:text-ink"
+        className="group inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-ink"
       >
         <ArrowLeft
           size={16}
@@ -23,26 +24,31 @@ export const AuthShell = ({ title, subtitle, children, footer }) => (
         Back to store
       </Link>
 
-      <div className="mt-6 animate-rise rounded-3xl border border-line bg-white p-7 shadow-[0_30px_80px_-50px_rgba(11,11,15,0.5)] sm:p-10">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-ink font-display text-lg font-bold text-white">
+      <div className="mt-6 animate-rise rounded-3xl border border-line bg-surface p-7 shadow-[0_30px_80px_-50px_rgba(11,11,15,0.5)] sm:p-10">
+        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-ink font-display text-lg font-bold text-on-ink">
           S
         </div>
         <h1 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
           {title}
         </h1>
-        <p className="mt-1.5 text-sm text-neutral-500">{subtitle}</p>
+        <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
         <div className="mt-7">{children}</div>
       </div>
 
-      <p className="mt-5 text-center text-sm text-neutral-500">{footer}</p>
+      <p className="mt-5 text-center text-sm text-muted">{footer}</p>
     </div>
   </div>
 );
 
 const field =
-  "h-12 w-full rounded-2xl border border-line bg-white pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
+  "h-12 w-full rounded-2xl border border-line bg-surface pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
 
 function Login() {
+  usePageMeta({
+    title: "Login",
+    description:
+      "Sign in to Shopper to track orders, save favourites and check out faster.",
+  });
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -99,7 +105,7 @@ function Login() {
           </label>
           <Mail
             size={16}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
           />
           <input
             id="login-email"
@@ -121,7 +127,7 @@ function Login() {
           </label>
           <Lock
             size={16}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
           />
           <input
             id="login-password"
@@ -140,7 +146,7 @@ function Login() {
             type="button"
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 transition-colors hover:text-ink"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-faint transition-colors hover:text-ink"
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>

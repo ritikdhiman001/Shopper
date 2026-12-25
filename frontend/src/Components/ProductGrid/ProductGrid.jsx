@@ -142,7 +142,7 @@ const ProductGrid = ({
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-2 text-sm text-neutral-500">{subtitle}</p>
+              <p className="mt-2 text-sm text-muted">{subtitle}</p>
             ) : null}
           </div>
 
@@ -160,7 +160,7 @@ const ProductGrid = ({
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
                 aria-label="Sort products"
-                className="h-10 rounded-full border border-line bg-white px-4 text-sm font-medium text-ink outline-none transition-colors hover:border-ink"
+                className="h-10 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink outline-none transition-colors hover:border-ink"
               >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -185,8 +185,8 @@ const ProductGrid = ({
                   onClick={() => setCategory("ALL")}
                   className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
                     selected === "ALL"
-                      ? "bg-ink text-white"
-                      : "bg-white text-ink border border-line hover:border-ink"
+                      ? "bg-ink text-on-ink"
+                      : "bg-surface text-ink border border-line hover:border-ink"
                   }`}
                 >
                   All
@@ -199,8 +199,8 @@ const ProductGrid = ({
                   onClick={() => setCategory(c)}
                   className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
                     selected === c || locked === c
-                      ? "bg-ink text-white"
-                      : "bg-white text-ink border border-line hover:border-ink"
+                      ? "bg-ink text-on-ink"
+                      : "bg-surface text-ink border border-line hover:border-ink"
                   }`}
                 >
                   {CATEGORY_LABELS[c] || c}
@@ -208,7 +208,7 @@ const ProductGrid = ({
               ))}
             </div>
             <div className="flex items-center gap-3 lg:ml-auto">
-              <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
                 Max {effectiveMaxPrice}
               </span>
               <input

@@ -72,7 +72,7 @@ export const Hero = () => {
       <Container className="relative py-14 sm:py-20 lg:py-24">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-6">
           <div ref={ref} className="reveal">
-            <span className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
+            <span className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-surface px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
               <Sparkles size={13} className="text-brand" />
               New season drop
             </span>
@@ -98,7 +98,7 @@ export const Hero = () => {
               </span>
             </h1>
 
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-neutral-600 sm:text-lg">
+            <p className="mt-6 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
               Curated everyday wear and trend-led drops for men, women and kids.
               Free shipping over {currency(FREE_SHIPPING_THRESHOLD)}, 7-day
               returns, and secure checkout.
@@ -107,7 +107,7 @@ export const Hero = () => {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 to="/shop"
-                className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-white transition-all duration-300 hover:bg-ink-soft active:scale-95"
+                className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-on-ink transition-all duration-300 hover:bg-ink-soft active:scale-95"
               >
                 Shop all products
                 <ArrowRight
@@ -117,7 +117,7 @@ export const Hero = () => {
               </Link>
               <Link
                 to="/category/womens"
-                className="inline-flex h-12 items-center rounded-full border border-ink/15 bg-white px-7 text-sm font-semibold text-ink transition-all duration-300 hover:border-ink active:scale-95"
+                className="inline-flex h-12 items-center rounded-full border border-ink/15 bg-surface px-7 text-sm font-semibold text-ink transition-all duration-300 hover:border-ink active:scale-95"
               >
                 Explore collections
               </Link>
@@ -129,7 +129,7 @@ export const Hero = () => {
                   <p className="font-display text-xl font-bold text-ink sm:text-2xl">
                     {stat.value}
                   </p>
-                  <p className="mt-0.5 text-[11px] uppercase tracking-wide text-neutral-500">
+                  <p className="mt-0.5 text-[11px] uppercase tracking-wide text-muted">
                     {stat.label}
                   </p>
                 </div>
@@ -155,8 +155,8 @@ export const Hero = () => {
               />
 
               {topDiscount.off > 0 ? (
-                <div className="absolute -left-2 top-6 hidden animate-pop rounded-2xl border border-line bg-white/90 px-4 py-3 shadow-lg backdrop-blur sm:block">
-                  <p className="text-[11px] uppercase tracking-wide text-neutral-500">
+                <div className="absolute -left-2 top-6 hidden animate-pop rounded-2xl border border-line bg-surface/90 px-4 py-3 shadow-lg backdrop-blur sm:block">
+                  <p className="text-[11px] uppercase tracking-wide text-muted">
                     Biggest saving
                   </p>
                   <p className="font-display text-lg font-bold text-ink">
@@ -165,12 +165,12 @@ export const Hero = () => {
                 </div>
               ) : null}
 
-              <div className="absolute -bottom-2 right-2 hidden animate-pop rounded-2xl border border-line bg-white/90 px-4 py-3 shadow-lg backdrop-blur [animation-delay:200ms] sm:block">
+              <div className="absolute -bottom-2 right-2 hidden animate-pop rounded-2xl border border-line bg-surface/90 px-4 py-3 shadow-lg backdrop-blur [animation-delay:200ms] sm:block">
                 <div className="flex items-center gap-2 text-emerald-600">
                   <ShieldCheck size={16} />
                   <span className="text-xs font-semibold">Secure checkout</span>
                 </div>
-                <div className="mt-1 flex items-center gap-2 text-neutral-500">
+                <div className="mt-1 flex items-center gap-2 text-muted">
                   <Truck size={16} />
                   <span className="text-xs">
                     Free shipping over {currency(FREE_SHIPPING_THRESHOLD)}

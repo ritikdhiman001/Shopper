@@ -19,7 +19,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
 
   return (
     <article
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-all duration-300 hover:-translate-y-1 hover:border-ink/10 hover:shadow-[0_18px_40px_-24px_rgba(11,11,15,0.35)]"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-ink/10 hover:shadow-[0_18px_40px_-24px_rgba(11,11,15,0.35)]"
       style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-mist">
@@ -43,7 +43,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
             </span>
           ) : null}
           {category ? (
-            <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink backdrop-blur">
+            <span className="rounded-full bg-surface/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink backdrop-blur">
               {category.toLowerCase()}
             </span>
           ) : null}
@@ -56,7 +56,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
           className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full backdrop-blur transition-all duration-200 active:scale-90 ${
             wished
               ? "bg-brand text-white"
-              : "bg-white/85 text-ink hover:bg-white"
+              : "bg-surface/85 text-ink hover:bg-surface"
           }`}
         >
           <Heart size={16} className={wished ? "fill-current" : ""} />
@@ -66,7 +66,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
           type="button"
           onClick={() => addToCart(id)}
           aria-label="Add to cart"
-          className="absolute bottom-3 right-3 flex h-10 w-10 translate-y-3 items-center justify-center rounded-full bg-ink text-white opacity-0 shadow-lg transition-all duration-300 hover:bg-brand active:scale-90 group-hover:translate-y-0 group-hover:opacity-100 max-md:translate-y-0 max-md:opacity-100"
+          className="absolute bottom-3 right-3 flex h-10 w-10 translate-y-3 items-center justify-center rounded-full bg-ink text-on-ink opacity-0 shadow-lg transition-all duration-300 hover:bg-brand active:scale-90 group-hover:translate-y-0 group-hover:opacity-100 max-md:translate-y-0 max-md:opacity-100"
         >
           {inCart ? <Check size={17} /> : <Plus size={17} />}
         </button>
@@ -87,7 +87,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
             {currency(discountPrice)}
           </span>
           {off > 0 ? (
-            <span className="text-sm text-neutral-400 line-through">
+            <span className="text-sm text-faint line-through">
               {currency(price)}
             </span>
           ) : null}

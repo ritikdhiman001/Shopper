@@ -3,6 +3,7 @@ import { ProductGrid } from "../Components/ProductGrid/ProductGrid";
 import { Button, Container } from "../Components/UI/Primitives";
 import { useShop } from "../Context/ShopState";
 import { CATEGORY_ROUTES } from "../lib/format";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const CATEGORIES = {
   mens: { label: "Men", value: CATEGORY_ROUTES.mens },
@@ -16,6 +17,13 @@ const CategoryPage = () => {
 
   const config = CATEGORIES[type];
 
+  usePageMeta({
+    title: config ? `${config.label}'s collection` : "Collection not found",
+    description: config
+      ? `Shop the ${config.label} collection at Shopper — new drops, everyday essentials and easy 7-day returns.`
+      : "This collection could not be found. Browse the full Shopper catalogue instead.",
+  });
+
   // Unknown collection slug — show a helpful empty state instead of every product.
   if (!config) {
     return (
@@ -23,7 +31,7 @@ const CategoryPage = () => {
         <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
           Collection not found
         </h1>
-        <p className="mt-3 max-w-md text-sm text-neutral-500">
+        <p className="mt-3 max-w-md text-sm text-muted">
           We couldn&apos;t find a collection called “{type}”. Browse the full
           catalogue instead.
         </p>
@@ -55,7 +63,7 @@ const CategoryPage = () => {
           <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
             {config.label}
           </h1>
-          <p className="mt-2 text-sm text-neutral-500">
+          <p className="mt-2 text-sm text-muted">
             {items.length} piece{items.length === 1 ? "" : "s"} in this
             collection
           </p>

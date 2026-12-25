@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import { LoaderCircle, ReceiptIndianRupee } from "lucide-react";
+import { LoaderCircle, ReceiptIndianRupee, RefreshCw } from "lucide-react";
 import { getPayments, handleAdminAuthFailure } from "../../lib/api";
 import {
   currency,
   formatDate,
   paymentMethodLabel,
 } from "../../lib/format";
+import { usePageMeta } from "../../hooks/usePageMeta";
 
 const StatusTone = {
-  PAID: "bg-emerald-50 text-emerald-700",
-  PENDING: "bg-amber-50 text-amber-700",
-  FAILED: "bg-red-50 text-red-700",
+  PAID: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  PENDING: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  FAILED: "bg-red-500/10 text-red-600 dark:text-red-400",
 };
 
 const Sales = () => {
+  usePageMeta({ title: "Admin payments", noindex: true });
   const [payments, setPayments] = useState([]);
   const [totals, setTotals] = useState({
     totalAmount: 0,
@@ -71,11 +73,16 @@ const Sales = () => {
     totals.hasMore || totals.totalPayments > payments.length;
 
   return (
-    <div className="p-4 sm:p-6">
-      <div className="flex flex-col justify-between gap-3 py-4 md:flex-row md:items-center">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h1 className="text-3xl font-bold">Payments</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+            Finance
+          </span>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Payments
+          </h1>
+          <p className="mt-1 text-sm text-muted">
             {totals.totalPayments} payment
             {totals.totalPayments === 1 ? "" : "s"} recorded ·{" "}
             {currency(totals.totalAmount)} revenue
@@ -85,26 +92,26 @@ const Sales = () => {
         <button
           type="button"
           onClick={fetchPayments}
-          className="self-start rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold transition-colors hover:border-black active:scale-95"
+          className="inline-flex h-10 items-center gap-2 self-start rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink active:scale-95"
         >
-          Refresh
+          <RefreshCw size={15} /> Refresh
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         <div className="max-h-[70vh] overflow-auto">
           <table className="w-full min-w-[900px] text-left">
-            <thead className="sticky top-0 bg-gray-50">
-              <tr className="text-[15px] font-bold uppercase">
-                <th className="px-6 py-5">Payment Id</th>
-                <th className="px-6 py-5">Order</th>
-                <th className="px-6 py-5">Customer</th>
-                <th className="px-6 py-5">Ship To</th>
-                <th className="px-6 py-5">Product</th>
-                <th className="px-6 py-5">Method</th>
-                <th className="px-6 py-5 text-right">Amount</th>
-                <th className="px-6 py-5">Date</th>
-                <th className="px-6 py-5">Status</th>
+            <thead className="sticky top-0 z-10 bg-mist">
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                <th className="px-5 py-4">Payment</th>
+                <th className="px-5 py-4">Order</th>
+                <th className="px-5 py-4">Customer</th>
+                <th className="px-5 py-4">Ship To</th>
+                <th className="px-5 py-4">Product</th>
+                <th className="px-5 py-4">Method</th>
+                <th className="px-5 py-4 text-right">Amount</th>
+                <th className="px-5 py-4">Date</th>
+                <th className="px-5 py-4">Status</th>
               </tr>
             </thead>
 
@@ -112,7 +119,7 @@ const Sales = () => {
               {loading ? (
                 <tr>
                   <td colSpan="9" className="px-6 py-20 text-center">
-                    <LoaderCircle className="mx-auto h-10 w-10 animate-spin text-black" />
+                    <LoaderCircle className="mx-auto h-9 w-9 animate-spin text-muted" />
                   </td>
                 </tr>
               ) : error ? (
@@ -125,11 +132,13 @@ const Sales = () => {
                 <tr>
                   <td colSpan="9" className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center">
-                      <div className="mb-4 rounded-full bg-gray-100 p-4">
-                        <ReceiptIndianRupee className="h-8 w-8" />
+                      <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
+                        <ReceiptIndianRupee className="h-7 w-7" />
                       </div>
-                      <h3>No payments yet</h3>
-                      <p className="mt-1 text-sm text-gray-500">
+                      <h3 className="font-display font-semibold text-ink">
+                        No payments yet
+                      </h3>
+                      <p className="mt-1 text-sm text-muted">
                         Payments appear here as soon as a customer checks out.
                       </p>
                     </div>
@@ -139,38 +148,41 @@ const Sales = () => {
                 payments.map((payment) => (
                   <tr
                     key={payment.id}
-                    className="group border-b border-gray-200 text-[15px] transition-all duration-200 hover:bg-gray-50/80"
+                    className="border-b border-line text-sm transition-colors last:border-0 hover:bg-mist/60"
                   >
-                    <td className="px-6 py-4 font-mono text-xs">
+                    <td className="px-5 py-4 font-mono text-xs text-muted">
                       {payment.id.slice(0, 8)}
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs">
+                    <td className="px-5 py-4 font-mono text-xs text-muted">
                       {payment.orderId}
                     </td>
-                    <td className="px-6 py-4">{payment.email || "Guest"}</td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-4 text-ink">
+                      {payment.email || "Guest"}
+                    </td>
+                    <td className="px-5 py-4 text-muted">
                       <p className="max-w-[220px] truncate">
                         {deliverySummary(payment)}
                       </p>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-4 text-muted">
                       <p className="max-w-[220px] truncate">
                         {itemsSummary(payment.items)}
                       </p>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-4 text-muted">
                       {paymentMethodLabel(payment.method)}
                     </td>
-                    <td className="px-6 py-4 text-right font-bold">
+                    <td className="px-5 py-4 text-right font-bold text-ink">
                       {currency(payment.amount)}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">
+                    <td className="px-5 py-4 text-xs text-muted">
                       {formatDate(payment.createdAt)}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-4">
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          StatusTone[payment.status] || "bg-gray-100 text-gray-700"
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                          StatusTone[payment.status] ||
+                          "bg-mist text-muted"
                         }`}
                       >
                         {payment.status}

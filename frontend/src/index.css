@@ -1,17 +1,15 @@
 @import "tailwindcss";
 
+/* Dark mode is driven by a class on <html>, so the theme can be switched
+   without a reload and without duplicating every utility class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink: #0b0b0f;
-  --color-ink-soft: #16161d;
-  --color-mist: #f6f6f8;
   --color-brand: #ff5a1f;
   --color-brand-deep: #e2420c;
-  --color-accent: #111118;
-
-  --color-line: #e7e7ec;
 
   --animate-marquee: marquee 32s linear infinite;
   --animate-rise: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -20,6 +18,57 @@
   --animate-shimmer: shimmer 1.4s linear infinite;
   --animate-float-slow: floatSlow 9s ease-in-out infinite;
   --animate-spin-slow: spin 1.4s linear infinite;
+}
+
+/* Semantic surface tokens.
+   Every colour used by the UI resolves through these, so one class swap on
+   <html> repaints the whole site. `inline` makes Tailwind emit the var()
+   reference directly instead of freezing the value at build time. */
+@theme inline {
+  --color-ink: var(--c-ink);
+  --color-ink-soft: var(--c-ink-soft);
+  --color-surface: var(--c-surface);
+  --color-mist: var(--c-mist);
+  --color-line: var(--c-line);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-on-ink: var(--c-on-ink);
+  --color-panel: var(--c-panel);
+  --color-overlay: var(--c-overlay);
+}
+
+:root {
+  --c-ink: #0b0b0f;
+  --c-ink-soft: #1a1a22;
+  --c-surface: #ffffff;
+  --c-mist: #f6f6f8;
+  --c-line: #e7e7ec;
+  --c-muted: #62626e;
+  --c-faint: #92929e;
+  /* Text that sits on a solid ink-coloured button. */
+  --c-on-ink: #ffffff;
+  /* Always-dark panels (footer, hero banners) that keep their contrast in
+     both themes. */
+  --c-panel: #0b0b0f;
+  /* Accent used by native focus/selection styles. */
+  --c-brand: #ff5a1f;
+  /* Backdrop behind modals and drawers. */
+  --c-overlay: rgb(11 11 15 / 0.45);
+  color-scheme: light;
+}
+
+.dark {
+  --c-ink: #f4f4f6;
+  --c-ink-soft: #e2e2e8;
+  --c-surface: #0f0f13;
+  --c-mist: #17171d;
+  --c-line: #292932;
+  --c-muted: #9d9daa;
+  --c-faint: #6f6f7b;
+  --c-on-ink: #0b0b0f;
+  --c-panel: #08080b;
+  --c-overlay: rgb(0 0 0 / 0.65);
+  color-scheme: dark;
 }
 
 @keyframes marquee {
@@ -99,15 +148,19 @@
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
   }
 
   body {
-    background: #ffffff;
-    color: var(--color-ink);
+    background: var(--c-surface);
+    color: var(--c-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-family: var(--font-sans);
     overflow-x: hidden;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
   }
 
   img {
@@ -121,8 +174,31 @@
   }
 
   ::selection {
-    background: var(--color-brand);
+    background: var(--c-brand);
     color: #fff;
+  }
+
+  /* A consistent, visible scrollbar that follows the theme. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-line) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--c-line);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--c-faint);
+    background-clip: content-box;
   }
 
   .hide-scrollbar::-webkit-scrollbar {
@@ -136,7 +212,12 @@
 
 @layer components {
   .shimmer {
-    background: linear-gradient(100deg, #efeff3 20%, #f8f8fb 40%, #efeff3 60%);
+    background: linear-gradient(
+      100deg,
+      var(--c-mist) 20%,
+      color-mix(in srgb, var(--c-mist) 55%, var(--c-surface)) 40%,
+      var(--c-mist) 60%
+    );
     background-size: 220% 100%;
     animation: shimmer 1.4s linear infinite;
   }
@@ -172,6 +253,7 @@
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--c-brand);
   outline-offset: 2px;
+  border-radius: 4px;
 }

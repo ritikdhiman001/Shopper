@@ -40,7 +40,7 @@ export const CartItems = () => {
     return (
       <Container className="py-16">
         <EmptyState
-          icon={<ShoppingBag size={34} className="text-neutral-300" />}
+          icon={<ShoppingBag size={34} className="text-faint" />}
           title="Your bag is empty"
           description="Once you add something you love, it will show up here."
           action={
@@ -60,12 +60,12 @@ export const CartItems = () => {
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
             Your bag
           </h1>
-          <p className="mt-2 text-sm text-neutral-500">
+          <p className="mt-2 text-sm text-muted">
             {cartDetails.length} item{cartDetails.length === 1 ? "" : "s"} reserved
             for you
           </p>
 
-          <div className="mt-6 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white">
+          <div className="mt-6 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface">
             {cartDetails.map(({ product, qty }) => (
               <div
                 key={product.id}
@@ -92,13 +92,13 @@ export const CartItems = () => {
                       type="button"
                       aria-label="Remove item"
                       onClick={() => setQuantity(product.id, 0)}
-                      className="shrink-0 rounded-full p-1.5 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                      className="shrink-0 rounded-full p-1.5 text-faint transition-colors hover:bg-red-50 hover:text-red-600"
                     >
                       <Trash2 size={16} />
                     </button>
                   </div>
 
-                  <p className="mt-1 text-sm text-neutral-500">
+                  <p className="mt-1 text-sm text-muted">
                     {currency(product.discountPrice)} each
                   </p>
 
@@ -143,13 +143,13 @@ export const CartItems = () => {
           </Link>
         </div>
 
-        <aside className="rounded-3xl border border-line bg-white p-6 lg:sticky lg:top-28">
+        <aside className="rounded-3xl border border-line bg-surface p-6 lg:sticky lg:top-28">
           <h2 className="font-display text-lg font-semibold">Order summary</h2>
 
           <form onSubmit={handleApply} className="mt-5">
             <label
               htmlFor="coupon"
-              className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500"
+              className="text-[11px] font-semibold uppercase tracking-wide text-muted"
             >
               Coupon code
             </label>
@@ -188,19 +188,19 @@ export const CartItems = () => {
 
           <dl className="mt-6 space-y-3 border-t border-line pt-5 text-sm">
             <div className="flex justify-between">
-              <dt className="text-neutral-500">Subtotal</dt>
+              <dt className="text-muted">Subtotal</dt>
               <dd className="font-semibold text-ink">{currency(subtotal)}</dd>
             </div>
             {discount > 0 ? (
               <div className="flex justify-between">
-                <dt className="text-neutral-500">Discount</dt>
+                <dt className="text-muted">Discount</dt>
                 <dd className="font-semibold text-emerald-600">
                   − {currency(discount)}
                 </dd>
               </div>
             ) : null}
             <div className="flex justify-between">
-              <dt className="text-neutral-500">Shipping</dt>
+              <dt className="text-muted">Shipping</dt>
               <dd className="font-semibold text-ink">
                 {shipping === 0 ? (
                   <span className="text-emerald-600">Free</span>
@@ -218,7 +218,7 @@ export const CartItems = () => {
           </dl>
 
           {shipping > 0 ? (
-            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-mist p-3 text-xs text-neutral-600">
+            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-mist p-3 text-xs text-muted">
               <Truck size={14} className="mt-0.5 shrink-0 text-brand" />
               Add {currency(Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal))} more for free shipping
             </p>
@@ -230,7 +230,7 @@ export const CartItems = () => {
               <ArrowRight size={16} />
             </Button>
           </Link>
-          <p className="mt-3 text-center text-[11px] text-neutral-400">
+          <p className="mt-3 text-center text-[11px] text-faint">
             Secure checkout · UPI, cards, netbanking & COD
           </p>
         </aside>

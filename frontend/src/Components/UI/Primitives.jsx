@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { X } from "lucide-react";
+
 export const Container = ({ className = "", children }) => (
   <div className={`mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10 ${className}`}>
     {children}
@@ -27,7 +30,7 @@ export const SectionHead = ({
           {title}
         </h2>
         {subtitle ? (
-          <p className="mt-2 max-w-xl text-sm text-neutral-500 sm:text-base">
+          <p className="mt-2 max-w-xl text-sm text-muted sm:text-base">
             {subtitle}
           </p>
         ) : null}
@@ -46,11 +49,11 @@ export const Button = ({
 }) => {
   const variants = {
     primary:
-      "bg-ink text-white hover:bg-ink-soft active:scale-[0.97] disabled:bg-neutral-300",
+      "bg-ink text-on-ink hover:bg-ink-soft active:scale-[0.97] disabled:bg-line disabled:text-faint disabled:scale-100 disabled:cursor-not-allowed",
     brand:
-      "bg-brand text-white hover:bg-brand-deep active:scale-[0.97] disabled:bg-neutral-300",
+      "bg-brand text-white hover:bg-brand-deep active:scale-[0.97] disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed",
     outline:
-      "border border-ink/15 bg-white text-ink hover:border-ink hover:bg-mist active:scale-[0.97]",
+      "border border-ink/15 bg-surface text-ink hover:border-ink hover:bg-mist active:scale-[0.97]",
     ghost: "text-ink hover:bg-mist active:scale-[0.97]",
     subtle: "bg-mist text-ink hover:bg-line active:scale-[0.97]",
   };
@@ -71,7 +74,7 @@ export const Button = ({
 
 export const Badge = ({ children, tone = "neutral" }) => {
   const tones = {
-    neutral: "bg-ink text-white",
+    neutral: "bg-ink text-on-ink",
     brand: "bg-brand text-white",
     soft: "bg-mist text-ink",
     success: "bg-emerald-50 text-emerald-700",
@@ -104,8 +107,8 @@ export const Rating = ({ value, count }) => {
           </svg>
         ))}
       </span>
-      <span className="text-xs font-medium text-neutral-500">{rating}</span>
-      {count ? <span className="text-xs text-neutral-400">({count})</span> : null}
+      <span className="text-xs font-medium text-muted">{rating}</span>
+      {count ? <span className="text-xs text-faint">({count})</span> : null}
     </span>
   );
 };
@@ -124,8 +127,115 @@ export const EmptyState = ({
     {icon}
     <h3 className="font-display text-xl font-semibold text-ink">{title}</h3>
     {description ? (
-      <p className="max-w-sm text-sm text-neutral-500">{description}</p>
+      <p className="max-w-sm text-sm text-muted">{description}</p>
     ) : null}
     {action}
   </div>
 );
+
+export const Spinner = ({ className = "" }) => (
+  <span
+    aria-hidden="true"
+    className={`inline-block h-5 w-5 animate-spin-slow rounded-full border-2 border-current border-t-transparent ${className}`}
+  />
+);
+
+export const fieldClass =
+  "h-11 w-full rounded-xl border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-ink disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint";
+
+export const Input = ({ className = "", ...props }) => (
+  <input className={`${fieldClass} ${className}`} {...props} />
+);
+
+export const Textarea = ({ className = "", ...props }) => (
+  <textarea className={`${fieldClass} h-auto min-h-24 py-3 ${className}`} {...props} />
+);
+
+export const Field = ({ label, hint, error, children, className = "" }) => (
+  <label className={`flex flex-col gap-1.5 ${className}`}>
+    {label ? (
+      <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+        {label}
+      </span>
+    ) : null}
+    {children}
+    {error ? (
+      <span className="text-xs font-medium text-red-600">{error}</span>
+    ) : hint ? (
+      <span className="text-xs text-faint">{hint}</span>
+    ) : null}
+  </label>
+);
+
+export const StatCard = ({ label, value, icon, className = "" }) => (
+  <div
+    className={`rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-ink/20 ${className}`}
+  >
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-xs font-semibold uppercase tracking-wide text-faint">
+        {label}
+      </span>
+      {icon ? (
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-mist text-ink">
+          {icon}
+        </span>
+      ) : null}
+    </div>
+    <p className="mt-3 font-display text-2xl font-bold text-ink">{value}</p>
+  </div>
+);
+
+export const Modal = ({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  maxWidth = "max-w-lg",
+}) => {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === "Escape" && onClose?.();
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+      <div
+        className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        className={`relative w-full ${maxWidth} animate-pop overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl`}
+      >
+        {title ? (
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h3 className="font-display text-lg font-semibold text-ink">{title}</h3>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close dialog"
+              className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-mist hover:text-ink"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        ) : null}
+        <div className="max-h-[80vh] overflow-y-auto">{children}</div>
+        {footer ? (
+          <div className="border-t border-line px-5 py-4">{footer}</div>
+        ) : null}
+      </div>
+    </div>
+  );
+};

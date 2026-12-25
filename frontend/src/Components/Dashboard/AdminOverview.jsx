@@ -1,17 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, authHeader, getPayments, handleAdminAuthFailure } from "../../lib/api";
 import {
-  LoaderCircle,
   Baby,
   CircleUser,
   Mars,
   Venus,
   Shirt,
   IndianRupee,
+  RefreshCw,
 } from "lucide-react";
 import { currency } from "../../lib/format";
+import { Spinner, StatCard, Button } from "../UI/Primitives";
+import { usePageMeta } from "../../hooks/usePageMeta";
+
+const ICONS = {
+  men: Mars,
+  women: Venus,
+  kids: Baby,
+  products: Shirt,
+  users: CircleUser,
+  revenue: IndianRupee,
+};
 
 const AdminOverview = () => {
+  usePageMeta({ title: "Admin overview", noindex: true });
   const [overview, setOverview] = useState({
     totalMen: 0,
     totalUser: 0,
@@ -27,6 +39,7 @@ const AdminOverview = () => {
   const fetchOverview = useCallback(async () => {
     try {
       setError("");
+      setLoading(true);
       const res = await api.get("/admin/overviewdata", authHeader());
       const payload = res?.data || res || {};
       setOverview({
@@ -72,72 +85,63 @@ const AdminOverview = () => {
   }, []);
 
   const cards = [
-    {
-      label: "Total Men Products",
-      value: overview.totalMen,
-      Icon: Mars,
-    },
-    {
-      label: "Total Women Products",
-      value: overview.totalWomen,
-      Icon: Venus,
-    },
-    {
-      label: "Total Kids Products",
-      value: overview.totalKids,
-      Icon: Baby,
-    },
-    {
-      label: "Total Products",
-      value: overview.totalClothes,
-      Icon: Shirt,
-    },
-    {
-      label: "Total Users",
-      value: overview.totalUser,
-      Icon: CircleUser,
-    },
+    { label: "Men Products", value: overview.totalMen, icon: ICONS.men },
+    { label: "Women Products", value: overview.totalWomen, icon: ICONS.women },
+    { label: "Kids Products", value: overview.totalKids, icon: ICONS.kids },
+    { label: "Total Products", value: overview.totalClothes, icon: ICONS.products },
+    { label: "Total Users", value: overview.totalUser, icon: ICONS.users },
     {
       label: "Revenue",
       value: revenue === null ? "—" : currency(revenue),
-      Icon: IndianRupee,
+      icon: ICONS.revenue,
     },
   ];
 
   return (
-    <div className="p-4 sm:p-6">
-      <div className="py-5">
-        <h1 className="text-3xl font-bold">Dashboard Overview</h1>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+            Overview
+          </span>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            A snapshot of your catalogue, customers and sales.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={fetchOverview}>
+          <RefreshCw size={15} /> Refresh
+        </Button>
       </div>
 
       {loading ? (
-        <div className="flex min-h-50 items-center justify-center">
-          <LoaderCircle className="h-10 w-10 animate-spin text-black" />
+        <div className="flex min-h-60 items-center justify-center text-muted">
+          <Spinner className="h-8 w-8" />
         </div>
       ) : error ? (
-        <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-6">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
           <p className="font-semibold text-red-700">{error}</p>
           <button
             type="button"
             onClick={fetchOverview}
-            className="mt-3 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100"
+            className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-red-300 bg-surface px-4 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100"
           >
-            Try again
+            <RefreshCw size={15} /> Try again
           </button>
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {cards.map(({ label, value, Icon }) => (
-            <div
-              key={label}
-              className="rounded-xl border border-transparent bg-white p-6 shadow transition-all hover:border-black"
-            >
-              <h2 className="flex items-center justify-start gap-4 font-medium text-gray-600">
-                {label} <Icon size={25} />
-              </h2>
-              <p className="text-2xl font-bold">{value}</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {cards.map(({ label, value, icon: Icon }) => (
+            <div key={label}>
+              <StatCard
+                label={label}
+                value={value}
+                icon={<Icon size={18} />}
+              />
               {label === "Revenue" && revenueError ? (
-                <p className="mt-2 text-xs text-amber-700">{revenueError}</p>
+                <p className="mt-2 px-1 text-xs text-amber-700">{revenueError}</p>
               ) : null}
             </div>
           ))}

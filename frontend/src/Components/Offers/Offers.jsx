@@ -41,7 +41,7 @@ export const Offers = () => {
     <Container className="py-12 sm:py-16">
       <div
         ref={ref}
-        className="reveal relative overflow-hidden rounded-[2rem] bg-ink px-6 py-12 text-white sm:px-12 lg:flex lg:items-center lg:justify-between lg:gap-10 lg:py-16"
+        className="reveal relative overflow-hidden rounded-[2rem] bg-panel px-6 py-12 text-white sm:px-12 lg:flex lg:items-center lg:justify-between lg:gap-10 lg:py-16"
       >
         <div
           aria-hidden="true"

@@ -1,21 +1,63 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Package, ReceiptIndianRupee, Users, LogOut, Menu, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  ReceiptIndianRupee,
+  Users,
+  X,
+} from "lucide-react";
+import ThemeToggle from "../UI/ThemeToggle";
 
 const NAV = [
-  { to: "/admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
-  { to: "/admin/users", label: "Users", Icon: Users },
-  { to: "/admin/products", label: "Products", Icon: Package },
-  { to: "/admin/sales", label: "Sales", Icon: ReceiptIndianRupee },
+  {
+    to: "/admin",
+    label: "Overview",
+    hint: "Store at a glance",
+    Icon: LayoutDashboard,
+    end: true,
+  },
+  {
+    to: "/admin/products",
+    label: "Products",
+    hint: "Catalogue & stock",
+    Icon: Package,
+  },
+  { to: "/admin/users", label: "Customers", hint: "Accounts", Icon: Users },
+  {
+    to: "/admin/sales",
+    label: "Payments",
+    hint: "Revenue & orders",
+    Icon: ReceiptIndianRupee,
+  },
 ];
+
+const readUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem("user")) || null;
+  } catch {
+    return null;
+  }
+};
 
 const AdminSidebar = () => {
   const [open, setOpen] = useState(false);
+  const [user] = useState(readUser);
   const location = useLocation();
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -24,68 +66,160 @@ const AdminSidebar = () => {
     window.location.href = "/adminlogin";
   };
 
+  const isActive = (to, end) =>
+    end ? location.pathname === to : location.pathname.startsWith(to);
+
+  const brand = (
+    <Link
+      to="/admin"
+      className="flex items-center gap-2.5"
+      aria-label="Shopper admin home"
+    >
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand font-display text-lg font-bold text-white">
+        S
+      </span>
+      <span>
+        <span className="block font-display text-lg font-bold leading-none tracking-tight text-ink">
+          SHOPPER
+        </span>
+        <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.24em] text-faint">
+          Admin studio
+        </span>
+      </span>
+    </Link>
+  );
+
   const nav = (
-    <nav className="flex flex-col gap-3">
-      {NAV.map(({ to, label, Icon, end }) => (
-        <Link
-          key={to}
-          to={to}
-          end={end}
-          className={`flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-medium transition-all active:scale-95 ${
-            location.pathname === to
-              ? "bg-brand text-white"
-              : "bg-white text-black hover:bg-gray-100"
-          }`}
-        >
-          <Icon size={18} />
-          {label}
-        </Link>
-      ))}
+    <nav className="flex flex-col gap-1" aria-label="Admin">
+      {NAV.map(({ to, label, hint, Icon, end }) => {
+        const active = isActive(to, end);
+        return (
+          <Link
+            key={to}
+            to={to}
+            aria-current={active ? "page" : undefined}
+            className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${
+              active
+                ? "bg-ink text-on-ink"
+                : "text-muted hover:bg-mist hover:text-ink"
+            }`}
+          >
+            <span
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${
+                active
+                  ? "bg-white/15 text-on-ink"
+                  : "bg-mist text-ink group-hover:bg-surface"
+              }`}
+            >
+              <Icon size={16} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold leading-tight">
+                {label}
+              </span>
+              <span
+                className={`block truncate text-[11px] ${
+                  active ? "text-on-ink/60" : "text-faint"
+                }`}
+              >
+                {hint}
+              </span>
+            </span>
+            {active ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+            ) : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  const footer = (
+    <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4">
+      <div className="flex items-center justify-between rounded-xl border border-line bg-mist/60 px-3 py-2">
+        <span className="text-xs font-semibold text-ink">Theme</span>
+        <ThemeToggle />
+      </div>
+      {user ? (
+        <div className="flex items-center gap-3 rounded-xl px-2 py-1.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 font-display text-sm font-bold uppercase text-brand">
+            {(user.name || user.email || "A").slice(0, 1)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-ink">
+              {user.name || "Administrator"}
+            </span>
+            <span className="block truncate text-[11px] text-faint">
+              {user.email || "Admin account"}
+            </span>
+          </span>
+        </div>
+      ) : null}
+      <Link
+        to="/"
+        className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-muted transition-colors hover:bg-mist hover:text-ink"
+      >
+        <ArrowUpRight size={14} /> View storefront
+      </Link>
       <button
         type="button"
         onClick={logout}
-        className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-white transition-colors hover:bg-red-700"
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-500/10"
       >
-        <LogOut size={18} />
-        Logout
+        <LogOut size={14} /> Sign out
       </button>
-    </nav>
+    </div>
   );
 
   return (
     <>
-      {/* Mobile top bar */}
-      <div className="flex items-center justify-between bg-black px-4 py-3 lg:hidden">
-        <h2 className="text-lg font-bold text-white">Admin Panel</h2>
+      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-xl lg:hidden">
+        {brand}
         <button
           type="button"
           aria-label="Toggle admin menu"
+          aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 text-white"
+          className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink"
         >
           {open ? <X size={18} /> : <Menu size={18} />}
         </button>
       </div>
 
-      {/* Mobile drawer */}
       {open ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-[70] lg:hidden">
           <button
             type="button"
             aria-label="Close admin menu"
-            className="absolute inset-0 h-full w-full cursor-default bg-black/50"
             onClick={() => setOpen(false)}
+            className="absolute inset-0 h-full w-full animate-fade cursor-default bg-overlay backdrop-blur-sm"
           />
-          <div className="absolute inset-x-0 top-0 bg-black p-5 pt-16 shadow-2xl">
-            {nav}
-          </div>
+          <aside className="absolute inset-y-0 left-0 flex w-[86%] max-w-xs animate-rise flex-col bg-surface p-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              {brand}
+              <button
+                type="button"
+                aria-label="Close admin menu"
+                onClick={() => setOpen(false)}
+                className="grid h-9 w-9 place-items-center rounded-full hover:bg-mist"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="mt-7 flex min-h-0 flex-1 flex-col">
+              {nav}
+              {footer}
+            </div>
+          </aside>
         </div>
       ) : null}
 
-      {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 space-y-6 bg-black p-6 lg:block">
-        <h2 className="text-center text-2xl font-bold text-white">Admin Panel</h2>
-        <div className="pt-4">{nav}</div>
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r border-line bg-surface p-5 lg:flex">
+        <div className="px-1">{brand}</div>
+        <div className="mt-8 flex min-h-0 flex-1 flex-col">
+          {nav}
+          {footer}
+        </div>
       </aside>
     </>
   );

@@ -2,9 +2,13 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login } from "../../lib/api";
 import { toast } from "react-hot-toast";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { fieldClass, Spinner } from "../UI/Primitives";
+import ThemeToggle from "../UI/ThemeToggle";
+import { usePageMeta } from "../../hooks/usePageMeta";
 
 const AdminLogin = () => {
+  usePageMeta({ title: "Admin sign in", noindex: true });
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -64,82 +68,106 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-gray-50 p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="flex w-full max-w-md flex-col gap-5 rounded-3xl border border-gray-100 bg-white p-8 shadow-xl"
-      >
-        <div className="text-center">
-          <h1 className="text-2xl font-bold md:text-3xl">Welcome back admin</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Sign in with an admin account to manage the store.
-          </p>
-        </div>
+    <div className="relative flex min-h-screen w-full items-center justify-center bg-mist px-4 py-12">
+      <div className="absolute right-5 top-5">
+        <ThemeToggle className="border border-line bg-surface" />
+      </div>
 
-        <div>
-          <label htmlFor="admin-email" className="text-sm font-medium">
-            Admin email
-          </label>
-          <input
-            id="admin-email"
-            type="email"
-            name="email"
-            autoComplete="username"
-            required
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="admin@shopper.com"
-            className="mt-1 h-12 w-full rounded-xl border border-[#c3c3c3] px-4 text-base text-[#5c5c5c] outline-none transition-all focus:border-black focus:ring-1 focus:ring-black md:h-14 md:text-lg"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="admin-password" className="text-sm font-medium">
-            Admin password
-          </label>
-          <div className="relative">
-            <input
-              id="admin-password"
-              type={showPassword ? "text" : "password"}
-              name="password"
-              autoComplete="current-password"
-              required
-              value={formData.password}
-              onChange={handleChange}
-              className="mt-1 h-12 w-full rounded-xl border border-[#c3c3c3] px-4 pr-12 text-base text-[#5c5c5c] outline-none transition-all focus:border-black focus:ring-1 focus:ring-black md:h-14 md:text-lg"
-            />
-            <button
-              type="button"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500"
-            >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
+      <div className="w-full max-w-md">
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-ink font-display text-xl font-bold text-on-ink">
+            S
+          </span>
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
+              Admin sign in
+            </h1>
+            <p className="mt-1 text-sm text-muted">
+              Manage products, customers and orders.
+            </p>
           </div>
         </div>
 
-        {error ? (
-          <p className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600">
-            {error}
-          </p>
-        ) : null}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-2 h-12 cursor-pointer rounded-xl bg-black text-lg font-medium text-white transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 md:h-14"
+        <form
+          onSubmit={handleSubmit}
+          className="animate-rise rounded-3xl border border-line bg-surface p-7 shadow-[0_30px_80px_-50px_rgba(11,11,15,0.5)] sm:p-8"
         >
-          {loading ? "Logging in…" : "Login"}
-        </button>
+          <div className="flex flex-col gap-4">
+            <label htmlFor="admin-email" className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                Admin email
+              </span>
+              <input
+                id="admin-email"
+                type="email"
+                name="email"
+                autoComplete="username"
+                required
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="admin@shopper.com"
+                className={fieldClass}
+              />
+            </label>
 
-        <Link
-          to="/"
-          className="text-center text-xs font-medium text-gray-500 underline-offset-4 hover:underline"
-        >
-          ← Back to store
-        </Link>
-      </form>
+            <label htmlFor="admin-password" className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                Admin password
+              </span>
+              <div className="relative">
+                <input
+                  id="admin-password"
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  autoComplete="current-password"
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder="••••••••"
+                  className={`${fieldClass} pr-12`}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-mist hover:text-ink"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </label>
+
+            {error ? (
+              <p className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600">
+                {error}
+              </p>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-semibold text-on-ink transition-all duration-200 hover:bg-ink-soft active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? (
+                <>
+                  <Spinner className="h-4 w-4" /> Signing in…
+                </>
+              ) : (
+                <>
+                  <ShieldCheck size={17} /> Sign in
+                </>
+              )}
+            </button>
+          </div>
+
+          <Link
+            to="/"
+            className="mt-5 block text-center text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            ← Back to store
+          </Link>
+        </form>
+      </div>
     </div>
   );
 };

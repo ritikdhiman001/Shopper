@@ -3,13 +3,16 @@ import { api, authHeader, handleAdminAuthFailure } from "../../lib/api";
 import { LoaderCircle, UserPen, Trash2, UsersIcon } from "lucide-react";
 import { toast } from "react-hot-toast";
 import EditUser from "./EditUser";
+import { usePageMeta } from "../../hooks/usePageMeta";
 
 const Users = () => {
+  usePageMeta({ title: "Admin customers", noindex: true });
   const [data, setData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+
   const deleteUser = async (id) => {
     const confirmDelete = window.confirm(`Are You Sure To Delete User ? `);
 
@@ -45,27 +48,32 @@ const Users = () => {
   }, []);
 
   return (
-    <div className="p-4 sm:p-6">
-      <div className="flex flex-col justify-between gap-3 py-4 md:flex-row md:items-center">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h1 className="text-3xl font-bold">User Management</h1>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+            Customers
+          </span>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            User Management
+          </h1>
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 shadow-sm">
-          <UsersIcon size={20} />
-          <span className="font-semibold">{data.length} Total Users</span>
+        <div className="flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink">
+          <UsersIcon size={17} className="text-muted" />
+          {data.length} Users
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         <div className="max-h-[70vh] overflow-auto">
           <table className="w-full min-w-[720px] text-left">
-            <thead className="sticky top-0 bg-gray-50">
-              <tr className="text-[15px] font-bold uppercase">
-                <th className="px-6 py-4">Id</th>
-                <th className="px-6 py-4">User Details</th>
-                <th className="px-6 py-4">Address</th>
-                <th className="px-6 py-4">Contact</th>
-                <th className="px-6 py-4">Actions</th>
+            <thead className="sticky top-0 z-10 bg-mist">
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                <th className="px-5 py-4">#</th>
+                <th className="px-5 py-4">User</th>
+                <th className="px-5 py-4">Address</th>
+                <th className="px-5 py-4">Contact</th>
+                <th className="px-5 py-4 text-center">Actions</th>
               </tr>
             </thead>
 
@@ -73,9 +81,7 @@ const Users = () => {
               {isLoading ? (
                 <tr>
                   <td colSpan="5" className="px-6 py-20 text-center">
-                    <div className="flex flex-col justify-center items-center ">
-                      <LoaderCircle className="w-10 h-10 text-black animate-spin" />
-                    </div>
+                    <LoaderCircle className="mx-auto h-9 w-9 animate-spin text-muted" />
                   </td>
                 </tr>
               ) : error ? (
@@ -88,10 +94,12 @@ const Users = () => {
                 <tr>
                   <td colSpan="5" className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center">
-                      <div className="bg-gray-100 p-4 rounded-full mb-4">
-                        <UsersIcon className="w-8 h-8" />
+                      <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
+                        <UsersIcon className="h-7 w-7" />
                       </div>
-                      <p>No users found</p>
+                      <p className="font-display font-semibold text-ink">
+                        No users found
+                      </p>
                     </div>
                   </td>
                 </tr>
@@ -99,19 +107,19 @@ const Users = () => {
                 data.map((elem, idx) => (
                   <tr
                     key={elem.id || idx}
-                    className="hover:bg-gray-50/80 transition-all duration-200 group text-[15px] border-b border-gray-200"
+                    className="border-b border-line text-sm transition-colors last:border-0 hover:bg-mist/60"
                   >
-                    <td className="px-6 py-4">{idx + 1}</td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-4 text-muted">{idx + 1}</td>
+                    <td className="px-5 py-4">
                       <div className="flex flex-col">
-                        <span>{elem.name}</span>
-                        <span>{elem.email}</span>
+                        <span className="font-medium text-ink">{elem.name}</span>
+                        <span className="text-xs text-muted">{elem.email}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">{elem.address}</td>
-                    <td className="px-6 py-4">{elem.phone}</td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-5 ">
+                    <td className="px-5 py-4 text-muted">{elem.address}</td>
+                    <td className="px-5 py-4 text-muted">{elem.phone}</td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center justify-center gap-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -119,19 +127,19 @@ const Users = () => {
                             setIsEditOpen(true);
                           }}
                           aria-label={`Edit ${elem.name}`}
-                          className="cursor-pointer hover:text-blue-600"
+                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-mist hover:text-ink"
                           title="Edit User"
                         >
-                          <UserPen size={20} />
+                          <UserPen size={17} />
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteUser(elem.id)}
                           aria-label={`Delete ${elem.name}`}
-                          className="cursor-pointer hover:text-red-600"
+                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-red-600"
                           title="Delete User"
                         >
-                          <Trash2 size={19} />
+                          <Trash2 size={17} />
                         </button>
                       </div>
                     </td>

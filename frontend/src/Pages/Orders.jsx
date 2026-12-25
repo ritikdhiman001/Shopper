@@ -10,10 +10,16 @@ import {
 } from "../lib/format";
 import { Button, Container, EmptyState } from "../Components/UI/Primitives";
 import { optimizeImage } from "../lib/image";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const TIMELINE = ["PLACED", "PACKED", "SHIPPED", "DELIVERED"];
 
 const Orders = () => {
+  usePageMeta({
+    title: "My orders",
+    description:
+      "Track your Shopper orders, review delivery details and follow every step from placed to delivered.",
+  });
   const { orders, updateOrderStatus } = useShop();
   const [params] = useSearchParams();
   const placedId = params.get("placed");
@@ -27,7 +33,7 @@ const Orders = () => {
     return (
       <Container className="py-16">
         <EmptyState
-          icon={<Package size={34} className="text-neutral-300" />}
+          icon={<Package size={34} className="text-faint" />}
           title="No orders yet"
           description="When you place an order, you can track it here."
           action={
@@ -45,7 +51,7 @@ const Orders = () => {
       <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
         My orders
       </h1>
-      <p className="mt-2 text-sm text-neutral-500">
+      <p className="mt-2 text-sm text-muted">
         {orders.length} order{orders.length === 1 ? "" : "s"} placed
       </p>
 
@@ -58,7 +64,7 @@ const Orders = () => {
           return (
             <article
               key={order.id}
-              className="overflow-hidden rounded-3xl border border-line bg-white"
+              className="overflow-hidden rounded-3xl border border-line bg-surface"
             >
               <button
                 type="button"
@@ -69,7 +75,7 @@ const Orders = () => {
                   <p className="font-display text-base font-semibold">
                     {order.id}
                   </p>
-                  <p className="mt-0.5 text-xs text-neutral-500">
+                  <p className="mt-0.5 text-xs text-muted">
                     Placed {formatDate(order.createdAt)} ·{" "}
                     {order.items.length} item
                     {order.items.length === 1 ? "" : "s"}
@@ -95,15 +101,15 @@ const Orders = () => {
                         <span
                           className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold transition-colors ${
                             i <= stage
-                              ? "bg-ink text-white"
-                              : "bg-mist text-neutral-400"
+                              ? "bg-ink text-on-ink"
+                              : "bg-mist text-faint"
                           }`}
                         >
                           {i <= stage ? <Check size={13} /> : i + 1}
                         </span>
                         <span
                           className={`hidden text-[11px] font-semibold uppercase tracking-wide sm:block ${
-                            i <= stage ? "text-ink" : "text-neutral-400"
+                            i <= stage ? "text-ink" : "text-faint"
                           }`}
                         >
                           {ORDER_STATUS[step].label}
@@ -127,7 +133,7 @@ const Orders = () => {
                         <span className="flex-1 truncate text-sm font-medium">
                           {item.name}
                         </span>
-                        <span className="text-sm text-neutral-500">
+                        <span className="text-sm text-muted">
                           ×{item.qty}
                         </span>
                         <span className="font-display text-sm font-bold">
@@ -138,7 +144,7 @@ const Orders = () => {
                   </div>
 
                   {order.address ? (
-                    <p className="mt-4 text-xs text-neutral-500">
+                    <p className="mt-4 text-xs text-muted">
                       Delivering to{" "}
                       {order.customer?.name || order.customer?.fullName || "you"}{" "}
                       — {order.address}
@@ -146,7 +152,7 @@ const Orders = () => {
                   ) : null}
 
                   {order.payment ? (
-                    <p className="mt-1 text-xs text-neutral-500">
+                    <p className="mt-1 text-xs text-muted">
                       {order.payment === "cod"
                         ? "Cash on delivery"
                         : order.paymentStatus === "PAID"

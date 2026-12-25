@@ -5,9 +5,10 @@ import { toast } from "react-hot-toast";
 import { register } from "../lib/api";
 import { Button } from "../Components/UI/Primitives";
 import { AuthShell } from "./Login";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const field =
-  "h-12 w-full rounded-2xl border bg-white pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
+  "h-12 w-full rounded-2xl border bg-surface pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
 
 const FIELDS = [
   { name: "name", label: "Full name", Icon: User, type: "text" },
@@ -17,6 +18,11 @@ const FIELDS = [
 ];
 
 function Signup() {
+  usePageMeta({
+    title: "Create account",
+    description:
+      "Join Shopper for faster checkout, order tracking and member-only offers.",
+  });
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -89,7 +95,7 @@ function Signup() {
               </label>
               <Icon
                 size={16}
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
               />
               <input
                 id={`signup-${name}`}
@@ -130,7 +136,7 @@ function Signup() {
             </label>
             <Lock
               size={16}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
             />
             <input
               id="signup-password"
@@ -153,7 +159,7 @@ function Signup() {
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 transition-colors hover:text-ink"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-faint transition-colors hover:text-ink"
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>

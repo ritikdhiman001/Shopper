@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Heart,
+  Home,
+  LayoutGrid,
   Menu,
   Package,
   Search,
   ShoppingBag,
+  Truck,
   User,
   X,
 } from "lucide-react";
@@ -16,6 +19,7 @@ import {
   MAX_QUANTITY,
 } from "../../lib/format";
 import { Button } from "../UI/Primitives";
+import ThemeToggle from "../UI/ThemeToggle";
 import { optimizeImage } from "../../lib/image";
 
 const LINKS = [
@@ -32,7 +36,7 @@ const Logo = () => (
     className="flex shrink-0 items-center gap-2.5"
     aria-label="Shopper home"
   >
-    <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-white">
+    <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-on-ink">
       S
     </span>
     <span className="font-display text-xl font-bold tracking-tight sm:text-2xl">
@@ -111,7 +115,7 @@ const Navbar = () => {
 
   return (
     <>
-      <div className="hidden overflow-hidden bg-ink py-2 text-white md:block">
+      <div className="hidden overflow-hidden bg-panel py-2 text-white md:block">
         <div className="flex w-max animate-marquee gap-10 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.2em]">
           {Array.from({ length: 2 }).map((_, dup) => (
             <div key={dup} className="flex gap-10">
@@ -128,7 +132,7 @@ const Navbar = () => {
       </div>
 
       <header
-        className={`sticky top-0 z-50 border-b bg-white/85 backdrop-blur-xl transition-all duration-300 ${
+        className={`sticky top-0 z-50 border-b bg-surface/85 backdrop-blur-xl transition-all duration-300 ${
           scrolled
             ? "border-line shadow-[0_10px_30px_-24px_rgba(11,11,15,0.6)]"
             : "border-transparent"
@@ -154,7 +158,7 @@ const Navbar = () => {
                 end={link.to === "/"}
                 className={({ isActive }) =>
                   `relative rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
-                    isActive ? "text-ink" : "text-neutral-500 hover:text-ink"
+                    isActive ? "text-ink" : "text-muted hover:text-ink"
                   }`
                 }
               >
@@ -179,6 +183,8 @@ const Navbar = () => {
             >
               <Search size={19} />
             </button>
+
+            <ThemeToggle className="hidden sm:grid" />
 
             <Link
               to="/wishlist"
@@ -212,7 +218,7 @@ const Navbar = () => {
                 <User size={19} />
               </button>
               {accountOpen ? (
-                <div className="absolute right-0 top-11 z-50 w-48 animate-pop overflow-hidden rounded-2xl border border-line bg-white p-1.5 shadow-xl">
+                <div className="absolute right-0 top-11 z-50 w-48 animate-pop overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-xl">
                   {token ? (
                     <>
                       <Link
@@ -263,7 +269,7 @@ const Navbar = () => {
               type="button"
               aria-label="Open cart"
               onClick={() => setCartOpen(true)}
-              className="relative grid h-9 w-9 place-items-center rounded-full bg-ink text-white transition-transform hover:scale-105 active:scale-95"
+              className="relative grid h-9 w-9 place-items-center rounded-full bg-ink text-on-ink transition-transform hover:scale-105 active:scale-95"
             >
               <ShoppingBag size={17} />
               {cartCount > 0 ? (
@@ -279,10 +285,10 @@ const Navbar = () => {
       {menuOpen ? (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div
-            className="absolute inset-0 animate-fade bg-ink/40 backdrop-blur-sm"
+            className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
             onClick={() => setMenuOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[82%] max-w-sm flex-col bg-white p-5 shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 flex w-[82%] max-w-sm flex-col bg-surface p-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <Logo />
               <button
@@ -310,6 +316,10 @@ const Navbar = () => {
             </nav>
 
             <div className="mt-auto flex flex-col gap-2 border-t border-line pt-4">
+              <div className="mb-1 flex items-center justify-between rounded-xl border border-line px-3 py-2">
+                <span className="text-sm font-medium text-ink">Appearance</span>
+                <ThemeToggle />
+              </div>
               <Link to="/wishlist" onClick={() => setMenuOpen(false)}>
                 <Button variant="outline" className="w-full">
                   <Heart size={16} /> Wishlist
@@ -341,18 +351,18 @@ const Navbar = () => {
       {searchOpen ? (
         <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh]">
           <div
-            className="absolute inset-0 animate-fade bg-ink/50 backdrop-blur-sm"
+            className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
             onClick={() => setSearchOpen(false)}
           />
-          <div className="relative w-full max-w-xl animate-pop overflow-hidden rounded-3xl border border-line bg-white shadow-2xl">
+          <div className="relative w-full max-w-xl animate-pop overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
             <div className="flex items-center gap-3 border-b border-line px-5">
-              <Search size={18} className="text-neutral-400" />
+              <Search size={18} className="text-faint" />
               <input
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search for products, brands, styles…"
-                className="h-14 w-full bg-transparent text-base outline-none placeholder:text-neutral-400"
+                className="h-14 w-full bg-transparent text-base outline-none placeholder:text-faint"
               />
               <button
                 type="button"
@@ -365,7 +375,7 @@ const Navbar = () => {
             </div>
             <div className="max-h-[50vh] overflow-y-auto p-2">
               {searchResults.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-neutral-500">
+                <p className="px-3 py-6 text-center text-sm text-muted">
                   {query ? "No matches found" : "Start typing to search products"}
                 </p>
               ) : (
@@ -388,7 +398,7 @@ const Navbar = () => {
                     <span className="flex-1 truncate text-sm font-medium text-ink">
                       {item.name}
                     </span>
-                    <span className="hidden text-[11px] font-semibold uppercase tracking-wide text-neutral-400 sm:block">
+                    <span className="hidden text-[11px] font-semibold uppercase tracking-wide text-faint sm:block">
                       {item.category}
                     </span>
                     <span className="text-sm font-semibold text-ink">
@@ -405,14 +415,14 @@ const Navbar = () => {
       {cartOpen ? (
         <div className="fixed inset-0 z-[70] flex justify-end">
           <div
-            className="absolute inset-0 animate-fade bg-ink/50 backdrop-blur-sm"
+            className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
             onClick={() => setCartOpen(false)}
           />
-          <aside className="relative flex h-full w-[92%] max-w-md animate-rise flex-col bg-white shadow-2xl">
+          <aside className="relative flex h-full w-[92%] max-w-md animate-rise flex-col bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <h2 className="font-display text-lg font-semibold">
                 Your Bag{" "}
-                <span className="text-sm font-normal text-neutral-500">
+                <span className="text-sm font-normal text-muted">
                   ({cartCount})
                 </span>
               </h2>
@@ -429,11 +439,11 @@ const Navbar = () => {
             <div className="flex-1 overflow-y-auto p-4">
               {cartDetails.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-                  <ShoppingBag size={34} className="text-neutral-300" />
+                  <ShoppingBag size={34} className="text-faint" />
                   <p className="font-display text-lg font-semibold">
                     Your bag is empty
                   </p>
-                  <p className="text-sm text-neutral-500">
+                  <p className="text-sm text-muted">
                     Add some pieces to get started.
                   </p>
                   <Button
@@ -464,7 +474,7 @@ const Navbar = () => {
                         <p className="truncate text-sm font-semibold text-ink">
                           {product.name}
                         </p>
-                        <p className="mt-0.5 text-sm text-neutral-500">
+                        <p className="mt-0.5 text-sm text-muted">
                           {currency(product.discountPrice)}
                         </p>
                         <div className="mt-auto flex items-center justify-between">
@@ -504,7 +514,36 @@ const Navbar = () => {
 
             {cartDetails.length > 0 ? (
               <div className="border-t border-line p-5">
-                <div className="flex items-center justify-between text-sm text-neutral-500">
+                {subtotal < FREE_SHIPPING_THRESHOLD ? (
+                  <div className="mb-4 rounded-2xl bg-mist p-3">
+                    <p className="flex items-center justify-between gap-2 text-xs font-medium text-muted">
+                      <span>
+                        Add{" "}
+                        <span className="font-semibold text-ink">
+                          {currency(FREE_SHIPPING_THRESHOLD - subtotal)}
+                        </span>{" "}
+                        for free shipping
+                      </span>
+                      <Truck size={14} className="shrink-0 text-brand" />
+                    </p>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
+                      <span
+                        className="block h-full rounded-full bg-brand transition-all duration-500"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100),
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mb-4 flex items-center gap-2 rounded-2xl bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-600">
+                    <Truck size={14} /> Free shipping unlocked
+                  </p>
+                )}
+                <div className="flex items-center justify-between text-sm text-muted">
                   <span>Subtotal</span>
                   <span className="font-display text-lg font-bold text-ink">
                     {currency(subtotal)}
@@ -535,6 +574,90 @@ const Navbar = () => {
           </aside>
         </div>
       ) : null}
+
+      <nav
+        aria-label="Quick navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      >
+        <div className="grid grid-cols-5">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              `flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition-colors ${
+                isActive ? "text-ink" : "text-faint"
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Home size={19} className={isActive ? "text-brand" : ""} />
+                Home
+              </>
+            )}
+          </NavLink>
+          <NavLink
+            to="/shop"
+            className={({ isActive }) =>
+              `flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition-colors ${
+                isActive ? "text-ink" : "text-faint"
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <LayoutGrid size={19} className={isActive ? "text-brand" : ""} />
+                Shop
+              </>
+            )}
+          </NavLink>
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-faint transition-colors hover:text-ink"
+          >
+            <Search size={19} />
+            Search
+          </button>
+          <NavLink
+            to="/wishlist"
+            className={({ isActive }) =>
+              `relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition-colors ${
+                isActive ? "text-ink" : "text-faint"
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span className="relative">
+                  <Heart size={19} className={isActive ? "text-brand" : ""} />
+                  {wishlist.length ? (
+                    <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] font-bold text-white">
+                      {wishlist.length}
+                    </span>
+                  ) : null}
+                </span>
+                Saved
+              </>
+            )}
+          </NavLink>
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-faint transition-colors hover:text-ink"
+          >
+            <span className="relative">
+              <ShoppingBag size={19} />
+              {cartCount > 0 ? (
+                <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] font-bold text-white">
+                  {cartCount}
+                </span>
+              ) : null}
+            </span>
+            Bag
+          </button>
+        </div>
+      </nav>
     </>
   );
 };

@@ -2,6 +2,9 @@ import { X } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { api, authHeader } from "../../lib/api";
+import { fieldClass, Spinner } from "../UI/Primitives";
+
+const labelClass = "text-xs font-semibold uppercase tracking-wide text-muted";
 
 const EditProduct = ({ product, onClose, refreshProducts }) => {
   const [selectedFile, setSelectedFile] = useState(null);
@@ -104,24 +107,30 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       role="dialog"
       aria-modal="true"
       aria-label="Edit product"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4"
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white">
-        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-          <h2 className="text-xl font-semibold">Edit Product</h2>
+      <div
+        className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <div className="relative max-h-[92vh] w-full max-w-lg animate-pop overflow-y-auto rounded-3xl border border-line bg-surface shadow-2xl">
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <h2 className="font-display text-lg font-semibold text-ink">
+            Edit Product
+          </h2>
           <button
             type="button"
             aria-label="Close edit product dialog"
             onClick={onClose}
-            className="p-1 rounded-full hover:bg-gray-200 text-black cursor-pointer"
+            className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-mist hover:text-ink"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6">
-          <div className="py-1">
-            <label htmlFor="edit-name" className="text-[16px] font-medium">Product Title</label>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-6">
+          <label htmlFor="edit-name" className="flex flex-col gap-1.5">
+            <span className={labelClass}>Product Title</span>
             <input
               required
               type="text"
@@ -129,78 +138,78 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
+              className={fieldClass}
             />
-          </div>
+          </label>
 
-          <div className="py-1">
-            <label htmlFor="edit-image" className="text-[16px] font-medium">Product Image</label>
-            <div className="flex gap-4">
-              {preview && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="edit-image" className={labelClass}>
+              Product Image
+            </label>
+            <div className="flex items-center gap-4">
+              {preview ? (
                 <img
                   src={preview}
-                  alt="img"
-                  className="mt-3 h-32 w-24 rounded-xl object-cover"
+                  alt="Preview"
+                  className="h-24 w-20 shrink-0 rounded-xl object-cover"
                 />
-              )}
+              ) : null}
               <input
                 type="file"
                 id="edit-image"
-              name="image"
+                name="image"
                 onChange={handleImageChange}
-                className="w-full border border-gray-300 pl-1 pr-4 py-2 rounded-xl outline-none"
+                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-mist file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="py-1">
-              <label htmlFor="edit-price" className="text-[16px] font-medium">Original Price</label>
+            <label htmlFor="edit-price" className="flex flex-col gap-1.5">
+              <span className={labelClass}>Original Price</span>
               <input
                 required
                 type="number"
                 id="edit-price"
-              name="price"
+                name="price"
                 value={formData.price}
                 onChange={handleChange}
-                className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
+                className={fieldClass}
               />
-            </div>
-            <div className="py-1">
-              <label htmlFor="edit-discountPrice" className="text-[16px] font-medium">Discount Price</label>
+            </label>
+            <label htmlFor="edit-discountPrice" className="flex flex-col gap-1.5">
+              <span className={labelClass}>Discount Price</span>
               <input
                 required
                 type="number"
                 id="edit-discountPrice"
-              name="discountPrice"
+                name="discountPrice"
                 value={formData.discountPrice}
                 onChange={handleChange}
-                className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
+                className={fieldClass}
               />
-            </div>
+            </label>
           </div>
 
-          <div className="py-1">
-            <label htmlFor="edit-category" className="text-[16px] font-medium]">Category</label>
+          <label htmlFor="edit-category" className="flex flex-col gap-1.5">
+            <span className={labelClass}>Category</span>
             <select
               id="edit-category"
               name="category"
               required
               value={formData.category}
               onChange={handleChange}
-              className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
+              className={fieldClass}
             >
               <option value="">Select Category</option>
               <option value="MEN">Men</option>
               <option value="WOMEN">Women</option>
               <option value="KIDS">Kids</option>
             </select>
-          </div>
+          </label>
 
-          <div className="py-1">
-            <label htmlFor="edit-description" className="block text-[16px] font-medium">
-              Product Description
-            </label>
+          <label htmlFor="edit-description" className="flex flex-col gap-1.5">
+            <span className={labelClass}>Product Description</span>
             <textarea
               value={formData.description}
               onChange={handleChange}
@@ -208,27 +217,27 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
               name="description"
               required
               rows="3"
-              className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none resize-none"
+              className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`}
             />
-          </div>
+          </label>
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 border border-gray-200 font-medium rounded-xl cursor-pointer"
+              className="h-11 flex-1 rounded-xl border border-line text-sm font-semibold text-ink transition-colors hover:bg-mist"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 bg-black text-white py-3 rounded-xl font-medium active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-semibold text-on-ink transition-all hover:bg-ink-soft active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <Spinner className="h-4 w-4" />
               ) : (
-                <p>Save Changes</p>
+                "Save Changes"
               )}
             </button>
           </div>

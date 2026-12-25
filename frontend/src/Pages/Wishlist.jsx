@@ -4,8 +4,14 @@ import { toast } from "react-hot-toast";
 import { useShop } from "../Context/ShopState";
 import { Button, Container, EmptyState } from "../Components/UI/Primitives";
 import ProductCard from "../Components/ProductCard/ProductCard";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const Wishlist = () => {
+  usePageMeta({
+    title: "Wishlist",
+    description:
+      "Your saved Shopper pieces, ready to move to your bag whenever you are.",
+  });
   const { wishlist, products, addManyToCart } = useShop();
   const items = products.filter((p) => wishlist.includes(p.id));
 
@@ -19,7 +25,7 @@ const Wishlist = () => {
     return (
       <Container className="py-16">
         <EmptyState
-          icon={<Heart size={34} className="text-neutral-300" />}
+          icon={<Heart size={34} className="text-faint" />}
           title="Your wishlist is empty"
           description="Tap the heart on any product to save it here for later."
           action={
@@ -39,7 +45,7 @@ const Wishlist = () => {
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
             Wishlist
           </h1>
-          <p className="mt-2 text-sm text-neutral-500">
+          <p className="mt-2 text-sm text-muted">
             {items.length} saved item{items.length === 1 ? "" : "s"}
           </p>
         </div>

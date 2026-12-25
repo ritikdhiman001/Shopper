@@ -37,14 +37,14 @@ export const Newsletter = () => {
         ref={ref}
         className="reveal flex flex-col items-center gap-6 rounded-[2rem] border border-line bg-mist px-6 py-12 text-center sm:px-12"
       >
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-ink text-white">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-ink text-on-ink">
           <Mail size={20} />
         </span>
         <div>
           <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             Join the list
           </h2>
-          <p className="mt-2 text-sm text-neutral-500">
+          <p className="mt-2 text-sm text-muted">
             Be first to hear about new drops. Use code{" "}
             <span className="font-semibold text-ink">SHOPPER10</span> at
             checkout for 10% off your order.
@@ -71,12 +71,12 @@ export const Newsletter = () => {
               placeholder="you@example.com"
               aria-label="Email address"
               aria-invalid={Boolean(error)}
-              className="h-12 w-full rounded-full border border-line bg-white px-5 text-sm outline-none transition-colors focus:border-ink"
+              className="h-12 w-full rounded-full border border-line bg-surface px-5 text-sm outline-none transition-colors focus:border-ink"
             />
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-white transition-all duration-200 hover:bg-ink-soft active:scale-95 disabled:opacity-60"
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-on-ink transition-all duration-200 hover:bg-ink-soft active:scale-95 disabled:opacity-60"
             >
               {loading ? (
                 <>

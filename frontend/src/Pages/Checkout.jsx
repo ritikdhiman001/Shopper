@@ -17,7 +17,7 @@ import {
   currency,
   paymentMethodLabel,
 } from "../lib/format";
-import { Button, Container } from "../Components/UI/Primitives";
+import { Button, Container, Spinner } from "../Components/UI/Primitives";
 import { optimizeImage } from "../lib/image";
 import {
   createPayment,
@@ -30,6 +30,7 @@ import {
   loadRazorpay,
   openRazorpayCheckout,
 } from "../lib/razorpay";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const STEPS = ["Delivery", "Payment", "Review"];
 
@@ -50,6 +51,11 @@ const EMPTY_FORM = {
 };
 
 export const Checkout = () => {
+  usePageMeta({
+    title: "Secure checkout",
+    description:
+      "Complete your Shopper order with secure UPI, card, netbanking or cash on delivery.",
+  });
   const navigate = useNavigate();
   const {
     cartDetails,
@@ -321,7 +327,7 @@ export const Checkout = () => {
         <h1 className="font-display text-2xl font-semibold">
           Nothing to check out
         </h1>
-        <p className="mt-2 text-sm text-neutral-500">
+        <p className="mt-2 text-sm text-muted">
           Add a few products to your bag first.
         </p>
         <Link to="/shop" className="mt-5 inline-block">
@@ -332,7 +338,7 @@ export const Checkout = () => {
   }
 
   const field =
-    "h-12 w-full rounded-2xl border border-line px-4 text-sm outline-none transition-colors focus:border-ink bg-white";
+    "h-12 w-full rounded-2xl border border-line px-4 text-sm outline-none transition-colors focus:border-ink bg-surface";
 
   return (
     <Container className="py-10 sm:py-14">
@@ -358,15 +364,15 @@ export const Checkout = () => {
                 i < step
                   ? "bg-emerald-500 text-white"
                   : i === step
-                    ? "bg-ink text-white scale-110"
-                    : "bg-mist text-neutral-400"
+                    ? "bg-ink text-on-ink scale-110"
+                    : "bg-mist text-faint"
               }`}
             >
               {i < step ? <Check size={13} /> : i + 1}
             </span>
             <span
               className={`truncate text-[11px] font-semibold uppercase tracking-wide sm:text-sm ${
-                i <= step ? "text-ink" : "text-neutral-400"
+                i <= step ? "text-ink" : "text-faint"
               }`}
             >
               {label}
@@ -379,7 +385,7 @@ export const Checkout = () => {
       </ol>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
-        <div className="rounded-3xl border border-line bg-white p-6 sm:p-8">
+        <div className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
           {step === 0 ? (
             <div className="animate-rise">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
@@ -530,12 +536,12 @@ export const Checkout = () => {
                             : "border-line hover:border-ink/40"
                       }`}
                     >
-                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-white">
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-surface">
                         <Icon size={18} />
                       </span>
                       <span className="flex-1">
                         <span className="block text-sm font-semibold">{label}</span>
-                        <span className="block text-xs text-neutral-500">
+                        <span className="block text-xs text-muted">
                           {unavailable
                             ? "Temporarily unavailable"
                             : hint}
@@ -564,13 +570,13 @@ export const Checkout = () => {
               </h2>
 
               <div className="mt-5 rounded-2xl border border-line p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                   Delivering to
                 </p>
                 <p className="mt-1 text-sm text-ink">
                   {form.fullName} · {form.phone}
                 </p>
-                <p className="text-sm text-neutral-500">
+                <p className="text-sm text-muted">
                   {form.address}, {form.city}, {form.state} {form.zip}
                 </p>
               </div>
@@ -587,7 +593,7 @@ export const Checkout = () => {
                     <span className="flex-1 truncate text-sm font-medium">
                       {product.name}
                     </span>
-                    <span className="text-sm text-neutral-500">×{qty}</span>
+                    <span className="text-sm text-muted">×{qty}</span>
                     <span className="font-display text-sm font-bold">
                       {currency(product.discountPrice * qty)}
                     </span>
@@ -597,7 +603,7 @@ export const Checkout = () => {
 
               <div className="mt-4 flex items-center gap-3 rounded-2xl bg-mist p-4 text-sm">
                 <Truck size={16} className="text-brand" />
-                <span className="text-neutral-600">
+                <span className="text-muted">
                   Delivering in 2–4 business days ·{" "}
                   <span className="font-semibold text-ink">
                     {PAYMENTS.find((p) => p.id === payment)?.label}
@@ -624,22 +630,28 @@ export const Checkout = () => {
                 onClick={handlePlaceOrder}
                 disabled={placing}
               >
-                {placing ? "Placing order…" : `Place order · ${currency(total)}`}
+                {placing ? (
+                  <>
+                    <Spinner className="h-4 w-4" /> Placing order…
+                  </>
+                ) : (
+                  `Place order · ${currency(total)}`
+                )}
               </Button>
             )}
           </div>
         </div>
 
-        <aside className="rounded-3xl border border-line bg-white p-6 lg:sticky lg:top-28">
+        <aside className="rounded-3xl border border-line bg-surface p-6 lg:sticky lg:top-28">
           <h2 className="font-display text-lg font-semibold">Summary</h2>
           <dl className="mt-5 space-y-3 text-sm">
             <div className="flex justify-between">
-              <dt className="text-neutral-500">Subtotal</dt>
+              <dt className="text-muted">Subtotal</dt>
               <dd className="font-semibold">{currency(subtotal)}</dd>
             </div>
             {discount > 0 ? (
               <div className="flex justify-between">
-                <dt className="text-neutral-500">
+                <dt className="text-muted">
                   Discount {coupon ? `(${coupon})` : ""}
                 </dt>
                 <dd className="font-semibold text-emerald-600">
@@ -648,7 +660,7 @@ export const Checkout = () => {
               </div>
             ) : null}
             <div className="flex justify-between">
-              <dt className="text-neutral-500">Shipping</dt>
+              <dt className="text-muted">Shipping</dt>
               <dd className="font-semibold">
                 {shipping === 0 ? (
                   <span className="text-emerald-600">Free</span>

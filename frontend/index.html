@@ -4,8 +4,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0b0f" />
+  <meta name="theme-color" content="#ffffff" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("shopper-theme");
+        if (t !== "light" && t !== "dark") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        if (t === "dark") document.documentElement.classList.add("dark");
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
   <meta name="description" content="Shopper — everyday essentials and trend-led fashion for men, women and kids. Free shipping over ₹999, 7-day returns, secure checkout." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Shopper" />
+  <meta property="og:title" content="Shopper — Modern Fashion & Everyday Essentials" />
+  <meta property="og:description" content="Shop everyday essentials and trend-led fashion for men, women and kids. Free shipping over ₹999, 7-day returns and secure checkout." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Shopper — Modern Fashion & Everyday Essentials" />
+  <meta name="twitter:description" content="Shop everyday essentials and trend-led fashion for men, women and kids. Free shipping over ₹999, 7-day returns and secure checkout." />
   <link rel="icon" type="image/svg+xml" href="./src/assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

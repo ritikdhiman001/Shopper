@@ -25,6 +25,7 @@ import { useShop } from "../Context/ShopState";
 import { Badge, Container, Rating, Skeleton } from "../Components/UI/Primitives";
 import ProductCard from "../Components/ProductCard/ProductCard";
 import { optimizeImage, srcSet } from "../lib/image";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const PERKS = [
   {
@@ -45,6 +46,13 @@ export const Product = () => {
   const [error, setError] = useState(null);
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState("description");
+
+  usePageMeta({
+    title: product ? product.name : "Product",
+    description:
+      product?.description ||
+      "Discover this piece at Shopper — free shipping over ₹999 and easy 7-day returns.",
+  });
 
   useEffect(() => {
     let active = true;
@@ -117,7 +125,7 @@ export const Product = () => {
   return (
     <div>
       <Container className="pt-6">
-        <nav className="flex items-center gap-1.5 text-xs text-neutral-500">
+        <nav className="flex items-center gap-1.5 text-xs text-muted">
           <Link to="/" className="hover:text-ink">
             Home
           </Link>
@@ -174,7 +182,7 @@ export const Product = () => {
               </span>
               {off > 0 ? (
                 <>
-                  <span className="text-lg text-neutral-400 line-through">
+                  <span className="text-lg text-faint line-through">
                     {currency(product.price)}
                   </span>
                   <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
@@ -184,7 +192,7 @@ export const Product = () => {
               ) : null}
             </div>
 
-            <p className="mt-5 text-sm leading-relaxed text-neutral-600 sm:text-base">
+            <p className="mt-5 text-sm leading-relaxed text-muted sm:text-base">
               {product.description}
             </p>
 
@@ -214,7 +222,7 @@ export const Product = () => {
               <button
                 type="button"
                 onClick={handleAdd}
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-white transition-all duration-200 hover:bg-ink-soft active:scale-[0.97] sm:flex-none"
+                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-on-ink transition-all duration-200 hover:bg-ink-soft active:scale-[0.97] sm:flex-none"
               >
                 <ShoppingBag size={16} />
                 Add to bag
@@ -240,7 +248,7 @@ export const Product = () => {
                   <Icon size={18} className="mt-0.5 shrink-0 text-brand" />
                   <div>
                     <p className="text-sm font-semibold text-ink">{title}</p>
-                    <p className="text-xs text-neutral-500">{text}</p>
+                    <p className="text-xs text-muted">{text}</p>
                   </div>
                 </div>
               ))}
@@ -256,7 +264,7 @@ export const Product = () => {
                     className={`relative px-4 py-3 text-sm font-medium capitalize transition-colors ${
                       tab === key
                         ? "text-ink"
-                        : "text-neutral-400 hover:text-ink"
+                        : "text-faint hover:text-ink"
                     }`}
                   >
                     {key}
@@ -266,7 +274,7 @@ export const Product = () => {
                   </button>
                 ))}
               </div>
-              <p className="pt-4 text-sm leading-relaxed text-neutral-600">
+              <p className="pt-4 text-sm leading-relaxed text-muted">
                 {tab === "description"
                   ? product.description
                   : tab === "shipping"

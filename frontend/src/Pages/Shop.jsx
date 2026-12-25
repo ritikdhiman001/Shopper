@@ -8,10 +8,16 @@ import { ProductRail } from "../Components/ProductGrid/ProductGrid";
 import { Container, SectionHead } from "../Components/UI/Primitives";
 import { useShop } from "../Context/ShopState";
 import { CATEGORY_ROUTES } from "../lib/format";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const COLLECTION_COLUMNS = "grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4";
 
 function Home() {
+  usePageMeta({
+    title: "Shopper — Modern Fashion & Everyday Essentials",
+    description:
+      "Curated everyday wear and trend-led drops for men, women and kids. Free shipping over ₹999, easy 7-day returns and secure checkout.",
+  });
   const { products, productsLoading } = useShop();
 
   const { newest, bestSellers, men, women, kids } = useMemo(() => {
