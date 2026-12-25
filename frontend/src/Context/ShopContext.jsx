@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getProducts } from "../lib/api";
+import {
+  FREE_SHIPPING_THRESHOLD,
+  MAX_QUANTITY,
+  SHIPPING_FEE,
+} from "../lib/format";
 import { ShopContext, COUPONS } from "./ShopState";
 
 const readStorage = (key, fallback) => {
@@ -19,6 +24,15 @@ const writeStorage = (key, value) => {
   }
 };
 
+const readUser = () => {
+  try {
+    const raw = localStorage.getItem("user");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 const ShopContextProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState(() => readStorage("cart", {}));
   const [wishlist, setWishlist] = useState(() => readStorage("wishlist", []));
@@ -30,6 +44,17 @@ const ShopContextProvider = ({ children }) => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [user, setUser] = useState(() => readUser());
+
+  useEffect(() => {
+    const syncUser = () => setUser(readUser());
+    window.addEventListener("storage", syncUser);
+    window.addEventListener("auth-change", syncUser);
+    return () => {
+      window.removeEventListener("storage", syncUser);
+      window.removeEventListener("auth-change", syncUser);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -53,19 +78,41 @@ const ShopContextProvider = ({ children }) => {
   useEffect(() => writeStorage("orders", orders), [orders]);
   useEffect(() => writeStorage("coupon", coupon), [coupon]);
 
+  // Drop cart lines for products that no longer exist on the backend. Only
+  // runs once the catalogue has actually loaded, so a failed fetch never
+  // wipes a shopper's bag.
+  useEffect(() => {
+    if (productsLoading || productsError || !products.length) return;
+    setCartItems((prev) => {
+      const valid = new Set(products.map((p) => String(p.id)));
+      const next = Object.fromEntries(
+        Object.entries(prev).filter(([id]) => valid.has(String(id))),
+      );
+      return Object.keys(next).length === Object.keys(prev).length ? prev : next;
+    });
+  }, [products, productsLoading, productsError]);
+
   const addToCart = useCallback((id, qty = 1) => {
     setCartItems((prev) => ({
       ...prev,
-      [id]: (prev[id] || 0) + qty,
+      [id]: Math.min(MAX_QUANTITY, (prev[id] || 0) + qty),
     }));
+  }, []);
+
+  const addManyToCart = useCallback((ids = []) => {
+    setCartItems((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => {
+        next[id] = Math.min(MAX_QUANTITY, (next[id] || 0) + 1);
+      });
+      return next;
+    });
   }, []);
 
   const removeFromCart = useCallback((id) => {
     setCartItems((prev) => {
       const next = { ...prev };
-      if (!next[id]) return next;
-      next[id] -= 1;
-      if (next[id] <= 0) delete next[id];
+      delete next[id];
       return next;
     });
   }, []);
@@ -73,8 +120,11 @@ const ShopContextProvider = ({ children }) => {
   const setQuantity = useCallback((id, qty) => {
     setCartItems((prev) => {
       const next = { ...prev };
-      if (qty <= 0) delete next[id];
-      else next[id] = qty;
+      if (qty <= 0) {
+        delete next[id];
+        return next;
+      }
+      next[id] = Math.min(MAX_QUANTITY, qty);
       return next;
     });
   }, []);
@@ -114,9 +164,9 @@ const ShopContextProvider = ({ children }) => {
 
   const shipping = useMemo(() => {
     if (!cartDetails.length) return 0;
-    if (subtotal >= 999) return 0;
+    if (subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
     if (coupon && COUPONS[coupon]?.type === "shipping") return 0;
-    return 79;
+    return SHIPPING_FEE;
   }, [cartDetails.length, subtotal, coupon]);
 
   const discount = useMemo(() => {
@@ -142,6 +192,7 @@ const ShopContextProvider = ({ children }) => {
 
   const placeOrder = useCallback(
     (payload) => {
+      const customer = payload.customer || {};
       const order = {
         id: `ORD-${Date.now().toString(36).toUpperCase()}`,
         createdAt: new Date().toISOString(),
@@ -159,6 +210,10 @@ const ShopContextProvider = ({ children }) => {
         total,
         coupon,
         ...payload,
+        customer: {
+          ...customer,
+          name: customer.name || customer.fullName || "",
+        },
       };
       setOrders((prev) => [order, ...prev]);
       setCartItems({});
@@ -177,7 +232,16 @@ const ShopContextProvider = ({ children }) => {
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return products.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 6);
+    return products
+      .filter((p) => {
+        const name = String(p.name || "").toLowerCase();
+        const category = String(p.category || "").toLowerCase();
+        const description = String(p.description || "").toLowerCase();
+        return (
+          name.includes(q) || category.includes(q) || description.includes(q)
+        );
+      })
+      .slice(0, 6);
   }, [products, query]);
 
   const value = {
@@ -192,6 +256,7 @@ const ShopContextProvider = ({ children }) => {
     applyCoupon,
     removeCoupon,
     addToCart,
+    addManyToCart,
     removeFromCart,
     setQuantity,
     clearCart,
@@ -203,6 +268,7 @@ const ShopContextProvider = ({ children }) => {
     orders,
     placeOrder,
     updateOrderStatus,
+    user,
     query,
     setQuery,
     searchResults,

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Percent, Tag } from "lucide-react";
 import { Container } from "../UI/Primitives";
 import { useReveal } from "../../hooks/useReveal";
+import { currency, FREE_SHIPPING_THRESHOLD } from "../../lib/format";
 
 export const Offers = () => {
   const ref = useReveal();
@@ -35,7 +36,7 @@ export const Offers = () => {
               SHOPPER10
             </span>{" "}
             at checkout for an extra 10% off your order. Free shipping on orders
-            over ₹999.
+            over {currency(FREE_SHIPPING_THRESHOLD)}.
           </p>
           <Link
             to="/shop"

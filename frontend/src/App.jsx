@@ -1,5 +1,6 @@
 import { Toaster } from "react-hot-toast";
 import Navigations from "./Routers/Navigations";
+import ErrorBoundary from "./Components/UI/ErrorBoundary";
 
 function App() {
   return (
@@ -16,7 +17,9 @@ function App() {
           },
         }}
       />
-      <Navigations />
+      <ErrorBoundary>
+        <Navigations />
+      </ErrorBoundary>
     </>
   );
 }

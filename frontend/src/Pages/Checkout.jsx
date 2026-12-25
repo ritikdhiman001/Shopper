@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -12,9 +12,10 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useShop } from "../Context/ShopState";
-import { currency } from "../lib/format";
+import { currency, paymentMethodLabel } from "../lib/format";
 import { Button, Container } from "../Components/UI/Primitives";
 import { optimizeImage } from "../lib/image";
+import { createPayment } from "../lib/api";
 
 const STEPS = ["Delivery", "Payment", "Review"];
 
@@ -24,24 +25,44 @@ const PAYMENTS = [
   { id: "cod", label: "Cash on delivery", Icon: Banknote, hint: "Pay on arrival" },
 ];
 
+const EMPTY_FORM = {
+  fullName: "",
+  email: "",
+  phone: "",
+  address: "",
+  city: "",
+  state: "",
+  zip: "",
+};
+
 export const Checkout = () => {
   const navigate = useNavigate();
-  const { cartDetails, subtotal, shipping, discount, total, coupon, placeOrder } =
-    useShop();
+  const {
+    cartDetails,
+    subtotal,
+    shipping,
+    discount,
+    total,
+    coupon,
+    placeOrder,
+    user,
+  } = useShop();
 
   const [step, setStep] = useState(0);
   const [payment, setPayment] = useState("upi");
-  const [form, setForm] = useState({
-    fullName: "",
-    email: "",
-    phone: "",
-    address: "",
-    city: "",
-    state: "",
-    zip: "",
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [placing, setPlacing] = useState(false);
+
+  // Prefill the delivery form for signed in shoppers.
+  useEffect(() => {
+    if (!user) return;
+    setForm((prev) => ({
+      ...prev,
+      fullName: prev.fullName || user.name || "",
+      email: prev.email || user.email || "",
+    }));
+  }, [user]);
 
   const set = (key) => (e) => {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -52,10 +73,11 @@ export const Checkout = () => {
     const next = {};
     if (!form.fullName.trim()) next.fullName = "Name is required";
     if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = "Enter a valid email";
-    if (!/^\d{10}$/.test(form.phone)) next.phone = "Enter a 10-digit phone";
+    if (!/^\d{10}$/.test(form.phone.replace(/\s/g, "")))
+      next.phone = "Enter a 10-digit phone";
     if (!form.address.trim()) next.address = "Address is required";
     if (!form.city.trim()) next.city = "City is required";
-    if (!form.zip.trim()) next.zip = "PIN code is required";
+    if (!/^\d{4,6}$/.test(form.zip.trim())) next.zip = "Enter a valid PIN code";
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -65,18 +87,39 @@ export const Checkout = () => {
     setStep((s) => Math.min(2, s + 1));
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     setPlacing(true);
-    setTimeout(() => {
+    try {
       const order = placeOrder({
         customer: { ...form },
         payment,
+        paymentLabel: paymentMethodLabel(payment),
         address: `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
       });
-      setPlacing(false);
+
+      // Record the payment server side (best effort — never blocks the order).
+      try {
+        await createPayment({
+          orderId: order.id,
+          amount: order.total,
+          method: order.payment,
+          email: form.email,
+          items: order.items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            qty: item.qty,
+          })),
+        });
+      } catch {
+        /* payment recording is non-critical for the checkout flow */
+      }
+
       toast.success("Order placed successfully");
       navigate(`/orders?placed=${order.id}`);
-    }, 900);
+    } finally {
+      setPlacing(false);
+    }
   };
 
   if (cartDetails.length === 0) {

@@ -1,14 +1,15 @@
-import express from "express";
-import routes from "./src/routes/Route.js";
-import cors from "cors";
+import app from "./app.js";
 import dotenv from "dotenv/config";
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+const port = process.env.PORT || 5000;
 
-app.use("/api", routes);
+if (!process.env.USERSECRETKEY) {
+  console.warn(
+    "[config] USERSECRETKEY is not set — authentication tokens cannot be signed or verified.",
+  );
+}
+if (!process.env.DATABASE_URL) {
+  console.warn("[config] DATABASE_URL is not set — database calls will fail.");
+}
 
-app.listen(process.env.PORT, () =>
-  console.log(`Server is running ${process.env.PORT}`),
-);
+app.listen(port, () => console.log(`Server is running ${port}`));

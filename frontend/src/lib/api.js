@@ -31,7 +31,9 @@ async function request(path, options = {}) {
 
     if (!res.ok) {
       const message = payload?.message || payload?.error || "Request failed";
-      throw new Error(message);
+      const error = new Error(message);
+      error.status = res.status;
+      throw error;
     }
 
     return payload;
@@ -47,8 +49,8 @@ export const authHeader = () => {
 
 export const api = {
   get: (path, headers) => request(path, { headers }),
-  post: (path, body) =>
-    request(path, { method: "POST", body: JSON.stringify(body) }),
+  post: (path, body, headers) =>
+    request(path, { method: "POST", body: JSON.stringify(body), headers }),
   put: (path, body, headers) =>
     request(path, { method: "PUT", body: JSON.stringify(body), headers }),
   delete: (path, headers) => request(path, { method: "DELETE", headers }),
@@ -81,3 +83,8 @@ export const getProduct = async (id) => {
 
 export const login = (credentials) => api.post("/login", credentials);
 export const register = (payload) => api.post("/register", payload);
+
+export const createPayment = (payload) =>
+  api.post("/payments", payload, authHeader());
+
+export const getPayments = () => api.get("/admin/payments", authHeader());

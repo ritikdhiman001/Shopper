@@ -25,8 +25,15 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
         category: product.category,
       });
       setPreview(product.image);
+      setSelectedFile(null);
     }
   }, [product]);
+
+  useEffect(() => {
+    return () => {
+      if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   const handleChange = (e) => {
     setFormData({
@@ -36,13 +43,38 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
   };
 
   const handleImageChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0] || null;
     setSelectedFile(file);
+    if (!file) {
+      setPreview(product?.image || null);
+      return;
+    }
     setPreview(URL.createObjectURL(file));
+  };
+
+  const validate = () => {
+    if (!formData.name.trim()) return "Product title is required";
+    if (!formData.description.trim()) return "Description is required";
+    if (!formData.category) return "Please choose a category";
+    const price = Number(formData.price);
+    const discountPrice = Number(formData.discountPrice);
+    if (!price || price <= 0) return "Original price must be a positive number";
+    if (!discountPrice || discountPrice <= 0)
+      return "Discount price must be a positive number";
+    if (discountPrice > price)
+      return "Discount price cannot be greater than the original price";
+    return null;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const invalid = validate();
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -57,20 +89,19 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
         form.append("image", selectedFile);
       }
       await api.putForm(`/clothes/${product.id}`, form, authHeader());
-      toast.success("Product Update Successfully");
+      toast.success("Product updated successfully");
       refreshProducts();
       onClose();
     } catch (error) {
-      toast.error("Faild To Update Product");
-      console.error(error);
+      toast.error(error.message || "Failed to update product");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/50">
-      <div className="bg-white rounded-2xl w-full max-w-lg overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white">
         <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
           <h2 className="text-xl font-semibold">Edit Product</h2>
           <button
@@ -101,7 +132,7 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
                 <img
                   src={preview}
                   alt="img"
-                  className="mt-3 h-30 object-cover rounded-xl"
+                  className="mt-3 h-32 w-24 rounded-xl object-cover"
                 />
               )}
               <input

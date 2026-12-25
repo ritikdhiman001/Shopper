@@ -11,6 +11,7 @@ import Footer from "../Components/Footer/Footer";
 import Signup from "../Pages/Signup";
 import Login from "../Pages/Login";
 import CategoryPage from "../Pages/CategoryPage";
+import NotFound from "../Pages/NotFound";
 import ScrollToTop from "./ScrollToTop";
 import AdminDashboard from "../Components/Dashboard/AdminDashboard";
 import AdminLogin from "../Components/Dashboard/AdminLogin";
@@ -47,6 +48,8 @@ function Navigations() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/wishlist" element={<Wishlist />} />
+          {/* Catch-all inside the storefront layout so it keeps the nav */}
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         <Route path="/login" element={<Login />} />

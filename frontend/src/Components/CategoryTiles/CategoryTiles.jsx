@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useMemo } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Container } from "../UI/Primitives";
 import { useReveal } from "../../hooks/useReveal";
@@ -33,10 +34,17 @@ export const CategoryTiles = () => {
   const ref = useReveal();
   const { products } = useShop();
 
-  const imageFor = (key) => {
-    const match = products.find((p) => p.category === key);
-    return match ? optimizeImage(match.image, 700) : "";
-  };
+  // Resolve each category image once instead of scanning the product list
+  // twice per tile on every render.
+  const categoryImages = useMemo(() => {
+    const map = {};
+    for (const product of products) {
+      if (!map[product.category] && product.image) {
+        map[product.category] = optimizeImage(product.image, 700);
+      }
+    }
+    return map;
+  }, [products]);
 
   return (
     <Container className="py-12 sm:py-16">
@@ -58,9 +66,9 @@ export const CategoryTiles = () => {
               className="group relative flex aspect-[4/3] items-end overflow-hidden rounded-3xl border border-line bg-mist p-6 transition-transform duration-300 hover:-translate-y-1"
               style={{ animationDelay: `${i * 90}ms` }}
             >
-              {imageFor(tile.key) ? (
+              {categoryImages[tile.key] ? (
                 <img
-                  src={imageFor(tile.key)}
+                  src={categoryImages[tile.key]}
                   alt=""
                   loading="lazy"
                   className="absolute inset-0 h-full w-full object-cover object-top opacity-95 transition-transform duration-[900ms] group-hover:scale-110"

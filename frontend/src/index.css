@@ -156,7 +156,7 @@
   }
 }
 
-@media (prefers-refersed-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {

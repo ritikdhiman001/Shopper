@@ -13,14 +13,25 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { getProduct } from "../lib/api";
-import { currency, discountPercent } from "../lib/format";
+import {
+  categorySlug,
+  currency,
+  discountPercent,
+  FREE_SHIPPING_THRESHOLD,
+  MAX_QUANTITY,
+  SHIPPING_FEE,
+} from "../lib/format";
 import { useShop } from "../Context/ShopState";
 import { Badge, Container, Rating, Skeleton } from "../Components/UI/Primitives";
 import ProductCard from "../Components/ProductCard/ProductCard";
 import { optimizeImage, srcSet } from "../lib/image";
 
 const PERKS = [
-  { Icon: Truck, title: "Free shipping", text: "On orders over ₹999" },
+  {
+    Icon: Truck,
+    title: "Free shipping",
+    text: `On orders over ${currency(FREE_SHIPPING_THRESHOLD)}`,
+  },
   { Icon: ShieldCheck, title: "7-day returns", text: "No questions asked" },
   { Icon: Check, title: "100% authentic", text: "Quality checked" },
 ];
@@ -112,7 +123,7 @@ export const Product = () => {
           </Link>
           <ChevronRight size={12} />
           <Link
-            to={`/category/${String(product.category).toLowerCase()}`}
+            to={`/category/${categorySlug(product.category) || "mens"}`}
             className="hover:text-ink"
           >
             {product.category}
@@ -145,7 +156,12 @@ export const Product = () => {
           <div className="animate-rise [animation-delay:120ms]">
             <div className="flex flex-wrap items-center gap-3">
               <Badge tone="soft">{product.category}</Badge>
-              <Rating value={4.6} count={128} />
+              {Number(product.rating) > 0 ? (
+                <Rating
+                  value={Number(product.rating)}
+                  count={Number(product.reviewCount ?? 0) || undefined}
+                />
+              ) : null}
             </div>
 
             <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
@@ -188,7 +204,7 @@ export const Product = () => {
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  onClick={() => setQty((q) => q + 1)}
+                  onClick={() => setQty((q) => Math.min(MAX_QUANTITY, q + 1))}
                   className="grid h-12 w-12 place-items-center rounded-r-full transition-colors hover:bg-mist"
                 >
                   <Plus size={16} />
@@ -254,7 +270,7 @@ export const Product = () => {
                 {tab === "description"
                   ? product.description
                   : tab === "shipping"
-                    ? "Orders are dispatched within 24 hours. Free shipping on orders over ₹999, otherwise a flat ₹79 applies. Delivery typically takes 2–4 business days."
+                    ? `Orders are dispatched within 24 hours. Free shipping on orders over ${currency(FREE_SHIPPING_THRESHOLD)}, otherwise a flat ${currency(SHIPPING_FEE)} applies. Delivery typically takes 2–4 business days.`
                     : "Not quite right? Return it within 7 days of delivery for a free exchange or full refund. Items must be unused with tags attached."}
               </p>
             </div>

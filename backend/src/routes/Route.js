@@ -16,9 +16,14 @@ import {
 import {
   adminMiddleware,
   authMiddleware,
+  optionalAuthMiddleware,
 } from "../middleware/authMiddleware.js";
 import upload from "../middleware/upload.js";
 import { overviewData } from "../controller/overview/overview.js";
+import {
+  createPayment,
+  listPayments,
+} from "../controller/payment/paymentController.js";
 
 const routes = express.Router();
 
@@ -31,7 +36,13 @@ routes.get("/clothes", getClothes);
 routes.get("/clothes/:id", getClothesById);
 
 // Admin only
-routes.post("/clothes", upload.single("image"), addClothes);
+routes.post(
+  "/clothes",
+  upload.single("image"),
+  authMiddleware,
+  adminMiddleware,
+  addClothes,
+);
 routes.put(
   "/clothes/:id",
   upload.single("image"),
@@ -49,6 +60,15 @@ routes.get(
   authMiddleware,
   adminMiddleware,
   overviewData,
+);
+
+// Payments — guest checkout is allowed, admin listing is restricted
+routes.post("/payments", optionalAuthMiddleware, createPayment);
+routes.get(
+  "/admin/payments",
+  authMiddleware,
+  adminMiddleware,
+  listPayments,
 );
 
 export default routes;

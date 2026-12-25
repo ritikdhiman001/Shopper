@@ -1,69 +1,93 @@
 import { X } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, authHeader } from "../../lib/api";
 
+const EMPTY = {
+  name: "",
+  price: "",
+  discountPrice: "",
+  description: "",
+  category: "",
+};
+
 const AddProduct = ({ onClose, refreshProducts }) => {
-  const [formData, setFormData] = useState({
-    name: "",
-    price: "",
-    discountPrice: "",
-    description: "",
-    category: "",
-  });
+  const [formData, setFormData] = useState(EMPTY);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [preview, setPreview] = useState("");
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const validate = () => {
+    if (!formData.name.trim()) return "Product title is required";
+    if (!formData.description.trim()) return "Description is required";
+    if (!formData.category) return "Please choose a category";
+    if (!selectedFile) return "Please select an image";
+    const price = Number(formData.price);
+    const discountPrice = Number(formData.discountPrice);
+    if (!price || price <= 0) return "Original price must be a positive number";
+    if (!discountPrice || discountPrice <= 0)
+      return "Discount price must be a positive number";
+    if (discountPrice > price)
+      return "Discount price cannot be greater than the original price";
+    return null;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const invalid = validate();
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-
       const form = new FormData();
       form.append("name", formData.name);
       form.append("price", formData.price);
       form.append("discountPrice", formData.discountPrice);
       form.append("description", formData.description);
       form.append("category", formData.category);
-      if (!selectedFile) {
-        toast.error("Please select an image");
-        setIsSubmitting(false);
-        return;
-      }
-
       form.append("image", selectedFile);
 
       await api.postForm("/clothes", form, authHeader());
-      toast.success("Product Added Successfully");
+      toast.success("Product added successfully");
       refreshProducts();
       onClose();
     } catch (error) {
-      const message = error.message || "Something went wrong";
-
-      toast.error(message);
+      toast.error(error.message || "Something went wrong");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-white w-full max-w-lg rounded-2xl overflow-hidden">
-        <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50">
-          <div>
-            <h2 className="text-xl font-bold">New Product</h2>
-          </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white">
+        <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-6 py-4">
+          <h2 className="text-xl font-bold">New Product</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 hover:bg-gray-200 rounded-full text-black cursor-pointer"
+            aria-label="Close"
+            className="cursor-pointer rounded-full p-1 text-black hover:bg-gray-200"
           >
             <X size={20} />
           </button>
@@ -71,57 +95,94 @@ const AddProduct = ({ onClose, refreshProducts }) => {
 
         <form onSubmit={handleSubmit} className="p-6">
           <div className="py-1">
-            <div className="group">
-              <label className="text-[16px] font-medium">Product Title</label>
-              <input
-                type="text"
-                name="name"
-                onChange={handleChange}
-                className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
-              />
-            </div>
+            <label
+              htmlFor="add-name"
+              className="text-[16px] font-medium"
+            >
+              Product Title
+            </label>
+            <input
+              id="add-name"
+              type="text"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Classic Oxford Shirt"
+              className="w-full rounded-xl border border-gray-300 px-4 py-2 outline-none focus:border-black"
+            />
+          </div>
 
-            <div className="py-1">
-              <label className="text-[16px] font-medium">Image Source</label>
-              <div className="relative">
-                <input
-                  type="file"
-                  name="image"
-                  onChange={(e) => setSelectedFile(e.target.files[0])}
-                  className="w-full border border-gray-300 pl-2 pr-4 py-2 rounded-xl outline-none"
-                />
-              </div>
-            </div>
+          <div className="py-1">
+            <label htmlFor="add-image" className="text-[16px] font-medium">
+              Product Image
+            </label>
+            <input
+              id="add-image"
+              type="file"
+              name="image"
+              accept="image/*"
+              onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+              className="w-full rounded-xl border border-gray-300 px-2 py-2 outline-none"
+            />
+            {preview ? (
+              <img
+                src={preview}
+                alt="Preview"
+                className="mt-3 h-32 w-24 rounded-xl object-cover"
+              />
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="py-1">
-              <label className="text-[16px] font-medium">Original Price</label>
+              <label
+                htmlFor="add-price"
+                className="text-[16px] font-medium"
+              >
+                Original Price
+              </label>
               <input
+                id="add-price"
                 type="number"
+                min="1"
                 name="price"
+                value={formData.price}
                 onChange={handleChange}
-                className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
+                className="w-full rounded-xl border border-gray-300 px-4 py-2 outline-none"
               />
             </div>
             <div className="py-1">
-              <label className="text-[16px] font-medium">Discount Price</label>
+              <label
+                htmlFor="add-discount-price"
+                className="text-[16px] font-medium"
+              >
+                Discount Price
+              </label>
               <input
+                id="add-discount-price"
                 type="number"
+                min="1"
                 name="discountPrice"
+                value={formData.discountPrice}
                 onChange={handleChange}
-                className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
+                className="w-full rounded-xl border border-gray-300 px-4 py-2 outline-none"
               />
             </div>
           </div>
 
           <div className="py-1">
-            <label className="text-[16px] font-medium">Category</label>
+            <label
+              htmlFor="add-category"
+              className="text-[16px] font-medium"
+            >
+              Category
+            </label>
             <select
+              id="add-category"
               name="category"
               value={formData.category}
               onChange={handleChange}
-              className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
+              className="w-full rounded-xl border border-gray-300 px-4 py-2 outline-none"
             >
               <option value="">Select Category</option>
               <option value="MEN">Men</option>
@@ -131,14 +192,19 @@ const AddProduct = ({ onClose, refreshProducts }) => {
           </div>
 
           <div className="py-1">
-            <label className="block text-[16px] font-medium">
+            <label
+              htmlFor="add-description"
+              className="block text-[16px] font-medium"
+            >
               Product Description
             </label>
             <textarea
+              id="add-description"
               name="description"
               rows="3"
+              value={formData.description}
               onChange={handleChange}
-              className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none resize-none"
+              className="w-full resize-none rounded-xl border border-gray-300 px-4 py-2 outline-none"
             />
           </div>
 
@@ -146,17 +212,17 @@ const AddProduct = ({ onClose, refreshProducts }) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 border border-gray-200 font-medium rounded-xl cursor-pointer"
+              className="flex-1 cursor-pointer rounded-xl border border-gray-200 py-3 font-medium"
             >
               Cancel
             </button>
             <button
               disabled={isSubmitting}
               type="submit"
-              className="flex-1 bg-black text-white py-3 rounded-xl font-medium active:scale-95  flex items-center justify-center gap-2 cursor-pointer"
+              className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-black py-3 font-medium text-white active:scale-95 disabled:opacity-60"
             >
               {isSubmitting ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
               ) : (
                 <p>Save</p>
               )}

@@ -26,3 +26,22 @@ export const adminMiddleware = (req, res, next) => {
   }
   next();
 };
+
+/**
+ * Attaches `req.user` when a valid token is present but never blocks the
+ * request. Used for endpoints that work for both guests and logged in users.
+ */
+export const optionalAuthMiddleware = (req, res, next) => {
+  const header = req.headers.authorization;
+  if (!header) return next();
+
+  const token = header.split(" ")[1];
+  if (!token) return next();
+
+  try {
+    req.user = jwt.verify(token, process.env.USERSECRETKEY);
+  } catch {
+    req.user = undefined;
+  }
+  return next();
+};

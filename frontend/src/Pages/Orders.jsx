@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Check, Package, PackageCheck, Truck } from "lucide-react";
 import { useShop } from "../Context/ShopState";
-import { currency, formatDate, ORDER_STATUS } from "../lib/format";
+import {
+  currency,
+  formatDate,
+  ORDER_STATUS,
+  paymentMethodLabel,
+} from "../lib/format";
 import { Button, Container, EmptyState } from "../Components/UI/Primitives";
 import { optimizeImage } from "../lib/image";
 
@@ -134,7 +139,15 @@ const Orders = () => {
 
                   {order.address ? (
                     <p className="mt-4 text-xs text-neutral-500">
-                      Delivering to {order.customer?.name} — {order.address}
+                      Delivering to{" "}
+                      {order.customer?.name || order.customer?.fullName || "you"}{" "}
+                      — {order.address}
+                    </p>
+                  ) : null}
+
+                  {order.payment ? (
+                    <p className="mt-1 text-xs text-neutral-500">
+                      Paid via {order.paymentLabel || paymentMethodLabel(order.payment)}
                     </p>
                   ) : null}
 

@@ -7,7 +7,7 @@ import { Button } from "../Components/UI/Primitives";
 import { AuthShell } from "./Login";
 
 const field =
-  "h-12 w-full rounded-2xl border border-line bg-white pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
+  "h-12 w-full rounded-2xl border bg-white pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
 
 const FIELDS = [
   { name: "name", label: "Full name", Icon: User, type: "text" },
@@ -27,14 +27,37 @@ function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const navigate = useNavigate();
+
+  const validate = () => {
+    const next = {};
+    if (formData.name.trim().length < 2) next.name = "Enter your full name";
+    if (!/^\S+@\S+\.\S+$/.test(formData.email.trim()))
+      next.email = "Enter a valid email";
+    if (!/^\d{10}$/.test(formData.phone.replace(/\s/g, "")))
+      next.phone = "Enter a 10-digit phone";
+    if (formData.address.trim().length < 5)
+      next.address = "Enter a valid delivery address";
+    if (formData.password.length < 6)
+      next.password = "Use at least 6 characters";
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    if (!validate()) return;
     setLoading(true);
     try {
-      const res = await register(formData);
+      const res = await register({
+        ...formData,
+        name: formData.name.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone.replace(/\s/g, ""),
+        address: formData.address.trim(),
+      });
       toast.success(res.message || "Account created");
       navigate("/login");
     } catch (err) {
@@ -59,49 +82,69 @@ function Signup() {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         {FIELDS.map(({ name, label, Icon, type }) => (
-          <div key={name} className="relative">
-            <Icon
+          <div key={name}>
+            <div className="relative">
+              <Icon
+                size={16}
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+              />
+              <input
+                required
+                type={type}
+                name={name}
+                placeholder={label}
+                aria-invalid={Boolean(fieldErrors[name])}
+                value={formData[name]}
+                onChange={(e) => {
+                  setFormData((p) => ({ ...p, [name]: e.target.value }));
+                  setFieldErrors((p) => ({ ...p, [name]: "" }));
+                }}
+                className={`${field} ${
+                  fieldErrors[name] ? "border-red-400" : "border-line"
+                }`}
+              />
+            </div>
+            {fieldErrors[name] ? (
+              <p className="mt-1 pl-1 text-xs text-red-600">{fieldErrors[name]}</p>
+            ) : null}
+          </div>
+        ))}
+
+        <div>
+          <div className="relative">
+            <Lock
               size={16}
               className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
             />
             <input
               required
-              type={type}
-              name={name}
-              placeholder={label}
-              value={formData[name]}
-              onChange={(e) =>
-                setFormData((p) => ({ ...p, [name]: e.target.value }))
-              }
-              className={field}
+              type={showPassword ? "text" : "password"}
+              name="password"
+              placeholder="Password"
+              aria-invalid={Boolean(fieldErrors.password)}
+              value={formData.password}
+              onChange={(e) => {
+                setFormData((p) => ({ ...p, password: e.target.value }));
+                setFieldErrors((p) => ({ ...p, password: "" }));
+              }}
+              className={`${field} pr-12 ${
+                fieldErrors.password ? "border-red-400" : "border-line"
+              }`}
             />
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 transition-colors hover:text-ink"
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
           </div>
-        ))}
-
-        <div className="relative">
-          <Lock
-            size={16}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
-          />
-          <input
-            required
-            type={showPassword ? "text" : "password"}
-            name="password"
-            placeholder="Password"
-            value={formData.password}
-            onChange={(e) =>
-              setFormData((p) => ({ ...p, password: e.target.value }))
-            }
-            className={`${field} pr-12`}
-          />
-          <button
-            type="button"
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 transition-colors hover:text-ink"
-          >
-            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
+          {fieldErrors.password ? (
+            <p className="mt-1 pl-1 text-xs text-red-600">
+              {fieldErrors.password}
+            </p>
+          ) : null}
         </div>
 
         {error ? (

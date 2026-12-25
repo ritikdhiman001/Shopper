@@ -11,6 +11,9 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
 
   const { id, name, image, price, discountPrice, category } = product;
   const off = discountPercent(price, discountPrice);
+  const rating = Number(product.rating);
+  const hasRating = Number.isFinite(rating) && rating > 0;
+  const reviewCount = Number(product.reviewCount ?? product.ratingCount ?? 0);
   const wished = wishlist.includes(id);
   const inCart = Boolean(cartItems[id]);
 
@@ -70,7 +73,9 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5 p-4">
-        {!compact ? <Rating value={4.5 + ((index % 5) * 0.1)} /> : null}
+        {!compact && hasRating ? (
+          <Rating value={rating} count={reviewCount || undefined} />
+        ) : null}
         <Link
           to={`/product/${id}`}
           className="line-clamp-2 font-display text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-brand"

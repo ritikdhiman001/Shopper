@@ -9,7 +9,7 @@ import {
   Truck,
 } from "lucide-react";
 import { useShop } from "../../Context/ShopState";
-import { currency } from "../../lib/format";
+import { currency, FREE_SHIPPING_THRESHOLD, MAX_QUANTITY } from "../../lib/format";
 import { Button, Container, EmptyState } from "../UI/Primitives";
 import { optimizeImage } from "../../lib/image";
 
@@ -107,8 +107,9 @@ export const CartItems = () => {
                       <button
                         type="button"
                         aria-label="Decrease quantity"
+                        disabled={qty <= 1}
                         onClick={() => setQuantity(product.id, qty - 1)}
-                        className="h-9 w-9 text-sm transition-colors hover:bg-mist"
+                        className="h-9 w-9 text-sm transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         −
                       </button>
@@ -118,8 +119,9 @@ export const CartItems = () => {
                       <button
                         type="button"
                         aria-label="Increase quantity"
+                        disabled={qty >= MAX_QUANTITY}
                         onClick={() => setQuantity(product.id, qty + 1)}
-                        className="h-9 w-9 text-sm transition-colors hover:bg-mist"
+                        className="h-9 w-9 text-sm transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         +
                       </button>
@@ -218,7 +220,7 @@ export const CartItems = () => {
           {shipping > 0 ? (
             <p className="mt-4 flex items-start gap-2 rounded-2xl bg-mist p-3 text-xs text-neutral-600">
               <Truck size={14} className="mt-0.5 shrink-0 text-brand" />
-              Add {currency(999 - subtotal)} more for free shipping
+              Add {currency(Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal))} more for free shipping
             </p>
           ) : null}
 

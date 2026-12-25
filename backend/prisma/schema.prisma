@@ -43,3 +43,15 @@ enum Category {
   WOMEN
   KIDS
 }
+
+model Payment {
+  id        String   @id @default(uuid())
+  orderId   String
+  userId    String?
+  amount    Float
+  method    String
+  email     String?
+  items     Json
+  status    String   @default("PAID")
+  createdAt DateTime @default(now())
+}

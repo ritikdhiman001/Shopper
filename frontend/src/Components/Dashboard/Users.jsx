@@ -15,11 +15,11 @@ const Users = () => {
     if (!confirmDelete) return;
     try {
       await api.delete(`/admin/user/${id}`, authHeader());
-      toast.success("User Delete Successfully");
+      toast.success("User deleted successfully");
 
       setData((prev) => prev.filter((user) => user.id !== id));
     } catch {
-      toast.error("Faild to Delete User");
+      toast.error("Failed to delete user");
     }
   };
 
@@ -41,21 +41,21 @@ const Users = () => {
   }, []);
 
   return (
-    <div className="p-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between py-4 ">
+    <div className="p-4 sm:p-6">
+      <div className="flex flex-col justify-between gap-3 py-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-3xl font-bold">User Management</h1>
         </div>
-        <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg border border-gray-200 shadow-sm">
+        <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 shadow-sm">
           <UsersIcon size={20} />
           <span className="font-semibold">{data.length} Total Users</span>
         </div>
       </div>
 
-      <div className="border border-gray-200 rounded-2xl shadow-sm overflow-hidden h-152">
-        <div className="max-h-screen overflow-y-auto hide-scrollbar">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50/80 border-b border-gray-200">
+      <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
+        <div className="hide-scrollbar max-h-[70vh] overflow-auto">
+          <table className="w-full min-w-[720px] text-left">
+            <thead className="sticky top-0 bg-gray-50">
               <tr className="text-[15px] font-bold uppercase">
                 <th className="px-6 py-4">Id</th>
                 <th className="px-6 py-4">User Details</th>

@@ -1,6 +1,6 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { ProductGrid } from "../Components/ProductGrid/ProductGrid";
-import { Container } from "../Components/UI/Primitives";
+import { Button, Container } from "../Components/UI/Primitives";
 import { useShop } from "../Context/ShopState";
 import { CATEGORY_ROUTES } from "../lib/format";
 
@@ -15,12 +15,35 @@ const CategoryPage = () => {
   const { products, productsLoading, productsError } = useShop();
 
   const config = CATEGORIES[type];
-  const label = config?.label || "Category";
-  const items = config
-    ? products.filter(
-        (p) => String(p.category || "").toUpperCase() === config.value,
-      )
-    : products;
+
+  // Unknown collection slug — show a helpful empty state instead of every product.
+  if (!config) {
+    return (
+      <Container className="flex min-h-[50vh] flex-col items-center justify-center py-20 text-center">
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          Collection not found
+        </h1>
+        <p className="mt-3 max-w-md text-sm text-neutral-500">
+          We couldn&apos;t find a collection called “{type}”. Browse the full
+          catalogue instead.
+        </p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Link to="/shop">
+            <Button size="lg">Browse all products</Button>
+          </Link>
+          <Link to="/category/mens">
+            <Button size="lg" variant="outline">
+              Shop men
+            </Button>
+          </Link>
+        </div>
+      </Container>
+    );
+  }
+
+  const items = products.filter(
+    (p) => String(p.category || "").toUpperCase() === config.value,
+  );
 
   return (
     <div>
@@ -30,7 +53,7 @@ const CategoryPage = () => {
             Collection
           </span>
           <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-            {label}
+            {config.label}
           </h1>
           <p className="mt-2 text-sm text-neutral-500">
             {items.length} piece{items.length === 1 ? "" : "s"} in this
@@ -43,11 +66,11 @@ const CategoryPage = () => {
         items={items}
         loading={productsLoading}
         error={productsError}
-        title={`${label} collection`}
+        title={`${config.label} collection`}
         showFilters
         scoped
-        lockedCategory={config?.value}
-        initialCategory={config?.value}
+        lockedCategory={config.value}
+        initialCategory={config.value}
       />
     </div>
   );

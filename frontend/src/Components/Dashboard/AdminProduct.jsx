@@ -21,10 +21,10 @@ const AdminProduct = () => {
 
     try {
       await api.delete(`/clothes/${id}`, authHeader());
-      toast.success("Product Delete Successfully");
+      toast.success("Product deleted successfully");
       setData((prev) => prev.filter((product) => product.id !== id));
     } catch {
-      toast.error("Faild To Delete Product");
+      toast.error("Failed to delete product");
     }
   };
 
@@ -36,7 +36,7 @@ const AdminProduct = () => {
       const res = await api.get(`/clothes${query}`);
       setData(res.data || []);
     } catch {
-      toast.error("Faild To Fetch Category Products");
+      toast.error("Failed to fetch products");
     } finally {
       setLoading(false);
     }
@@ -46,26 +46,26 @@ const AdminProduct = () => {
   }, [category]);
 
   return (
-    <div className="p-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between py-4">
+    <div className="p-4 sm:p-6">
+      <div className="flex flex-col justify-between gap-4 py-4 md:flex-row md:items-center">
         <div>
-          <h1 className="text-3xl font-bold ">Product Management</h1>
+          <h1 className="text-3xl font-bold">Product Management</h1>
         </div>
-        <div className="flex gap-5">
-          <div className="flex items-center gap-2 bg-white border border-gray-200 px-4 py-2 rounded-lg">
-            <button
-              onClick={() => setIsAddOpen(true)}
-              className="font-semibold cursor-pointer active:scale-95"
-            >
-              Add Product
-            </button>
-          </div>
-          <div className="flex items-center gap-2 bg-white border border-gray-200 px-4 py-2 rounded-lg">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsAddOpen(true)}
+            className="cursor-pointer rounded-lg border border-gray-200 bg-white px-4 py-2 font-semibold transition-colors hover:border-black active:scale-95"
+          >
+            Add Product
+          </button>
+          <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2">
             <ShoppingBag size={20} />
             <span className="font-semibold">{data.length} Total Products</span>
           </div>
-          <div className="bg-white border border-gray-200 px-4 py-2 rounded-lg">
+          <div className="rounded-lg border border-gray-200 bg-white px-4 py-2">
             <select
+              aria-label="Filter products by category"
               className="font-semibold focus:outline-none"
               value={category}
               onChange={(e) => {
@@ -73,18 +73,18 @@ const AdminProduct = () => {
               }}
             >
               <option value="ALL">All</option>
-              <option value="MEN">Sort By Men</option>
-              <option value="WOMEN">Sort By Women</option>
-              <option value="KIDS">Sort By Kids</option>
+              <option value="MEN">Men</option>
+              <option value="WOMEN">Women</option>
+              <option value="KIDS">Kids</option>
             </select>
           </div>
         </div>
       </div>
 
-      <div className="border border-gray-200 rounded-2xl shadow-sm overflow-hidden h-152">
-        <div className="max-h-screen overflow-y-auto hide-scrollbar">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 border-b border-gray-200">
+      <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-sm">
+        <div className="hide-scrollbar max-h-[70vh] overflow-auto">
+          <table className="w-full min-w-[760px] text-left">
+            <thead className="sticky top-0 bg-gray-50">
               <tr className="text-[15px] font-bold uppercase">
                 <th className="px-6 py-5">Id</th>
                 <th className="px-6 py-5">Product</th>

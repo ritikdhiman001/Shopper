@@ -5,41 +5,48 @@ import jwt from "jsonwebtoken";
 // Register User
 export const registerUser = async (req, res) => {
   const { name, phone, address, email, password } = req.body;
-  if (!name) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Name",
-    });
-  } else if (!email) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Email",
-    });
-  } else if (!address) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Address",
-    });
-  } else if (!phone) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Phone Number",
-    });
-  } else if (!password) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Password",
-    });
+
+  const trimmedName = String(name || "").trim();
+  const trimmedEmail = String(email || "").trim().toLowerCase();
+  const trimmedPhone = String(phone || "").replace(/\s/g, "");
+  const trimmedAddress = String(address || "").trim();
+
+  if (!trimmedName) {
+    return res.status(400).json({ success: false, message: "Fill The Name" });
+  }
+  if (!trimmedEmail) {
+    return res.status(400).json({ success: false, message: "Fill The Email" });
+  }
+  if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Enter a valid email address" });
+  }
+  if (!trimmedAddress) {
+    return res.status(400).json({ success: false, message: "Fill The Address" });
+  }
+  if (!/^\d{10}$/.test(trimmedPhone)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Enter a valid 10-digit phone number" });
+  }
+  if (!password) {
+    return res.status(400).json({ success: false, message: "Fill The Password" });
+  }
+  if (String(password).length < 6) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Password must be at least 6 characters" });
   }
 
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({
       data: {
-        name,
-        phone,
-        address,
-        email,
+        name: trimmedName,
+        phone: trimmedPhone,
+        address: trimmedAddress,
+        email: trimmedEmail,
         password: hashedPassword,
         role: "USER",
       },
@@ -81,13 +88,17 @@ export const registerUser = async (req, res) => {
 
 export const loginUser = async (req, res) => {
   const { email, password } = req.body;
+  const normalisedEmail = String(email || "")
+    .trim()
+    .toLowerCase();
 
-  if (!email) {
+  if (!normalisedEmail) {
     return res.status(400).json({
       success: false,
       message: "Fill The Email Address",
     });
-  } else if (!password) {
+  }
+  if (!password) {
     return res.status(400).json({
       success: false,
       message: "Fill The Password",
@@ -96,7 +107,7 @@ export const loginUser = async (req, res) => {
 
   try {
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { email: normalisedEmail },
     });
 
     if (!user) {
@@ -202,38 +213,39 @@ export const updateUser = async (req, res) => {
   const { id } = req.params;
   const { name, email, address, phone } = req.body;
 
-  if (!name) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Name",
-    });
+  const trimmedName = String(name || "").trim();
+  const trimmedEmail = String(email || "").trim().toLowerCase();
+  const trimmedAddress = String(address || "").trim();
+  const trimmedPhone = String(phone || "").replace(/\s/g, "");
+
+  if (!trimmedName) {
+    return res.status(400).json({ success: false, message: "Fill The Name" });
   }
-  if (!email) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Email",
-    });
+  if (!trimmedEmail) {
+    return res.status(400).json({ success: false, message: "Fill The Email" });
   }
-  if (!address) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Address",
-    });
+  if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Enter a valid email address" });
   }
-  if (!phone) {
-    return res.status(400).json({
-      success: false,
-      message: "Fill The Phone Number",
-    });
+  if (!trimmedAddress) {
+    return res.status(400).json({ success: false, message: "Fill The Address" });
   }
+  if (!/^\d{10}$/.test(trimmedPhone)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Enter a valid 10-digit phone number" });
+  }
+
   try {
     const updatedUser = await prisma.user.update({
       where: { id },
       data: {
-        name,
-        email,
-        address,
-        phone,
+        name: trimmedName,
+        email: trimmedEmail,
+        address: trimmedAddress,
+        phone: trimmedPhone,
       },
       select: {
         id: true,
@@ -254,6 +266,12 @@ export const updateUser = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Email Already Exist",
+      });
+    }
+    if (error.code === "P2025") {
+      return res.status(404).json({
+        success: false,
+        message: "User Not Found",
       });
     }
     return res.status(500).json({

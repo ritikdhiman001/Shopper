@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { login } from "../../lib/api";
 import { toast } from "react-hot-toast";
 import { Eye, EyeOff } from "lucide-react";
@@ -8,6 +8,7 @@ const AdminLogin = () => {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     email: "",
@@ -15,14 +16,18 @@ const AdminLogin = () => {
   });
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!formData.email.trim() || !formData.password) {
+      setError("Enter both an email and a password.");
+      return;
+    }
 
     try {
       setLoading(true);
@@ -30,67 +35,100 @@ const AdminLogin = () => {
 
       const { token, user } = res;
 
-      if (user.role !== "ADMIN") {
-        toast.error("Access Denied, Only Login Admin.");
+      if (user?.role !== "ADMIN") {
+        toast.error("Access denied — admin accounts only.");
         return;
       }
 
       localStorage.setItem("token", token);
       localStorage.setItem("user", JSON.stringify(user));
+      window.dispatchEvent(new Event("auth-change"));
 
       navigate("/admin");
-    } catch (error) {
-      toast.error(error.message || "Login Failed");
+    } catch (err) {
+      setError(err.message || "Login failed");
+      toast.error(err.message || "Login failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 flex justify-center items-center">
+    <div className="flex min-h-screen w-full items-center justify-center bg-gray-50 p-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-2xl bg-white rounded-3xl p-10 shadow-xl border border-gray-100 flex flex-col gap-6"
+        className="flex w-full max-w-md flex-col gap-5 rounded-3xl border border-gray-100 bg-white p-8 shadow-xl"
       >
-        <h1 className="text-3xl font-bold text-center">Welcome Back Admin</h1>
+        <div className="text-center">
+          <h1 className="text-2xl font-bold md:text-3xl">Welcome back admin</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Sign in with an admin account to manage the store.
+          </p>
+        </div>
+
         <div>
-          <label>Admin Email</label>
+          <label htmlFor="admin-email" className="text-sm font-medium">
+            Admin email
+          </label>
           <input
+            id="admin-email"
             type="email"
             name="email"
+            autoComplete="username"
+            required
             value={formData.email}
             onChange={handleChange}
-            className="h-12 md:h-16 w-full pl-6 border border-[#c3c3c3] rounded-xl outline-none text-[#5c5c5c] text-base md:text-lg focus:border-black focus:ring-1 focus:ring-black transition-all"
+            placeholder="admin@shopper.com"
+            className="mt-1 h-12 w-full rounded-xl border border-[#c3c3c3] px-4 text-base text-[#5c5c5c] outline-none transition-all focus:border-black focus:ring-1 focus:ring-black md:h-14 md:text-lg"
           />
         </div>
 
         <div>
-          <label>Admin Password</label>
+          <label htmlFor="admin-password" className="text-sm font-medium">
+            Admin password
+          </label>
           <div className="relative">
             <input
+              id="admin-password"
               type={showPassword ? "text" : "password"}
               name="password"
+              autoComplete="current-password"
+              required
               value={formData.password}
               onChange={handleChange}
-              className="h-12 md:h-16 w-full pl-6 border border-[#c3c3c3] rounded-xl outline-none text-[#5c5c5c] text-base md:text-lg focus:border-black focus:ring-1 focus:ring-black transition-all"
+              className="mt-1 h-12 w-full rounded-xl border border-[#c3c3c3] px-4 pr-12 text-base text-[#5c5c5c] outline-none transition-all focus:border-black focus:ring-1 focus:ring-black md:h-14 md:text-lg"
             />
-            <span
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              onClick={() => setShowPassword((v) => !v)}
               className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500"
-              onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-            </span>
+            </button>
           </div>
         </div>
 
+        {error ? (
+          <p className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600">
+            {error}
+          </p>
+        ) : null}
+
         <button
           type="submit"
-          className={`h-15 bg-black active:scale-95 text-white rounded-xl mt-4 cursor-pointer font-medium text-[18px] ${
-            loading ? "opacity-50 cursor-not-allowed" : ""
-          }`}
+          disabled={loading}
+          className="mt-2 h-12 cursor-pointer rounded-xl bg-black text-lg font-medium text-white transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 md:h-14"
         >
-          {loading ? "Logging in..." : "Login"}
+          {loading ? "Logging in…" : "Login"}
         </button>
+
+        <Link
+          to="/"
+          className="text-center text-xs font-medium text-gray-500 underline-offset-4 hover:underline"
+        >
+          ← Back to store
+        </Link>
       </form>
     </div>
   );

@@ -10,7 +10,11 @@ import {
   X,
 } from "lucide-react";
 import { useShop } from "../../Context/ShopState";
-import { currency } from "../../lib/format";
+import {
+  currency,
+  FREE_SHIPPING_THRESHOLD,
+  MAX_QUANTITY,
+} from "../../lib/format";
 import { Button } from "../UI/Primitives";
 import { optimizeImage } from "../../lib/image";
 
@@ -52,6 +56,7 @@ const Navbar = () => {
     query,
     setQuery,
     searchResults,
+    user,
   } = useShop();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,11 +84,29 @@ const Navbar = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [searchOpen, setSearchOpen]);
 
-  const token = localStorage.getItem("token");
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onPointer = (e) => {
+      if (!e.target.closest("[data-account-menu]")) setAccountOpen(false);
+    };
+    document.addEventListener("click", onPointer);
+    return () => document.removeEventListener("click", onPointer);
+  }, [accountOpen]);
+
+  const token = Boolean(user);
 
   const go = (path) => {
     setMenuOpen(false);
     navigate(path);
+  };
+
+  const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.dispatchEvent(new Event("auth-change"));
+    setAccountOpen(false);
+    setMenuOpen(false);
+    navigate("/login");
   };
 
   return (
@@ -92,7 +115,9 @@ const Navbar = () => {
         <div className="flex w-max animate-marquee gap-10 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.2em]">
           {Array.from({ length: 2 }).map((_, dup) => (
             <div key={dup} className="flex gap-10">
-              <span>Free shipping over ₹999</span>
+              <span>
+                Free shipping over {currency(FREE_SHIPPING_THRESHOLD)}
+              </span>
               <span className="text-brand">New season drop</span>
               <span>Easy 7-day returns</span>
               <span className="text-brand">Flat 10% off with SHOPPER10</span>
@@ -176,10 +201,11 @@ const Navbar = () => {
               <Package size={19} />
             </Link>
 
-            <div className="relative">
+            <div className="relative" data-account-menu>
               <button
                 type="button"
                 aria-label="Account"
+                aria-expanded={accountOpen}
                 onClick={() => setAccountOpen((v) => !v)}
                 className="grid h-9 w-9 place-items-center rounded-full text-ink transition-colors hover:bg-mist"
               >
@@ -205,11 +231,7 @@ const Navbar = () => {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => {
-                          localStorage.removeItem("token");
-                          setAccountOpen(false);
-                          navigate("/login");
-                        }}
+                        onClick={logout}
                         className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
                       >
                         Logout
@@ -298,14 +320,19 @@ const Navbar = () => {
                   <Package size={16} /> My Orders
                 </Button>
               </Link>
-              <Link
-                to={token ? "/" : "/login"}
-                onClick={() => setMenuOpen(false)}
-              >
-                <Button className="w-full">
-                  <User size={16} /> {token ? "Account" : "Login"}
-                </Button>
-              </Link>
+              {token ? (
+                <button type="button" onClick={logout} className="w-full">
+                  <Button variant="subtle" className="w-full">
+                    <User size={16} /> Logout
+                  </Button>
+                </button>
+              ) : (
+                <Link to="/login" onClick={() => setMenuOpen(false)}>
+                  <Button className="w-full">
+                    <User size={16} /> Login
+                  </Button>
+                </Link>
+              )}
             </div>
           </aside>
         </div>
@@ -360,6 +387,9 @@ const Navbar = () => {
                     />
                     <span className="flex-1 truncate text-sm font-medium text-ink">
                       {item.name}
+                    </span>
+                    <span className="hidden text-[11px] font-semibold uppercase tracking-wide text-neutral-400 sm:block">
+                      {item.category}
                     </span>
                     <span className="text-sm font-semibold text-ink">
                       {currency(item.discountPrice)}
@@ -442,8 +472,9 @@ const Navbar = () => {
                             <button
                               type="button"
                               aria-label="Decrease quantity"
+                              disabled={qty <= 1}
                               onClick={() => setQuantity(product.id, qty - 1)}
-                              className="h-7 w-7 text-sm transition-colors hover:bg-mist"
+                              className="h-7 w-7 text-sm transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               −
                             </button>
@@ -453,8 +484,9 @@ const Navbar = () => {
                             <button
                               type="button"
                               aria-label="Increase quantity"
+                              disabled={qty >= MAX_QUANTITY}
                               onClick={() => setQuantity(product.id, qty + 1)}
-                              className="h-7 w-7 text-sm transition-colors hover:bg-mist"
+                              className="h-7 w-7 text-sm transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               +
                             </button>

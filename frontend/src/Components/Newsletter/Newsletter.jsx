@@ -6,11 +6,16 @@ import { useReveal } from "../../hooks/useReveal";
 export const Newsletter = () => {
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
   const ref = useReveal();
 
   const submit = (e) => {
     e.preventDefault();
-    if (!email.includes("@")) return;
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError("Enter a valid email address");
+      return;
+    }
+    setError("");
     setDone(true);
     setEmail("");
   };
@@ -46,8 +51,12 @@ export const Newsletter = () => {
               type="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
               placeholder="you@example.com"
+              aria-label="Email address"
               className="h-12 w-full rounded-full border border-line bg-white px-5 text-sm outline-none transition-colors focus:border-ink"
             />
             <button
@@ -58,6 +67,10 @@ export const Newsletter = () => {
             </button>
           </form>
         )}
+
+        {error ? (
+          <p className="-mt-2 text-sm font-medium text-red-600">{error}</p>
+        ) : null}
       </div>
     </Container>
   );

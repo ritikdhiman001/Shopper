@@ -3,6 +3,7 @@ import { ArrowRight, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { Container } from "../UI/Primitives";
 import { useReveal } from "../../hooks/useReveal";
 import { optimizeImage, srcSet } from "../../lib/image";
+import { currency, FREE_SHIPPING_THRESHOLD } from "../../lib/format";
 
 const HERO_IMAGE =
   "https://res.cloudinary.com/dpqggtyjw/image/upload/v1774426785/Blur_rbdte1.png";
@@ -58,7 +59,8 @@ export const Hero = () => {
 
             <p className="mt-6 max-w-lg text-base leading-relaxed text-neutral-600 sm:text-lg">
               Curated everyday wear and trend-led drops for men, women and kids.
-              Free shipping over ₹999, 7-day returns, and secure checkout.
+              Free shipping over {currency(FREE_SHIPPING_THRESHOLD)}, 7-day
+              returns, and secure checkout.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
