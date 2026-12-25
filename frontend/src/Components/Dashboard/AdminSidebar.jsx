@@ -75,7 +75,7 @@ const AdminSidebar = () => {
       className="flex items-center gap-2.5"
       aria-label="Shopper admin home"
     >
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand font-display text-lg font-bold text-white">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-solid font-display text-lg font-bold text-white">
         S
       </span>
       <span>
@@ -142,7 +142,7 @@ const AdminSidebar = () => {
       </div>
       {user ? (
         <div className="flex items-center gap-3 rounded-xl px-2 py-1.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 font-display text-sm font-bold uppercase text-brand">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 font-display text-sm font-bold uppercase text-brand-text">
             {(user.name || user.email || "A").slice(0, 1)}
           </span>
           <span className="min-w-0 flex-1">

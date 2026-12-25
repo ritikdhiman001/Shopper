@@ -20,7 +20,7 @@ export const SectionHead = ({
     }`}
   >
     {eyebrow ? (
-      <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-text">
         {eyebrow}
       </span>
     ) : null}
@@ -51,7 +51,7 @@ export const Button = ({
     primary:
       "bg-ink text-on-ink hover:bg-ink-soft active:scale-[0.97] disabled:bg-line disabled:text-faint disabled:scale-100 disabled:cursor-not-allowed",
     brand:
-      "bg-brand text-white hover:bg-brand-deep active:scale-[0.97] disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed",
+      "bg-brand-solid text-white hover:bg-brand-deep active:scale-[0.97] disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed",
     outline:
       "border border-ink/15 bg-surface text-ink hover:border-ink hover:bg-mist active:scale-[0.97]",
     ghost: "text-ink hover:bg-mist active:scale-[0.97]",
@@ -75,7 +75,7 @@ export const Button = ({
 export const Badge = ({ children, tone = "neutral" }) => {
   const tones = {
     neutral: "bg-ink text-on-ink",
-    brand: "bg-brand text-white",
+    brand: "bg-brand-solid text-white",
     soft: "bg-mist text-ink",
     success: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   };
@@ -122,16 +122,22 @@ export const EmptyState = ({
   title,
   description,
   action,
-}) => (
-  <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-line bg-mist/50 px-6 py-16 text-center">
-    {icon}
-    <h3 className="font-display text-xl font-semibold text-ink">{title}</h3>
-    {description ? (
-      <p className="max-w-sm text-sm text-muted">{description}</p>
-    ) : null}
-    {action}
-  </div>
-);
+  headingLevel = 3,
+}) => {
+  const Heading = `h${headingLevel}`;
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-line bg-mist/50 px-6 py-16 text-center">
+      {icon}
+      <Heading className="font-display text-xl font-semibold text-ink">
+        {title}
+      </Heading>
+      {description ? (
+        <p className="max-w-sm text-sm text-muted">{description}</p>
+      ) : null}
+      {action}
+    </div>
+  );
+};
 
 export const Spinner = ({ className = "" }) => (
   <span

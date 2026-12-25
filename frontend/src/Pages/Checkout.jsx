@@ -389,7 +389,7 @@ export const Checkout = () => {
           {step === 0 ? (
             <div className="animate-rise">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-                <MapPin size={18} className="text-brand" /> Delivery address
+                <MapPin size={18} className="text-brand-text" /> Delivery address
               </h2>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
@@ -511,7 +511,7 @@ export const Checkout = () => {
           {step === 1 ? (
             <div className="animate-rise">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-                <CreditCard size={18} className="text-brand" /> Payment method
+                <CreditCard size={18} className="text-brand-text" /> Payment method
               </h2>
               <div
                 className="mt-5 flex flex-col gap-3"
@@ -550,7 +550,7 @@ export const Checkout = () => {
                       <span
                         className={`grid h-5 w-5 place-items-center rounded-full border-2 transition-colors ${
                           payment === id
-                            ? "border-brand bg-brand text-white"
+                            ? "border-brand-solid bg-brand-solid text-white"
                             : "border-line"
                         }`}
                       >
@@ -566,7 +566,7 @@ export const Checkout = () => {
           {step === 2 ? (
             <div className="animate-rise">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-                <ShoppingBag size={18} className="text-brand" /> Review order
+                <ShoppingBag size={18} className="text-brand-text" /> Review order
               </h2>
 
               <div className="mt-5 rounded-2xl border border-line p-4">
@@ -602,7 +602,7 @@ export const Checkout = () => {
               </div>
 
               <div className="mt-4 flex items-center gap-3 rounded-2xl bg-mist p-4 text-sm">
-                <Truck size={16} className="text-brand" />
+                <Truck size={16} className="text-brand-text" />
                 <span className="text-muted">
                   Delivering in 2–4 business days ·{" "}
                   <span className="font-semibold text-ink">

@@ -77,7 +77,7 @@ export const Offers = () => {
           </p>
           <Link
             to="/shop"
-            className="group mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-brand px-7 text-sm font-semibold text-white transition-all duration-300 hover:bg-brand-deep active:scale-95"
+            className="group mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-brand-solid px-7 text-sm font-semibold text-white transition-all duration-300 hover:bg-brand-deep active:scale-95"
           >
             Browse the catalogue
             <ArrowRight

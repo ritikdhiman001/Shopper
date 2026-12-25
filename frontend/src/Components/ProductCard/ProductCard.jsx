@@ -38,7 +38,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
 
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
           {off > 0 ? (
-            <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+            <span className="rounded-full bg-brand-solid px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
               {off}% OFF
             </span>
           ) : null}
@@ -55,7 +55,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
           onClick={() => toggleWishlist(id)}
           className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full backdrop-blur transition-all duration-200 active:scale-90 ${
             wished
-              ? "bg-brand text-white"
+              ? "bg-brand-solid text-white"
               : "bg-surface/85 text-ink hover:bg-surface"
           }`}
         >
@@ -66,7 +66,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
           type="button"
           onClick={() => addToCart(id)}
           aria-label="Add to cart"
-          className="absolute bottom-3 right-3 flex h-10 w-10 translate-y-3 items-center justify-center rounded-full bg-ink text-on-ink opacity-0 shadow-lg transition-all duration-300 hover:bg-brand active:scale-90 group-hover:translate-y-0 group-hover:opacity-100 max-md:translate-y-0 max-md:opacity-100"
+          className="absolute bottom-3 right-3 flex h-10 w-10 translate-y-3 items-center justify-center rounded-full bg-ink text-on-ink opacity-0 shadow-lg transition-all duration-300 hover:bg-brand-solid active:scale-90 group-hover:translate-y-0 group-hover:opacity-100 max-md:translate-y-0 max-md:opacity-100"
         >
           {inCart ? <Check size={17} /> : <Plus size={17} />}
         </button>
@@ -78,7 +78,7 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
         ) : null}
         <Link
           to={`/product/${id}`}
-          className="line-clamp-2 font-display text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-brand"
+          className="line-clamp-2 font-display text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-brand-text"
         >
           {name}
         </Link>

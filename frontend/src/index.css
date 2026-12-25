@@ -8,8 +8,12 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
+  /* Bright accent for decorative marks, icons and hover glows. */
   --color-brand: #ff5a1f;
-  --color-brand-deep: #e2420c;
+  /* Solid brand fill that carries white text (buttons, badges, logo). */
+  --color-brand-solid: #cc3a08;
+  /* Hover state for solid brand fills. */
+  --color-brand-deep: #b23105;
 
   --animate-marquee: marquee 32s linear infinite;
   --animate-rise: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -35,6 +39,7 @@
   --color-on-ink: var(--c-on-ink);
   --color-panel: var(--c-panel);
   --color-overlay: var(--c-overlay);
+  --color-brand-text: var(--c-brand-text);
 }
 
 :root {
@@ -44,7 +49,9 @@
   --c-mist: #f6f6f8;
   --c-line: #e7e7ec;
   --c-muted: #62626e;
-  --c-faint: #92929e;
+  --c-faint: #6f6f7b;
+  /* Brand-tinted text with enough contrast on light surfaces. */
+  --c-brand-text: #c93607;
   /* Text that sits on a solid ink-coloured button. */
   --c-on-ink: #ffffff;
   /* Always-dark panels (footer, hero banners) that keep their contrast in
@@ -64,7 +71,8 @@
   --c-mist: #17171d;
   --c-line: #292932;
   --c-muted: #9d9daa;
-  --c-faint: #6f6f7b;
+  --c-faint: #8a8a97;
+  --c-brand-text: #ff9a72;
   --c-on-ink: #0b0b0f;
   --c-panel: #08080b;
   --c-overlay: rgb(0 0 0 / 0.65);

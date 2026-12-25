@@ -24,9 +24,11 @@ const Wishlist = () => {
   if (!items.length) {
     return (
       <Container className="py-16">
+        <h1 className="sr-only">My wishlist</h1>
         <EmptyState
           icon={<Heart size={34} className="text-faint" />}
           title="Your wishlist is empty"
+          headingLevel={2}
           description="Tap the heart on any product to save it here for later."
           action={
             <Link to="/shop" className="mt-3">

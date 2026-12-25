@@ -32,9 +32,11 @@ const Orders = () => {
   if (!orders.length) {
     return (
       <Container className="py-16">
+        <h1 className="sr-only">My orders</h1>
         <EmptyState
           icon={<Package size={34} className="text-faint" />}
           title="No orders yet"
+          headingLevel={2}
           description="When you place an order, you can track it here."
           action={
             <Link to="/shop" className="mt-3">

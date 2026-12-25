@@ -57,7 +57,7 @@ const CategoryPage = () => {
     <div>
       <div className="border-b border-line bg-mist">
         <Container className="py-10 sm:py-14">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-text">
             Collection
           </span>
           <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">

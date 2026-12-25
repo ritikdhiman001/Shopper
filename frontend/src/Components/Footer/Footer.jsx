@@ -38,11 +38,11 @@ const Footer = () => {
 
   return (
     <footer className="mt-20 border-t border-white/10 bg-panel text-white">
-      <Container className="py-14">
+      <Container className="pt-14 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="lg:pr-8">
             <div className="flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand font-display text-lg font-bold">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-solid font-display text-lg font-bold">
                 S
               </span>
               <span className="font-display text-xl font-bold">SHOPPER</span>
@@ -77,7 +77,7 @@ const Footer = () => {
               <button
                 type="button"
                 onClick={() => setOpen(open === col.title ? null : col.title)}
-                className="flex w-full items-center justify-between font-display text-sm font-semibold uppercase tracking-[0.18em] text-white/80 md:block"
+                className="-my-2 flex w-full items-center justify-between py-2 font-display text-sm font-semibold uppercase tracking-[0.18em] text-white/80 md:my-0 md:block md:py-0"
               >
                 {col.title}
                 <ChevronDown

@@ -11,7 +11,7 @@ const NotFound = () => {
   });
   return (
     <Container className="flex min-h-[60vh] flex-col items-center justify-center py-20 text-center">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-text">
         Error 404
       </span>
       <h1 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-6xl">

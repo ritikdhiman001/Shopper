@@ -50,7 +50,7 @@ export const CategoryTiles = () => {
     <Container className="py-12 sm:py-16">
       <div ref={ref} className="reveal">
         <div className="flex flex-col gap-2 text-center">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-text">
             Shop by category
           </span>
           <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -86,7 +86,7 @@ export const CategoryTiles = () => {
                     {tile.caption}
                   </p>
                 </div>
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition-all duration-300 group-hover:bg-brand">
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition-all duration-300 group-hover:bg-brand-solid">
                   <ArrowUpRight size={18} />
                 </span>
               </div>

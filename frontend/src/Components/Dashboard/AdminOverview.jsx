@@ -103,7 +103,7 @@ const AdminOverview = () => {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-text">
             Overview
           </span>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">

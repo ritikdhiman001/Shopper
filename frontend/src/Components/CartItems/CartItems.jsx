@@ -39,9 +39,11 @@ export const CartItems = () => {
   if (cartDetails.length === 0) {
     return (
       <Container className="py-16">
+        <h1 className="sr-only">Your bag</h1>
         <EmptyState
           icon={<ShoppingBag size={34} className="text-faint" />}
           title="Your bag is empty"
+          headingLevel={2}
           description="Once you add something you love, it will show up here."
           action={
             <Link to="/shop" className="mt-3">
@@ -84,7 +86,7 @@ export const CartItems = () => {
                   <div className="flex items-start justify-between gap-3">
                     <Link
                       to={`/product/${product.id}`}
-                      className="font-display text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-brand sm:text-base"
+                      className="font-display text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-brand-text sm:text-base"
                     >
                       {product.name}
                     </Link>
@@ -179,7 +181,7 @@ export const CartItems = () => {
               <button
                 type="button"
                 onClick={removeCoupon}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-text"
               >
                 <Tag size={12} /> {coupon} applied — remove
               </button>
@@ -219,7 +221,7 @@ export const CartItems = () => {
 
           {shipping > 0 ? (
             <p className="mt-4 flex items-start gap-2 rounded-2xl bg-mist p-3 text-xs text-muted">
-              <Truck size={14} className="mt-0.5 shrink-0 text-brand" />
+              <Truck size={14} className="mt-0.5 shrink-0 text-brand-text" />
               Add {currency(Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal))} more for free shipping
             </p>
           ) : null}

@@ -39,7 +39,7 @@ const Logo = () => (
     <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-on-ink">
       S
     </span>
-    <span className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+    <span className="hidden font-display text-xl font-bold tracking-tight min-[360px]:block sm:text-2xl">
       SHOPPER
     </span>
   </Link>
@@ -143,7 +143,7 @@ const Navbar = () => {
             type="button"
             aria-label="Open menu"
             onClick={() => setMenuOpen(true)}
-            className="grid h-9 w-9 place-items-center rounded-full text-ink transition-colors hover:bg-mist lg:hidden"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-mist lg:hidden"
           >
             <Menu size={20} />
           </button>
@@ -174,7 +174,7 @@ const Navbar = () => {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               aria-label="Search"
@@ -193,7 +193,7 @@ const Navbar = () => {
             >
               <Heart size={19} />
               {wishlist.length ? (
-                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-solid px-1 text-[10px] font-bold text-white">
                   {wishlist.length}
                 </span>
               ) : null}
@@ -273,7 +273,7 @@ const Navbar = () => {
             >
               <ShoppingBag size={17} />
               {cartCount > 0 ? (
-                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 animate-pop place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 animate-pop place-items-center rounded-full bg-brand-solid px-1 text-[10px] font-bold text-white">
                   {cartCount}
                 </span>
               ) : null}
@@ -524,7 +524,7 @@ const Navbar = () => {
                         </span>{" "}
                         for free shipping
                       </span>
-                      <Truck size={14} className="shrink-0 text-brand" />
+                      <Truck size={14} className="shrink-0 text-brand-text" />
                     </p>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
                       <span
@@ -591,7 +591,7 @@ const Navbar = () => {
           >
             {({ isActive }) => (
               <>
-                <Home size={19} className={isActive ? "text-brand" : ""} />
+                <Home size={19} className={isActive ? "text-brand-text" : ""} />
                 Home
               </>
             )}
@@ -606,7 +606,7 @@ const Navbar = () => {
           >
             {({ isActive }) => (
               <>
-                <LayoutGrid size={19} className={isActive ? "text-brand" : ""} />
+                <LayoutGrid size={19} className={isActive ? "text-brand-text" : ""} />
                 Shop
               </>
             )}
@@ -630,9 +630,9 @@ const Navbar = () => {
             {({ isActive }) => (
               <>
                 <span className="relative">
-                  <Heart size={19} className={isActive ? "text-brand" : ""} />
+                  <Heart size={19} className={isActive ? "text-brand-text" : ""} />
                   {wishlist.length ? (
-                    <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] font-bold text-white">
+                    <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-solid px-1 text-[9px] font-bold text-white">
                       {wishlist.length}
                     </span>
                   ) : null}
@@ -649,7 +649,7 @@ const Navbar = () => {
             <span className="relative">
               <ShoppingBag size={19} />
               {cartCount > 0 ? (
-                <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] font-bold text-white">
+                <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-solid px-1 text-[9px] font-bold text-white">
                   {cartCount}
                 </span>
               ) : null}

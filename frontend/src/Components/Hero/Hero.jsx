@@ -73,13 +73,13 @@ export const Hero = () => {
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-6">
           <div ref={ref} className="reveal">
             <span className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-surface px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
-              <Sparkles size={13} className="text-brand" />
+              <Sparkles size={13} className="text-brand-text" />
               New season drop
             </span>
 
             <h1 className="mt-5 font-display text-[2.6rem] font-bold leading-[1.03] tracking-tight text-ink sm:text-6xl lg:text-[4.2rem]">
               Style that moves
-              <span className="relative ml-3 inline-block text-brand">
+              <span className="relative ml-3 inline-block text-brand-text">
                 with you.
                 <svg
                   viewBox="0 0 220 12"

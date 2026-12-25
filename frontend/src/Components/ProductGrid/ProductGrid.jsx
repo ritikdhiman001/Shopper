@@ -134,7 +134,7 @@ const ProductGrid = ({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             {eyebrow ? (
-              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-text">
                 {eyebrow}
               </span>
             ) : null}
@@ -229,7 +229,7 @@ const ProductGrid = ({
                     setCategory("ALL");
                     setMaxPrice(priceCeiling);
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text"
                 >
                   <X size={12} /> Reset
                 </button>

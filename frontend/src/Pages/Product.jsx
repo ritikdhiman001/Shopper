@@ -105,7 +105,7 @@ export const Product = () => {
         </h1>
         <Link
           to="/shop"
-          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand"
+          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-text"
         >
           <ArrowLeft size={16} /> Back to shop
         </Link>
@@ -234,7 +234,7 @@ export const Product = () => {
                 onClick={() => toggleWishlist(product.id)}
                 className={`grid h-12 w-12 place-items-center rounded-full border transition-all active:scale-95 ${
                   wished
-                    ? "border-brand bg-brand text-white"
+                    ? "border-brand-solid bg-brand-solid text-white"
                     : "border-line text-ink hover:border-ink"
                 }`}
               >
@@ -245,7 +245,7 @@ export const Product = () => {
             <div className="mt-8 grid gap-3 border-t border-line pt-6 sm:grid-cols-3">
               {PERKS.map(({ Icon, title, text }) => (
                 <div key={title} className="flex items-start gap-2.5">
-                  <Icon size={18} className="mt-0.5 shrink-0 text-brand" />
+                  <Icon size={18} className="mt-0.5 shrink-0 text-brand-text" />
                   <div>
                     <p className="text-sm font-semibold text-ink">{title}</p>
                     <p className="text-xs text-muted">{text}</p>

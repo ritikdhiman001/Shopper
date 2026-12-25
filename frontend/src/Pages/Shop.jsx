@@ -58,7 +58,7 @@ function Home() {
           action={
             <Link
               to="/shop"
-              className="text-sm font-semibold text-ink underline-offset-4 hover:underline"
+                  className="-my-2 py-2 text-sm font-semibold text-ink underline-offset-4 hover:underline"
             >
               View all
             </Link>
@@ -102,7 +102,7 @@ function Home() {
                 </h3>
                 <Link
                   to={group.to}
-                  className="text-sm font-semibold text-ink underline-offset-4 hover:underline"
+              className="-my-2 py-2 text-sm font-semibold text-ink underline-offset-4 hover:underline"
                 >
                   View all
                 </Link>
