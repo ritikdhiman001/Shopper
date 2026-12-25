@@ -80,3 +80,38 @@ describe("admin subscriber listing", () => {
     assert.equal(res.status, 401);
   });
 });
+
+describe("razorpay secrets never reach the browser", () => {
+  const publicPaths = [
+    "/api/payments/razorpay/config",
+    "/api/payments/razorpay/order",
+    "/api/payments/razorpay/verify",
+  ];
+
+  for (const path of publicPaths) {
+    it(`keeps the key secret out of ${path}`, async () => {
+      const res = await fetch(`${baseUrl}${path}`, {
+        method: path.includes("config") ? "GET" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: path.includes("config") ? undefined : JSON.stringify({}),
+      });
+
+      const text = await res.text();
+      const secret = process.env.RAZORPAY_KEY_SECRET;
+      const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+
+      if (secret) {
+        assert.ok(
+          !text.includes(secret),
+          "the key secret must never be returned to the browser",
+        );
+      }
+      if (webhookSecret) {
+        assert.ok(
+          !text.includes(webhookSecret),
+          "the webhook secret must never be returned to the browser",
+        );
+      }
+    });
+  }
+});

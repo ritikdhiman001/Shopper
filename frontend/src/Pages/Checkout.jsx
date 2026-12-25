@@ -19,7 +19,17 @@ import {
 } from "../lib/format";
 import { Button, Container } from "../Components/UI/Primitives";
 import { optimizeImage } from "../lib/image";
-import { createPayment } from "../lib/api";
+import {
+  createPayment,
+  createRazorpayOrder,
+  getRazorpayConfig,
+  verifyRazorpayPayment,
+} from "../lib/api";
+import {
+  buildAttemptKey,
+  loadRazorpay,
+  openRazorpayCheckout,
+} from "../lib/razorpay";
 
 const STEPS = ["Delivery", "Payment", "Review"];
 
@@ -57,6 +67,33 @@ export const Checkout = () => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [placing, setPlacing] = useState(false);
+  // One order id for the whole checkout session. A second attempt at paying
+  // reuses it, so the server keeps one payment row and adds one attempt to
+  // it, instead of leaving an abandoned payment behind for every try.
+  const [orderId] = useState(() => buildOrderId());
+  // Whether online payment is available on the server. Cash on delivery
+  // always works, so it stays offered even when Razorpay is not configured.
+  const [onlineReady, setOnlineReady] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    getRazorpayConfig()
+      .then((res) => {
+        if (cancelled) return;
+        const configured = res?.data?.configured;
+        if (configured === false) {
+          setOnlineReady(false);
+          setPayment((current) => (current === "cod" ? current : "cod"));
+        }
+      })
+      .catch(() => {
+        // If the config call fails the server may still be fine, so COD stays
+        // available and the online option is only disabled on a clear answer.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Prefill the delivery form for signed in shoppers. Cleared on sign out so
   // a stale name/email never lingers in the form.
@@ -94,10 +131,6 @@ export const Checkout = () => {
   const handlePlaceOrder = async () => {
     setPlacing(true);
     try {
-      // One order id is shared by the local order and the server payment
-      // record so the two can always be reconciled.
-      const orderId = buildOrderId();
-
       // The server recomputes every price from the database, so only the
       // product ids and quantities are sent. Amounts, names and totals sent
       // from the browser are ignored by the API.
@@ -106,62 +139,180 @@ export const Checkout = () => {
         qty,
       }));
 
-      let paymentResult = null;
+      const deliveryDetails = {
+        name: form.fullName,
+        phone: form.phone,
+        address: form.address,
+        city: form.city,
+        state: form.state,
+        zip: form.zip,
+      };
 
-      try {
-        paymentResult = await createPayment({
+      if (payment === "cod") {
+        await placeCodOrder({
           orderId,
-          method: payment,
-          email: form.email,
-          coupon,
-          items: requestedItems,
-          delivery: {
-            name: form.fullName,
-            phone: form.phone,
-            address: form.address,
-            city: form.city,
-            state: form.state,
-            zip: form.zip,
-          },
+          requestedItems,
+          deliveryDetails,
         });
-      } catch (err) {
-        // A rejected request (validation, rate limit) means the order was
-        // never accepted — keep the bag intact and tell the user why.
-        if (err.status === 400 || err.status === 429) {
-          toast.error(err.message || "We could not accept this order.");
-          return;
-        }
-        // A server/network failure is different: the order still stands and
-        // staff can reconcile it later, so it is recorded as unconfirmed.
-        toast.error(
-          err.message ||
-            "Order placed, but the payment could not be recorded. Our team will follow up.",
-        );
+        return;
       }
 
-      const order = placeOrder({
-        id: orderId,
-        customer: { ...form },
-        payment,
-        paymentLabel: paymentMethodLabel(payment),
-        paymentStatus: paymentResult ? "RECORDED" : "UNRECORDED",
-        address: `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
-        // Store the server-calculated total so the receipt matches what was
-        // actually charged.
-        total:
-          paymentResult?.data?.total != null
-            ? paymentResult.data.total
-            : total,
+      await placeOnlineOrder({
+        orderId,
+        requestedItems,
+        deliveryDetails,
       });
-
-      if (paymentResult) toast.success("Order placed successfully");
-
-      navigate(`/orders?placed=${order.id}`);
-    } catch {
-      toast.error("Something went wrong while placing your order.");
+    } catch (err) {
+      // A dismissed or failed Checkout is a normal outcome — the message
+      // explains what happened and the bag is left untouched.
+      toast.error(
+        err?.message || "Something went wrong while placing your order.",
+      );
     } finally {
       setPlacing(false);
     }
+  };
+
+  /**
+   * Records a cash-on-delivery order and lists it locally.
+   *
+   * COD is not a settled payment, so the server records it as PENDING and
+   * the order is shown as recorded rather than paid.
+   */
+  const placeCodOrder = async ({
+    orderId,
+    requestedItems,
+    deliveryDetails,
+  }) => {
+    let paymentResult = null;
+
+    try {
+      paymentResult = await createPayment({
+        orderId,
+        method: "cod",
+        email: form.email,
+        coupon,
+        items: requestedItems,
+        delivery: deliveryDetails,
+      });
+    } catch (err) {
+      // A rejected request (validation, rate limit) means the order was
+      // never accepted — keep the bag intact and tell the user why.
+      if (err.status === 400 || err.status === 429) {
+        toast.error(err.message || "We could not accept this order.");
+        return;
+      }
+      // A server/network failure is different: the order still stands and
+      // staff can reconcile it later, so it is recorded as unconfirmed.
+      toast.error(
+        err.message ||
+          "Order placed, but the payment could not be recorded. Our team will follow up.",
+      );
+    }
+
+    const order = placeOrder({
+      id: orderId,
+      customer: { ...form },
+      payment: "cod",
+      paymentLabel: paymentMethodLabel("cod"),
+      paymentStatus: paymentResult ? "RECORDED" : "UNRECORDED",
+      address: `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
+      // Store the server-calculated total so the receipt matches what was
+      // actually charged.
+      total:
+        paymentResult?.data?.total != null ? paymentResult.data.total : total,
+    });
+
+    if (paymentResult) toast.success("Order placed successfully");
+
+    navigate(`/orders?placed=${order.id}`);
+  };
+
+  /**
+   * Pays through Razorpay Checkout and lists the order only once the
+   * server has verified the payment.
+   *
+   * The local order is created after the backend confirms the payment, so a
+   * failed or dismissed Checkout never produces an order.
+   */
+  const placeOnlineOrder = async ({
+    orderId,
+    requestedItems,
+    deliveryDetails,
+  }) => {
+    // Each attempt gets its own key. The server treats it as the idempotency
+    // key for one attempt, so a retry reuses the same provider order while
+    // a genuinely new attempt gets a new one.
+    const attemptKey = buildAttemptKey();
+
+    const created = await createRazorpayOrder({
+      orderId,
+      attemptKey,
+      method: payment,
+      email: form.email,
+      coupon,
+      items: requestedItems,
+      delivery: deliveryDetails,
+    });
+
+    const razorpayOrderId = created?.data?.razorpayOrderId;
+    const keyId = created?.data?.keyId;
+    if (!razorpayOrderId || !keyId) {
+      throw new Error("The payment could not be started.");
+    }
+
+    await loadRazorpay();
+
+    await openRazorpayCheckout({
+      keyId,
+      razorpayOrderId,
+      amount: created.data.amount,
+      name: "Shopper",
+      description: `Order ${orderId}`,
+      prefill: {
+        name: form.fullName,
+        email: form.email,
+        contact: form.phone.replace(/\s/g, ""),
+      },
+      handler: async (response) => {
+        // The backend checks the Checkout signature and then asks Razorpay
+        // what really happened. Only its answer decides the outcome.
+        const verified = await verifyRazorpayPayment({
+          orderId,
+          razorpayOrderId,
+          razorpayPaymentId: response.razorpay_payment_id,
+          razorpaySignature: response.razorpay_signature,
+        });
+
+        if (!verified?.success) {
+          throw new Error(
+            verified?.message || "The payment could not be verified.",
+          );
+        }
+
+        // The server may report the payment as authorised but not captured
+        // yet — the webhook settles it a moment later.
+        const settled = verified?.data?.status === "PAID";
+
+        const order = placeOrder({
+          id: orderId,
+          customer: { ...form },
+          payment,
+          paymentLabel: paymentMethodLabel(payment),
+          paymentStatus: settled ? "PAID" : "PENDING",
+          address: `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
+          total:
+            verified?.data?.total != null ? verified.data.total : total,
+        });
+
+        toast.success(
+          settled
+            ? "Payment successful. Order placed!"
+            : "Payment authorised. Order placed!",
+        );
+        navigate(`/orders?placed=${order.id}`);
+      },
+    });
   };
 
   if (cartDetails.length === 0) {
@@ -361,39 +512,47 @@ export const Checkout = () => {
                 role="radiogroup"
                 aria-label="Payment method"
               >
-                {PAYMENTS.map(({ id, label, Icon, hint }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={payment === id}
-                    onClick={() => setPayment(id)}
-                    className={`flex items-center gap-4 rounded-2xl border p-4 text-left transition-all duration-200 ${
-                      payment === id
-                        ? "border-ink bg-mist"
-                        : "border-line hover:border-ink/40"
-                    }`}
-                  >
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-white">
-                      <Icon size={18} />
-                    </span>
-                    <span className="flex-1">
-                      <span className="block text-sm font-semibold">{label}</span>
-                      <span className="block text-xs text-neutral-500">
-                        {hint}
-                      </span>
-                    </span>
-                    <span
-                      className={`grid h-5 w-5 place-items-center rounded-full border-2 transition-colors ${
-                        payment === id
-                          ? "border-brand bg-brand text-white"
-                          : "border-line"
+                {PAYMENTS.map(({ id, label, Icon, hint }) => {
+                  const unavailable = id !== "cod" && !onlineReady;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={payment === id}
+                      disabled={unavailable}
+                      onClick={() => setPayment(id)}
+                      className={`flex items-center gap-4 rounded-2xl border p-4 text-left transition-all duration-200 ${
+                        unavailable
+                          ? "cursor-not-allowed border-line opacity-50"
+                          : payment === id
+                            ? "border-ink bg-mist"
+                            : "border-line hover:border-ink/40"
                       }`}
                     >
-                      {payment === id ? <Check size={12} /> : null}
-                    </span>
-                  </button>
-                ))}
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-white">
+                        <Icon size={18} />
+                      </span>
+                      <span className="flex-1">
+                        <span className="block text-sm font-semibold">{label}</span>
+                        <span className="block text-xs text-neutral-500">
+                          {unavailable
+                            ? "Temporarily unavailable"
+                            : hint}
+                        </span>
+                      </span>
+                      <span
+                        className={`grid h-5 w-5 place-items-center rounded-full border-2 transition-colors ${
+                          payment === id
+                            ? "border-brand bg-brand text-white"
+                            : "border-line"
+                        }`}
+                      >
+                        {payment === id ? <Check size={12} /> : null}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : null}

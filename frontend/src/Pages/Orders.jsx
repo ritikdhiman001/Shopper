@@ -149,7 +149,11 @@ const Orders = () => {
                     <p className="mt-1 text-xs text-neutral-500">
                       {order.payment === "cod"
                         ? "Cash on delivery"
-                        : "Payment recorded"}{" "}
+                        : order.paymentStatus === "PAID"
+                          ? "Payment verified"
+                          : order.paymentStatus === "PENDING"
+                            ? "Payment awaiting confirmation"
+                            : "Payment recorded"}{" "}
                       via {order.paymentLabel || paymentMethodLabel(order.payment)}
                     </p>
                   ) : null}

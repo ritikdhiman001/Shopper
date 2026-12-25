@@ -26,6 +26,12 @@ import {
   listPayments,
 } from "../controller/payment/paymentController.js";
 import {
+  createRazorpayOrder,
+  getRazorpayConfig,
+  razorpayWebhook,
+  verifyRazorpayPayment,
+} from "../controller/payment/razorpayController.js";
+import {
   listSubscribers,
   subscribeNewsletter,
 } from "../controller/newsletter/newsletterController.js";
@@ -103,5 +109,25 @@ routes.get(
   adminMiddleware,
   listPayments,
 );
+
+// Razorpay — Test Mode checkout.
+//
+// The webhook is called by Razorpay's servers, not the browser: it is not
+// authenticated and not rate limited, because a blocked delivery would be
+// retried by the provider.
+routes.get("/payments/razorpay/config", getRazorpayConfig);
+routes.post(
+  "/payments/razorpay/order",
+  rateLimit({ key: "razorpay-order", windowMs: 60_000, max: 20 }),
+  optionalAuthMiddleware,
+  createRazorpayOrder,
+);
+routes.post(
+  "/payments/razorpay/verify",
+  rateLimit({ key: "razorpay-verify", windowMs: 60_000, max: 30 }),
+  optionalAuthMiddleware,
+  verifyRazorpayPayment,
+);
+routes.post("/payments/razorpay/webhook", razorpayWebhook);
 
 export default routes;

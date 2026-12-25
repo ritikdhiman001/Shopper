@@ -8,6 +8,16 @@ import {
 
 export const PAYMENT_METHODS = ["upi", "card", "cod"];
 
+/**
+ * Methods this endpoint may record on its own.
+ *
+ * Only cash on delivery is settled without a provider. UPI and card are paid
+ * through Razorpay Checkout and confirmed by the signature-verifying verify
+ * endpoint — recording them here as PAID would mean trusting the browser, so
+ * they are refused and the storefront is sent to the Razorpay flow.
+ */
+export const DIRECT_PAYMENT_METHODS = ["cod"];
+
 const isValidMethod = (value) =>
   PAYMENT_METHODS.includes(String(value).toLowerCase());
 
@@ -81,6 +91,9 @@ const cleanDelivery = (delivery = {}) => {
  *   present the payment is linked to the logged in user.
  * - Recording is idempotent per order id — a retried request returns the
  *   original payment instead of creating a duplicate.
+ * - Only cash on delivery is recorded here. UPI and card go through Razorpay
+ *   Checkout and are confirmed by the server against a verified signature,
+ *   so they can never be marked PAID on the strength of a browser request.
  */
 export const createPayment = async (req, res) => {
   try {
@@ -91,13 +104,30 @@ export const createPayment = async (req, res) => {
       return res.status(400).json({ success: false, message: invalid.message });
     }
 
+    const methodKey = String(method).toLowerCase();
+
+    if (!DIRECT_PAYMENT_METHODS.includes(methodKey)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Online payments must be completed through Razorpay Checkout.",
+      });
+    }
+
     const normalisedOrderId = String(orderId).trim();
 
     // Idempotency: never record the same order twice.
     const existing = await prisma.payment.findUnique({
       where: { orderId: normalisedOrderId },
     });
-    if (existing) {
+
+    // A cash-on-delivery order that was already recorded is returned as it
+    // is — a retried request must not create a second row.
+    //
+    // A row that belongs to a different provider (an earlier online attempt
+    // the shopper abandoned) is not a COD order, so it is re-recorded below
+    // instead of being handed back with the wrong status.
+    if (existing && existing.method === methodKey) {
       return res.status(200).json({
         success: true,
         message: "Payment already recorded",
@@ -135,25 +165,47 @@ export const createPayment = async (req, res) => {
       });
     }
 
-    const methodKey = String(method).toLowerCase();
     const deliveryDetails = cleanDelivery(delivery);
 
-    const payment = await prisma.payment.create({
-      data: {
-        orderId: normalisedOrderId,
-        userId: req.user?.id || null,
-        amount: order.total,
-        method: methodKey,
-        email: email ? String(email).trim().toLowerCase() : null,
-        items: order.items,
-        status: methodKey === "cod" ? "PENDING" : "PAID",
-        subtotal: order.subtotal,
-        discount: order.discount,
-        shipping: order.shipping,
-        coupon: order.coupon,
-        ...deliveryDetails,
-      },
-    });
+    const record = {
+      amount: order.total,
+      method: methodKey,
+      email: email ? String(email).trim().toLowerCase() : null,
+      items: order.items,
+      // Cash on delivery is not a settled payment.
+      status: "PENDING",
+      provider: "cod",
+      subtotal: order.subtotal,
+      discount: order.discount,
+      shipping: order.shipping,
+      coupon: order.coupon,
+      ...deliveryDetails,
+    };
+
+    // The order id is unique, so an order that already exists is updated
+    // rather than duplicated. This happens when a shopper first tried to pay
+    // online, abandoned it, and then chose cash on delivery.
+    const payment = existing
+      ? await prisma.payment.update({
+          where: { id: existing.id },
+          data: {
+            ...record,
+            // The provider fields belong to the abandoned online attempt and
+            // must not be carried over to this order.
+            razorpayPaymentId: null,
+            razorpaySignature: null,
+            razorpayMethod: null,
+            failureReason: null,
+            capturedAt: null,
+          },
+        })
+      : await prisma.payment.create({
+          data: {
+            orderId: normalisedOrderId,
+            userId: req.user?.id || null,
+            ...record,
+          },
+        });
 
     return res.status(201).json({
       success: true,

@@ -45,29 +45,85 @@ enum Category {
 }
 
 model Payment {
-  id        String   @id @default(uuid())
-  orderId   String   @unique
-  userId    String?
-  amount    Float
-  method    String
-  email     String?
-  items     Json
-  status    String   @default("PAID")
+  id                String    @id @default(uuid())
+  orderId           String    @unique
+  userId            String?
+  amount            Float
+  method            String
+  email             String?
+  items             Json
+  status            String    @default("PAID")
   /// Server-computed money breakdown — the authoritative record of the order.
-  subtotal  Float    @default(0)
-  discount  Float    @default(0)
-  shipping  Float    @default(0)
-  coupon    String?
+  subtotal          Float     @default(0)
+  discount          Float     @default(0)
+  shipping          Float     @default(0)
+  coupon            String?
   /// Delivery details captured at checkout so an order can be fulfilled.
-  name      String?
-  phone     String?
-  address   String?
-  city      String?
-  state     String?
-  zip       String?
-  createdAt DateTime @default(now())
+  name              String?
+  phone             String?
+  address           String?
+  city              String?
+  state             String?
+  zip               String?
+  /// Payment processor that handles this order ("razorpay" | "cod" | null).
+  provider          String?
+  /// The Razorpay payment id that settled this order. It is unique, so the
+  /// same provider payment can never settle two different orders.
+  razorpayPaymentId String?   @unique
+  /// The signature Checkout returned, kept for audit.
+  razorpaySignature String?
+  /// The method Razorpay actually used (upi, card, netbanking, wallet, ...).
+  razorpayMethod    String?
+  /// Why a payment failed, when it did.
+  failureReason     String?
+  /// When the payment was captured by the provider.
+  capturedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  /// Every Razorpay checkout attempt made for this payment.
+  attempts PaymentAttempt[]
 
   @@index([createdAt])
+}
+
+/// Every webhook delivery is claimed here before it is processed, so a
+/// repeated delivery of the same event is a no-op.
+model WebhookEvent {
+  id        String   @id @default(uuid())
+  /// Razorpay's `x-razorpay-event-id`. Duplicates share it.
+  eventId   String   @unique
+  event     String
+  status    String   @default("PROCESSED")
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([event])
+}
+
+/// One checkout attempt at Razorpay.
+///
+/// Razorpay rejects a reused order id, so every new attempt of the same
+/// basket needs its own provider order. These rows keep the link between a
+/// provider order and the local payment, so a webhook for any attempt — even
+/// an older one — still settles the right payment.
+model PaymentAttempt {
+  id              String   @id @default(uuid())
+  /// The local payment this attempt belongs to.
+  paymentId       String
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  /// Client generated key for this attempt — it makes the create request
+  /// idempotent, so a network retry reuses the same provider order.
+  attemptKey      String   @unique
+  /// The Razorpay order id for this attempt.
+  razorpayOrderId String   @unique
+  /// The amount this attempt asked Razorpay to collect, in paise.
+  amountPaise     Int
+  /// What the attempt is doing: CREATED, AUTHORIZED, CAPTURED or FAILED.
+  status          String   @default("CREATED")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([paymentId])
 }
 
 model NewsletterSubscriber {

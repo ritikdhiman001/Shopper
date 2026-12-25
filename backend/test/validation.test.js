@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import { validateProduct } from "../src/controller/clothes/clotheController.js";
 import {
   validatePayment,
+  DIRECT_PAYMENT_METHODS,
   PAYMENT_METHODS,
 } from "../src/controller/payment/paymentController.js";
+import { validateOnlinePayment } from "../src/controller/payment/razorpayController.js";
 
 const validProduct = {
   name: "Oversized Tee",
@@ -143,5 +145,56 @@ describe("validatePayment", () => {
       validatePayment({ ...validPayment, email: "not-an-email" }).message,
       /valid email/i,
     );
+  });
+
+  it("only allows cash on delivery to be recorded directly", () => {
+    assert.deepEqual(DIRECT_PAYMENT_METHODS, ["cod"]);
+    // UPI and card are paid through Razorpay, so they are never settled by
+    // the legacy endpoint.
+    for (const method of PAYMENT_METHODS) {
+      if (method === "cod") continue;
+      assert.ok(
+        !DIRECT_PAYMENT_METHODS.includes(method),
+        `${method} must go through Razorpay`,
+      );
+    }
+  });
+});
+
+describe("validateOnlinePayment", () => {
+  const valid = {
+    orderId: "order_123",
+    method: "upi",
+    items: [{ id: "p1", qty: 1 }],
+    attemptKey: "attempt_key_1234",
+  };
+
+  it("accepts a well formed online payment", () => {
+    assert.equal(validateOnlinePayment(valid), null);
+  });
+
+  it("requires an attempt key", () => {
+    assert.match(
+      validateOnlinePayment({ ...valid, attemptKey: "" }).message,
+      /attempt key/i,
+    );
+  });
+
+  it("rejects a malformed attempt key", () => {
+    assert.match(
+      validateOnlinePayment({ ...valid, attemptKey: "sh" }).message,
+      /attempt key/i,
+    );
+  });
+
+  it("rejects cash on delivery as an online method", () => {
+    assert.match(
+      validateOnlinePayment({ ...valid, method: "cod" }).message,
+      /Unsupported payment method/i,
+    );
+  });
+
+  it("ignores any amount the client sends", () => {
+    assert.equal(validateOnlinePayment({ ...valid, amount: 1 }), null);
   });
 });

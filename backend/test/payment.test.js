@@ -81,7 +81,7 @@ describe("payment amount is computed on the server", () => {
   it("ignores a tampered amount and charges the database price", async () => {
     const res = await postPayment({
       orderId: "ORD-TAMPER-1",
-      method: "upi",
+      method: "cod",
       email: "shopper@example.com",
       amount: 1,
       items: [{ id: "p1", qty: 1, price: 1, discountPrice: 1 }],
@@ -98,7 +98,7 @@ describe("payment amount is computed on the server", () => {
   it("uses the database name and price, not the client's", async () => {
     await postPayment({
       orderId: "ORD-TAMPER-2",
-      method: "upi",
+      method: "cod",
       items: [{ id: "p1", qty: 1, name: "Free Product", price: 0 }],
     });
 
@@ -111,7 +111,7 @@ describe("payment amount is computed on the server", () => {
   it("rejects a product that does not exist", async () => {
     const res = await postPayment({
       orderId: "ORD-UNKNOWN",
-      method: "upi",
+      method: "cod",
       items: [{ id: "does-not-exist", qty: 1 }],
     });
     assert.equal(res.status, 400);
@@ -135,22 +135,25 @@ describe("payment amount is computed on the server", () => {
     assert.equal(body.data.status, "PENDING");
   });
 
-  it("marks card and UPI payments as paid", async () => {
-    const res = await postPayment({
-      orderId: "ORD-PAID",
-      method: "card",
-      items: [{ id: "p2", qty: 1 }],
-    });
-    assert.equal(res.status, 201);
-    const body = await res.json();
-    assert.equal(body.data.status, "PAID");
-    assert.equal(body.data.total, 2499);
+  it("refuses card and UPI, pointing the storefront at Razorpay", async () => {
+    for (const method of ["card", "upi"]) {
+      const res = await postPayment({
+        orderId: `ORD-ONLINE-${method}`,
+        method,
+        items: [{ id: "p2", qty: 1 }],
+      });
+      assert.equal(res.status, 400);
+      const body = await res.json();
+      assert.match(body.message, /razorpay/i);
+    }
+
+    assert.equal(payments.size, 0, "no payment row should be recorded");
   });
 
   it("stores the delivery details so the order can be fulfilled", async () => {
     await postPayment({
       orderId: "ORD-DELIVERY",
-      method: "upi",
+      method: "cod",
       items: [{ id: "p1", qty: 1 }],
       delivery: {
         name: "  Asha Rao  ",
@@ -173,14 +176,14 @@ describe("payment idempotency", () => {
   it("does not record the same order twice", async () => {
     const first = await postPayment({
       orderId: "ORD-SAME",
-      method: "upi",
+      method: "cod",
       items: [{ id: "p1", qty: 1 }],
     });
     assert.equal(first.status, 201);
 
     const second = await postPayment({
       orderId: "ORD-SAME",
-      method: "upi",
+      method: "cod",
       items: [{ id: "p1", qty: 1 }],
     });
     assert.equal(second.status, 200);

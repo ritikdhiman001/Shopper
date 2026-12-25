@@ -163,7 +163,33 @@ exports.Prisma.PaymentScalarFieldEnum = {
   city: 'city',
   state: 'state',
   zip: 'zip',
+  provider: 'provider',
+  razorpayPaymentId: 'razorpayPaymentId',
+  razorpaySignature: 'razorpaySignature',
+  razorpayMethod: 'razorpayMethod',
+  failureReason: 'failureReason',
+  capturedAt: 'capturedAt',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.WebhookEventScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  event: 'event',
+  status: 'status',
+  error: 'error',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.PaymentAttemptScalarFieldEnum = {
+  id: 'id',
+  paymentId: 'paymentId',
+  attemptKey: 'attemptKey',
+  razorpayOrderId: 'razorpayOrderId',
+  amountPaise: 'amountPaise',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.NewsletterSubscriberScalarFieldEnum = {
@@ -211,6 +237,8 @@ exports.Prisma.ModelName = {
   User: 'User',
   Clothes: 'Clothes',
   Payment: 'Payment',
+  WebhookEvent: 'WebhookEvent',
+  PaymentAttempt: 'PaymentAttempt',
   NewsletterSubscriber: 'NewsletterSubscriber'
 };
 

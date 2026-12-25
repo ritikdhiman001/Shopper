@@ -46,7 +46,21 @@ if (process.env.TRUST_PROXY !== "false") {
   app.set("trust proxy", 1);
 }
 
-app.use(express.json({ limit: "1mb" }));
+// The Razorpay webhook is signed over the RAW request body. The exact bytes
+// are kept on `req.rawBody` before the JSON parser rewrites them —
+// re-serialising the parsed body would change the bytes and break the
+// signature. Only the webhook path keeps the copy, so other requests do not
+// hold on to a buffer.
+app.use(
+  express.json({
+    limit: "1mb",
+    verify: (req, res, buf) => {
+      if (req.originalUrl?.startsWith("/api/payments/razorpay/webhook")) {
+        req.rawBody = buf;
+      }
+    },
+  }),
+);
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
 app.get("/api/health", (req, res) => {

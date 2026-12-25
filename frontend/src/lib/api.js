@@ -150,6 +150,17 @@ export const register = (payload) => api.post("/register", payload);
 export const createPayment = (payload) =>
   api.post("/payments", payload, authHeader());
 
+/** Whether online payment is available, and the public key id to use. */
+export const getRazorpayConfig = () => api.get("/payments/razorpay/config");
+
+/** Creates a Razorpay order for one checkout attempt. */
+export const createRazorpayOrder = (payload) =>
+  api.post("/payments/razorpay/order", payload, authHeader());
+
+/** Confirms a payment with the server after Checkout returns. */
+export const verifyRazorpayPayment = (payload) =>
+  api.post("/payments/razorpay/verify", payload, authHeader());
+
 export const getPayments = () => api.get("/admin/payments", authHeader());
 
 export const subscribeNewsletter = (email) => api.post("/newsletter", { email });

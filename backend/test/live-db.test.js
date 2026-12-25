@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 
 import prisma from "../PrismaClient.js";
 import app from "../app.js";
+import { __setRazorpayClient, __resetRazorpayClient } from "../src/lib/razorpay.js";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
@@ -41,6 +42,7 @@ after(async () => {
     await prisma.clothes.deleteMany({ where: { id: { in: createdProductIds } } });
   }
   await new Promise((resolve) => server.close(resolve));
+  __resetRazorpayClient();
   await prisma.$disconnect();
 });
 
@@ -101,7 +103,7 @@ describe("live database: payment security", { skip: !hasDatabase && "no DATABASE
 
     const res = await post("/payments", {
       orderId,
-      method: "upi",
+      method: "cod",
       email: testEmails[0],
       amount: 1,
       items: [{ id: product.id, qty: 1, price: 1, discountPrice: 1 }],
@@ -119,13 +121,32 @@ describe("live database: payment security", { skip: !hasDatabase && "no DATABASE
     assert.equal(row.subtotal, 1000);
   });
 
+  it("refuses online methods, which must go through Razorpay", async () => {
+    const orderId = `${RUN_ID}-online`;
+    createdOrderIds.push(orderId);
+
+    const res = await post("/payments", {
+      orderId,
+      method: "upi",
+      email: testEmails[0],
+      items: [{ id: product.id, qty: 1 }],
+    });
+
+    assert.equal(res.status, 400);
+    const body = await res.json();
+    assert.match(body.message, /razorpay/i);
+
+    const row = await prisma.payment.findUnique({ where: { orderId } });
+    assert.equal(row, null, "no payment row should be recorded");
+  });
+
   it("does not record the same order twice", async () => {
     const orderId = `${RUN_ID}-idem`;
     createdOrderIds.push(orderId);
 
     const payload = {
       orderId,
-      method: "card",
+      method: "cod",
       email: testEmails[0],
       items: [{ id: product.id, qty: 2 }],
     };
@@ -168,6 +189,119 @@ describe("live database: payment security", { skip: !hasDatabase && "no DATABASE
     assert.equal(row.zip, "123456");
     // Cash on delivery is not a settled payment.
     assert.equal(row.status, "PENDING");
+  });
+});
+
+describe("live database: razorpay attempts", { skip: !hasDatabase && "no DATABASE_URL" }, () => {
+  let product;
+  let providerOrderCounter = 0;
+
+  before(async () => {
+    product = await prisma.clothes.create({
+      data: {
+        name: `${RUN_ID} Razorpay Tee`,
+        price: 2000,
+        discountPrice: 1000,
+        description: "Temporary product created by the integration test.",
+        image: "https://example.com/test.png",
+        category: "MEN",
+      },
+    });
+    createdProductIds.push(product.id);
+
+    // The Razorpay SDK is stubbed so the test never reaches the provider.
+    __setRazorpayClient({
+      orders: {
+        create: async ({ amount, currency }) => {
+          providerOrderCounter += 1;
+          return { id: `order_test_${providerOrderCounter}`, amount, currency };
+        },
+      },
+      payments: {
+        fetch: async () => {
+          const error = new Error("not found");
+          error.statusCode = 404;
+          throw error;
+        },
+      },
+    });
+  });
+
+  it("stores an attempt for each checkout attempt of one order", async () => {
+    const orderId = `${RUN_ID}-attempt`;
+    createdOrderIds.push(orderId);
+
+    const first = await post("/payments/razorpay/order", {
+      orderId,
+      attemptKey: `${RUN_ID}_attempt_1`,
+      method: "upi",
+      email: testEmails[0],
+      items: [{ id: product.id, qty: 1 }],
+    });
+    assert.equal(first.status, 201);
+    const firstBody = await first.json();
+    assert.equal(firstBody.data.amount, 100000);
+
+    // Replaying the same attempt key reuses the provider order.
+    const replay = await post("/payments/razorpay/order", {
+      orderId,
+      attemptKey: `${RUN_ID}_attempt_1`,
+      method: "upi",
+      email: testEmails[0],
+      items: [{ id: product.id, qty: 1 }],
+    });
+    assert.equal(replay.status, 200);
+    const replayBody = await replay.json();
+    assert.equal(
+      replayBody.data.razorpayOrderId,
+      firstBody.data.razorpayOrderId,
+    );
+
+    // A new attempt key gets a new provider order.
+    const second = await post("/payments/razorpay/order", {
+      orderId,
+      attemptKey: `${RUN_ID}_attempt_2`,
+      method: "upi",
+      email: testEmails[0],
+      items: [{ id: product.id, qty: 1 }],
+    });
+    assert.equal(second.status, 201);
+    const secondBody = await second.json();
+    assert.notEqual(
+      secondBody.data.razorpayOrderId,
+      firstBody.data.razorpayOrderId,
+    );
+
+    const payment = await prisma.payment.findUnique({ where: { orderId } });
+    assert.equal(payment.status, "CREATED");
+    assert.equal(payment.provider, "razorpay");
+    assert.equal(payment.amount, 1000);
+
+    const attempts = await prisma.paymentAttempt.findMany({
+      where: { paymentId: payment.id },
+      orderBy: { createdAt: "asc" },
+    });
+    assert.equal(attempts.length, 2, "one row per checkout attempt");
+    assert.equal(attempts[0].amountPaise, 100000);
+    assert.equal(attempts[0].status, "CREATED");
+    assert.ok(attempts[0].razorpayOrderId);
+    assert.ok(attempts[1].razorpayOrderId);
+  });
+
+  it("refuses an online method on the legacy payment endpoint", async () => {
+    const orderId = `${RUN_ID}-legacy-online`;
+    createdOrderIds.push(orderId);
+
+    const res = await post("/payments", {
+      orderId,
+      method: "upi",
+      email: testEmails[0],
+      items: [{ id: product.id, qty: 1 }],
+    });
+
+    assert.equal(res.status, 400);
+    const row = await prisma.payment.findUnique({ where: { orderId } });
+    assert.equal(row, null);
   });
 });
 
