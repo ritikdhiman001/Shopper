@@ -31,6 +31,9 @@ const AdminProduct = lazy(() => import("../Components/Dashboard/AdminProduct"));
 const AdminOverview = lazy(() => import("../Components/Dashboard/AdminOverview"));
 const Sales = lazy(() => import("../Components/Dashboard/Sales"));
 const Reviews = lazy(() => import("../Components/Dashboard/Reviews"));
+const Notifications = lazy(
+  () => import("../Components/Dashboard/Notifications"),
+);
 
 const RouteFallback = () => (
   <div className="flex min-h-[60vh] items-center justify-center text-muted">
@@ -101,6 +104,7 @@ function Navigations() {
             <Route path="products" element={<AdminProduct />} />
             <Route path="sales" element={<Sales />} />
             <Route path="reviews" element={<Reviews />} />
+            <Route path="notifications" element={<Notifications />} />
           </Route>
         </Routes>
       </Suspense>

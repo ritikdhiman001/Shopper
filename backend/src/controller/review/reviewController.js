@@ -1,5 +1,6 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
+import { notify } from "../../lib/notifications.js";
 import { summariseRatings } from "../../lib/ratings.js";
 import cloudinary from "../../config/cloudinary.js";
 
@@ -215,7 +216,7 @@ export const createReview = async (req, res) => {
 
     const product = await prisma.clothes.findUnique({
       where: { id: productId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!product) {
       return res.status(404).json({
@@ -236,6 +237,15 @@ export const createReview = async (req, res) => {
         productId,
       },
       include: { user: { select: { id: true, name: true } } },
+    });
+
+    await notify({
+      type: "NEW_REVIEW",
+      title: "New product review",
+      message: `${publicAuthor(review.user?.name)} left a ${review.rating}-star review on ${product.name || "a product"}.`,
+      link: "/admin/reviews",
+      data: { reviewId: review.id, productId, rating: review.rating },
+      dedupeKey: `review:${review.id}`,
     });
 
     res.status(201).json({

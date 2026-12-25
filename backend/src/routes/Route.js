@@ -49,6 +49,14 @@ import {
   searchProducts,
   searchSuggestions,
 } from "../controller/search/searchController.js";
+import {
+  clearNotifications,
+  deleteNotification,
+  listNotifications,
+  markAllNotificationsRead,
+  unreadNotificationCount,
+  updateNotification,
+} from "../controller/notifications/notificationController.js";
 
 const routes = express.Router();
 
@@ -133,6 +141,44 @@ routes.delete("/clothes/:id", authMiddleware, adminMiddleware, deleteClothes);
 routes.get("/admin/users", authMiddleware, adminMiddleware, getUser);
 routes.delete("/admin/user/:id", authMiddleware, adminMiddleware, deleteUser);
 routes.put("/admin/user/:id", authMiddleware, adminMiddleware, updateUser);
+
+// Admin notification centre.
+routes.get(
+  "/admin/notifications",
+  authMiddleware,
+  adminMiddleware,
+  listNotifications,
+);
+routes.get(
+  "/admin/notifications/unread-count",
+  authMiddleware,
+  adminMiddleware,
+  unreadNotificationCount,
+);
+routes.put(
+  "/admin/notifications/read-all",
+  authMiddleware,
+  adminMiddleware,
+  markAllNotificationsRead,
+);
+routes.delete(
+  "/admin/notifications",
+  authMiddleware,
+  adminMiddleware,
+  clearNotifications,
+);
+routes.put(
+  "/admin/notifications/:id",
+  authMiddleware,
+  adminMiddleware,
+  updateNotification,
+);
+routes.delete(
+  "/admin/notifications/:id",
+  authMiddleware,
+  adminMiddleware,
+  deleteNotification,
+);
 
 routes.get(
   "/admin/overviewdata",

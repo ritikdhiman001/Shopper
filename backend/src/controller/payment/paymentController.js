@@ -1,5 +1,6 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
+import { notify } from "../../lib/notifications.js";
 import {
   calculateOrder,
   MAX_LINE_ITEMS,
@@ -206,6 +207,15 @@ export const createPayment = async (req, res) => {
             ...record,
           },
         });
+
+    await notify({
+      type: "NEW_ORDER",
+      title: "New order placed",
+      message: `Order ${payment.orderId} for ₹${Math.round(payment.amount).toLocaleString("en-IN")} via cash on delivery.`,
+      link: "/admin/sales",
+      data: { orderId: payment.orderId, amount: payment.amount, method: payment.method },
+      dedupeKey: `order:${payment.orderId}`,
+    });
 
     return res.status(201).json({
       success: true,

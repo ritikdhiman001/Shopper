@@ -146,6 +146,36 @@ model NewsletterSubscriber {
   createdAt DateTime @default(now())
 }
 
+/// The kinds of activity surfaced in the admin notification centre.
+enum NotificationType {
+  NEW_ORDER
+  PAYMENT_FAILED
+  NEW_REVIEW
+  NEW_CUSTOMER
+}
+
+/// A persisted admin notification.
+///
+/// `dedupeKey` is unique so a repeated source event (for example a Razorpay
+/// webhook redelivery or a retried checkout) can only ever create one row.
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  title     String
+  message   String
+  /// In-app admin route the notification points at, e.g. "/admin/sales".
+  link      String?
+  /// Small structured payload (order id, rating, ...) for clients.
+  data      Json?
+  isRead    Boolean          @default(false)
+  dedupeKey String?          @unique
+  createdAt DateTime         @default(now())
+
+  @@index([isRead, createdAt])
+  @@index([createdAt])
+  @@index([type, createdAt])
+}
+
 /// One review per customer per product. The unique constraint is the
 /// authority; the controller still returns a friendly message on a clash.
 model Review {

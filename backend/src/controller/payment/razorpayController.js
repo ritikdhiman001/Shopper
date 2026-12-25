@@ -11,6 +11,7 @@ import {
   resolveAttemptTransition,
   resolveTransition,
 } from "../../lib/paymentStatus.js";
+import { notify } from "../../lib/notifications.js";
 import {
   digestBody,
   getPublicKeyId,
@@ -340,6 +341,15 @@ export const createRazorpayOrder = async (req, res) => {
           },
         });
 
+    await notify({
+      type: "NEW_ORDER",
+      title: "New online order",
+      message: `Order ${payment.orderId} for ₹${Math.round(payment.amount).toLocaleString("en-IN")} started via ${payment.method}.`,
+      link: "/admin/sales",
+      data: { orderId: payment.orderId, amount: payment.amount, method: payment.method },
+      dedupeKey: `order:${payment.orderId}`,
+    });
+
     try {
       await prisma.paymentAttempt.create({
         data: {
@@ -430,6 +440,27 @@ export const applyPaymentOutcome = async ({
       ...(capturedAt ? { capturedAt } : {}),
     },
   });
+
+  if (next === PAYMENT_STATUS.FAILED) {
+    // Keyed by the provider payment id when we have one, so a verify call and
+    // a webhook redelivery for the same failure collapse into one notice.
+    await notify({
+      type: "PAYMENT_FAILED",
+      title: "Payment failed",
+      message: `Payment for order ${payment.orderId} failed${
+        updated.failureReason ? ` — ${updated.failureReason}` : ""
+      }.`,
+      link: "/admin/sales",
+      data: {
+        orderId: payment.orderId,
+        amount: updated.amount,
+        reason: updated.failureReason || null,
+      },
+      dedupeKey: `payment-failed:${
+        updated.razorpayPaymentId || payment.orderId
+      }`,
+    });
+  }
 
   return { changed: true, status: updated.status };
 };

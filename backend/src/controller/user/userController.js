@@ -1,6 +1,7 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
 import { findUserByEmail, normaliseEmail } from "../../lib/email.js";
+import { notify } from "../../lib/notifications.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -59,6 +60,15 @@ export const registerUser = async (req, res) => {
       process.env.USERSECRETKEY,
       { expiresIn: "1d" },
     );
+
+    await notify({
+      type: "NEW_CUSTOMER",
+      title: "New customer registered",
+      message: `${user.name} (${user.email}) created an account.`,
+      link: "/admin/users",
+      data: { userId: user.id, email: user.email },
+      dedupeKey: `user:${user.id}`,
+    });
 
     return res.status(201).json({
       success: true,

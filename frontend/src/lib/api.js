@@ -211,6 +211,27 @@ export const verifyRazorpayPayment = (payload) =>
 
 export const getPayments = () => api.get("/admin/payments", authHeader());
 
+/** Paginated, filterable admin notification history. */
+export const getNotifications = (params) =>
+  api.get(`/admin/notifications${queryString(params)}`, authHeader());
+
+/** Cheap unread badge count for polling. */
+export const getUnreadNotificationCount = () =>
+  api.get("/admin/notifications/unread-count", authHeader());
+
+export const updateNotification = (id, isRead) =>
+  api.put(`/admin/notifications/${encodeURIComponent(id)}`, { isRead }, authHeader());
+
+export const markAllNotificationsRead = () =>
+  api.put("/admin/notifications/read-all", {}, authHeader());
+
+export const deleteNotification = (id) =>
+  api.delete(`/admin/notifications/${encodeURIComponent(id)}`, authHeader());
+
+/** Deletes read notifications by default; `scope="all"` clears everything. */
+export const clearNotifications = (scope = "read") =>
+  api.delete(`/admin/notifications?scope=${encodeURIComponent(scope)}`, authHeader());
+
 /** Aggregated sales analytics for a date range. */
 export const getAnalytics = (params) =>
   api.get(`/admin/analytics${queryString(params)}`, authHeader());

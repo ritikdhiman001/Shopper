@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 import ThemeToggle from "../UI/ThemeToggle";
+import NotificationBell from "./NotificationBell";
+import { useNotificationCount } from "../../hooks/useNotificationCount";
 
 const NAV = [
   {
@@ -54,6 +56,8 @@ const AdminSidebar = () => {
   const [open, setOpen] = useState(false);
   const [user] = useState(readUser);
   const location = useLocation();
+  const { count: unreadCount, refresh: refreshNotifications } =
+    useNotificationCount();
 
   useEffect(() => {
     setOpen(false);
@@ -182,15 +186,18 @@ const AdminSidebar = () => {
     <>
       <div className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-xl lg:hidden">
         {brand}
-        <button
-          type="button"
-          aria-label="Toggle admin menu"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink"
-        >
-          {open ? <X size={18} /> : <Menu size={18} />}
-        </button>
+        <div className="flex items-center gap-2">
+          <NotificationBell count={unreadCount} onChanged={refreshNotifications} />
+          <button
+            type="button"
+            aria-label="Toggle admin menu"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink"
+          >
+            {open ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
       </div>
 
       {open ? (
@@ -222,7 +229,10 @@ const AdminSidebar = () => {
       ) : null}
 
       <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r border-line bg-surface p-5 lg:flex">
-        <div className="px-1">{brand}</div>
+        <div className="flex items-center justify-between px-1">
+          {brand}
+          <NotificationBell count={unreadCount} onChanged={refreshNotifications} />
+        </div>
         <div className="mt-8 flex min-h-0 flex-1 flex-col overflow-y-auto">
           {nav}
           {footer}
