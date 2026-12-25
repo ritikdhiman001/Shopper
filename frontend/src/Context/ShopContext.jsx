@@ -24,6 +24,7 @@ const ORDER_EXTRA_FIELDS = [
   "notes",
   "paymentId",
   "paymentRecordedAt",
+  "orderNumber",
 ];
 
 const readStorage = (key, fallback) => {

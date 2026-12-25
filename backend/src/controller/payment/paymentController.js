@@ -1,6 +1,7 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
 import { notify } from "../../lib/notifications.js";
+import { ensureOrderFromPayment } from "../../lib/orders.js";
 import {
   calculateOrder,
   MAX_LINE_ITEMS,
@@ -129,6 +130,11 @@ export const createPayment = async (req, res) => {
     // the shopper abandoned) is not a COD order, so it is re-recorded below
     // instead of being handed back with the wrong status.
     if (existing && existing.method === methodKey) {
+      // The order may not exist yet if an earlier attempt recorded the payment
+      // and then failed before creating the order, so make sure it is there.
+      const order = await ensureOrderFromPayment(existing, {
+        paymentStatus: existing.status,
+      });
       return res.status(200).json({
         success: true,
         message: "Payment already recorded",
@@ -137,6 +143,7 @@ export const createPayment = async (req, res) => {
           // The stored breakdown is authoritative — always report it back so
           // the client never falls back to its own arithmetic.
           total: existing.amount,
+          order,
         },
       });
     }
@@ -208,12 +215,23 @@ export const createPayment = async (req, res) => {
           },
         });
 
+    // Persist the order now that the checkout is accepted. This is idempotent
+    // per checkout id, so a retried request cannot create a second order.
+    const orderRecord = await ensureOrderFromPayment(payment, {
+      paymentStatus: payment.status,
+    });
+
     await notify({
       type: "NEW_ORDER",
       title: "New order placed",
       message: `Order ${payment.orderId} for ₹${Math.round(payment.amount).toLocaleString("en-IN")} via cash on delivery.`,
-      link: "/admin/sales",
-      data: { orderId: payment.orderId, amount: payment.amount, method: payment.method },
+      link: "/admin/orders",
+      data: {
+        orderId: payment.orderId,
+        orderNumber: orderRecord?.orderNumber || null,
+        amount: payment.amount,
+        method: payment.method,
+      },
       dedupeKey: `order:${payment.orderId}`,
     });
 
@@ -224,6 +242,7 @@ export const createPayment = async (req, res) => {
         ...payment,
         // Return the authoritative breakdown so the client can reconcile.
         total: order.total,
+        order: orderRecord,
       },
     });
   } catch (error) {
@@ -233,10 +252,13 @@ export const createPayment = async (req, res) => {
         where: { orderId: String(req.body?.orderId || "").trim() },
       });
       if (existing) {
+        const order = await ensureOrderFromPayment(existing, {
+          paymentStatus: existing.status,
+        });
         return res.status(200).json({
           success: true,
           message: "Payment already recorded",
-          data: { ...existing, total: existing.amount },
+          data: { ...existing, total: existing.amount, order },
         });
       }
     }

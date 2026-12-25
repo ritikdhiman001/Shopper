@@ -58,6 +58,15 @@ export const ORDER_STATUS = {
     label: "Order placed",
     tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   },
+  CONFIRMED: {
+    label: "Confirmed",
+    tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  },
+  PROCESSING: {
+    label: "Processing",
+    tone: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  },
+  // Legacy local orders used PACKED; kept so old receipts still render.
   PACKED: {
     label: "Packed",
     tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
@@ -66,10 +75,35 @@ export const ORDER_STATUS = {
     label: "Shipped",
     tone: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
   },
+  OUT_FOR_DELIVERY: {
+    label: "Out for delivery",
+    tone: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+  },
   DELIVERED: {
     label: "Delivered",
     tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   },
+  CANCELLED: {
+    label: "Cancelled",
+    tone: "bg-red-500/10 text-red-600 dark:text-red-400",
+  },
+};
+
+/** The happy-path stages, in order, used for the tracking timeline. */
+export const ORDER_TIMELINE = [
+  "PLACED",
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+];
+
+/** Current position on the timeline (-1 for cancelled orders). */
+export const orderStage = (status) => {
+  if (status === "PACKED") return ORDER_TIMELINE.indexOf("PROCESSING");
+  if (status === "CANCELLED") return -1;
+  return ORDER_TIMELINE.indexOf(status);
 };
 
 export const PAYMENT_METHODS = {

@@ -571,6 +571,15 @@ describe("notification hooks", () => {
           },
         ],
       },
+      order: {
+        findUnique: async () => null,
+        create: async ({ data }) => ({
+          id: "order-1",
+          items: [],
+          events: [],
+          ...data,
+        }),
+      },
       notification: {
         create: async ({ data }) => {
           created = data;
@@ -591,6 +600,6 @@ describe("notification hooks", () => {
     assert.equal(res.status, 201);
     assert.equal(created.type, "NEW_ORDER");
     assert.equal(created.dedupeKey, "order:ORD-COD-1");
-    assert.equal(created.link, "/admin/sales");
+    assert.equal(created.link, "/admin/orders");
   });
 });

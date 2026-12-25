@@ -211,6 +211,33 @@ export const verifyRazorpayPayment = (payload) =>
 
 export const getPayments = () => api.get("/admin/payments", authHeader());
 
+/** The signed-in customer's order history. */
+export const getMyOrders = (params) =>
+  api.get(`/orders${queryString(params)}`, authHeader());
+
+/** One of the customer's own orders. */
+export const getOrder = (id) =>
+  api.get(`/orders/${encodeURIComponent(id)}`, authHeader());
+
+/** Guest tracking: order number plus the checkout email. */
+export const trackOrder = (orderNumber, email) =>
+  api.get(`/orders/track${queryString({ orderNumber, email })}`);
+
+/** Paginated, searchable admin order list. */
+export const getAdminOrders = (params) =>
+  api.get(`/admin/orders${queryString(params)}`, authHeader());
+
+export const getAdminOrder = (id) =>
+  api.get(`/admin/orders/${encodeURIComponent(id)}`, authHeader());
+
+/** Moves an order forward and appends a timeline event. */
+export const updateAdminOrderStatus = (id, status, message) =>
+  api.put(
+    `/admin/orders/${encodeURIComponent(id)}/status`,
+    { status, message },
+    authHeader(),
+  );
+
 /** Paginated, filterable admin notification history. */
 export const getNotifications = (params) =>
   api.get(`/admin/notifications${queryString(params)}`, authHeader());

@@ -30,6 +30,7 @@ const Users = lazy(() => import("../Components/Dashboard/Users"));
 const AdminProduct = lazy(() => import("../Components/Dashboard/AdminProduct"));
 const AdminOverview = lazy(() => import("../Components/Dashboard/AdminOverview"));
 const Sales = lazy(() => import("../Components/Dashboard/Sales"));
+const AdminOrders = lazy(() => import("../Components/Dashboard/AdminOrders"));
 const Reviews = lazy(() => import("../Components/Dashboard/Reviews"));
 const Notifications = lazy(
   () => import("../Components/Dashboard/Notifications"),
@@ -100,6 +101,7 @@ function Navigations() {
             }
           >
             <Route index element={<AdminOverview />} />
+            <Route path="orders" element={<AdminOrders />} />
             <Route path="users" element={<Users />} />
             <Route path="products" element={<AdminProduct />} />
             <Route path="sales" element={<Sales />} />

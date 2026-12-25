@@ -176,6 +176,107 @@ model Notification {
   @@index([type, createdAt])
 }
 
+/// Lifecycle of a fulfilled order. Customers can follow it; only admins move
+/// it forward (see `src/lib/orders.js` for the allowed transitions).
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+/// A persistent order created from a settled checkout.
+///
+/// `checkoutId` is the id the storefront sent to the payment API. It is unique
+/// so a retried checkout (or a webhook redelivery) can only ever create one
+/// order. Prices and item snapshots are copied from the server-computed
+/// Payment record — the browser is never trusted for money.
+model Order {
+  id          String @id @default(uuid())
+  /// Human-friendly, unique order number shown to customers and admins.
+  orderNumber String @unique
+  /// The checkout id shared with the Payment record (payment.orderId).
+  checkoutId  String @unique
+
+  userId String?
+  email  String?
+
+  /// Delivery snapshot captured at checkout.
+  customerName String?
+  phone        String?
+  address      String?
+  city         String?
+  state        String?
+  zip          String?
+
+  status OrderStatus @default(PLACED)
+
+  /// Money breakdown, copied from the authoritative Payment row.
+  subtotal Float @default(0)
+  discount Float @default(0)
+  shipping Float @default(0)
+  total    Float @default(0)
+  coupon   String?
+
+  /// Payment outcome, kept as plain strings so it mirrors the Payment model.
+  paymentMethod   String?
+  paymentStatus   String?
+  paymentProvider String?
+  razorpayPaymentId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items  OrderItem[]
+  events OrderEvent[]
+
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+/// A price/item snapshot taken when the order was placed.
+///
+/// The product name, image and price are copied so the order history still
+/// renders correctly after the catalogue changes or a product is deleted.
+model OrderItem {
+  id      String @id @default(uuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  /// The catalogue product, when it still exists.
+  productId     String?
+  name          String
+  image         String?
+  price         Float
+  originalPrice Float @default(0)
+  qty           Int
+  lineTotal     Float
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+/// One entry in an order's status timeline.
+model OrderEvent {
+  id      String @id @default(uuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  status  OrderStatus
+  message String?
+  /// Who caused the change: SYSTEM, ADMIN or CUSTOMER.
+  actor   String @default("SYSTEM")
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
 /// One review per customer per product. The unique constraint is the
 /// authority; the controller still returns a friendly message on a clash.
 model Review {

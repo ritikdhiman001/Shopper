@@ -216,8 +216,12 @@ export const Checkout = () => {
       );
     }
 
+    // Prefer the persistent order the server created, so the receipt shows the
+    // authoritative order number and the account history links to it.
+    const serverOrder = paymentResult?.data?.order;
     const order = placeOrder({
-      id: orderId,
+      id: serverOrder?.id || orderId,
+      orderNumber: serverOrder?.orderNumber,
       customer: { ...form },
       payment: "cod",
       paymentLabel: paymentMethodLabel("cod"),
@@ -299,9 +303,11 @@ export const Checkout = () => {
         // The server may report the payment as authorised but not captured
         // yet — the webhook settles it a moment later.
         const settled = verified?.data?.status === "PAID";
+        const serverOrder = verified?.data?.order;
 
         const order = placeOrder({
-          id: orderId,
+          id: serverOrder?.id || orderId,
+          orderNumber: serverOrder?.orderNumber,
           customer: { ...form },
           payment,
           paymentLabel: paymentMethodLabel(payment),

@@ -210,6 +210,53 @@ exports.Prisma.NotificationScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.OrderScalarFieldEnum = {
+  id: 'id',
+  orderNumber: 'orderNumber',
+  checkoutId: 'checkoutId',
+  userId: 'userId',
+  email: 'email',
+  customerName: 'customerName',
+  phone: 'phone',
+  address: 'address',
+  city: 'city',
+  state: 'state',
+  zip: 'zip',
+  status: 'status',
+  subtotal: 'subtotal',
+  discount: 'discount',
+  shipping: 'shipping',
+  total: 'total',
+  coupon: 'coupon',
+  paymentMethod: 'paymentMethod',
+  paymentStatus: 'paymentStatus',
+  paymentProvider: 'paymentProvider',
+  razorpayPaymentId: 'razorpayPaymentId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.OrderItemScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  productId: 'productId',
+  name: 'name',
+  image: 'image',
+  price: 'price',
+  originalPrice: 'originalPrice',
+  qty: 'qty',
+  lineTotal: 'lineTotal'
+};
+
+exports.Prisma.OrderEventScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  status: 'status',
+  message: 'message',
+  actor: 'actor',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.ReviewScalarFieldEnum = {
   id: 'id',
   rating: 'rating',
@@ -270,6 +317,16 @@ exports.NotificationType = exports.$Enums.NotificationType = {
   NEW_CUSTOMER: 'NEW_CUSTOMER'
 };
 
+exports.OrderStatus = exports.$Enums.OrderStatus = {
+  PLACED: 'PLACED',
+  CONFIRMED: 'CONFIRMED',
+  PROCESSING: 'PROCESSING',
+  SHIPPED: 'SHIPPED',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
+  DELIVERED: 'DELIVERED',
+  CANCELLED: 'CANCELLED'
+};
+
 exports.ReviewStatus = exports.$Enums.ReviewStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
@@ -284,6 +341,9 @@ exports.Prisma.ModelName = {
   PaymentAttempt: 'PaymentAttempt',
   NewsletterSubscriber: 'NewsletterSubscriber',
   Notification: 'Notification',
+  Order: 'Order',
+  OrderItem: 'OrderItem',
+  OrderEvent: 'OrderEvent',
   Review: 'Review'
 };
 

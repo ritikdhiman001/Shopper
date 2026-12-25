@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Package,
   ReceiptIndianRupee,
+  ShoppingBag,
   Users,
   X,
 } from "lucide-react";
@@ -22,6 +23,12 @@ const NAV = [
     hint: "Store at a glance",
     Icon: LayoutDashboard,
     end: true,
+  },
+  {
+    to: "/admin/orders",
+    label: "Orders",
+    hint: "Fulfilment & tracking",
+    Icon: ShoppingBag,
   },
   {
     to: "/admin/products",

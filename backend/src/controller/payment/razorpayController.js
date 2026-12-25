@@ -13,6 +13,10 @@ import {
 } from "../../lib/paymentStatus.js";
 import { notify } from "../../lib/notifications.js";
 import {
+  ensureOrderFromPayment,
+  findOrderByCheckoutId,
+} from "../../lib/orders.js";
+import {
   digestBody,
   getPublicKeyId,
   getRazorpayClient,
@@ -345,7 +349,7 @@ export const createRazorpayOrder = async (req, res) => {
       type: "NEW_ORDER",
       title: "New online order",
       message: `Order ${payment.orderId} for ₹${Math.round(payment.amount).toLocaleString("en-IN")} started via ${payment.method}.`,
-      link: "/admin/sales",
+      link: "/admin/orders",
       data: { orderId: payment.orderId, amount: payment.amount, method: payment.method },
       dedupeKey: `order:${payment.orderId}`,
     });
@@ -441,6 +445,16 @@ export const applyPaymentOutcome = async ({
     },
   });
 
+  // A captured payment becomes a persistent order. This is idempotent per
+  // checkout id, so the verify call and a webhook redelivery that race each
+  // other still produce exactly one order.
+  let order = null;
+  if (next === PAYMENT_STATUS.PAID) {
+    order = await ensureOrderFromPayment(updated, {
+      paymentStatus: PAYMENT_STATUS.PAID,
+    });
+  }
+
   if (next === PAYMENT_STATUS.FAILED) {
     // Keyed by the provider payment id when we have one, so a verify call and
     // a webhook redelivery for the same failure collapse into one notice.
@@ -462,7 +476,7 @@ export const applyPaymentOutcome = async ({
     });
   }
 
-  return { changed: true, status: updated.status };
+  return { changed: true, status: updated.status, order };
 };
 
 /**
@@ -551,10 +565,11 @@ export const verifyRazorpayPayment = async (req, res) => {
 
     // Already settled — nothing more to do. This makes a retry harmless.
     if (payment.status === PAYMENT_STATUS.PAID) {
+      const order = await findOrderByCheckoutId(payment.orderId);
       return res.status(200).json({
         success: true,
         message: "Payment already confirmed",
-        data: { ...payment, total: payment.amount },
+        data: { ...payment, total: payment.amount, order: order || null },
       });
     }
 
@@ -668,7 +683,7 @@ export const verifyRazorpayPayment = async (req, res) => {
       attemptId: attempt.id,
       status: ATTEMPT_STATUS.CAPTURED,
     });
-    await applyPaymentOutcome({
+    const outcome = await applyPaymentOutcome({
       paymentId: payment.id,
       status: PAYMENT_STATUS.PAID,
       razorpayPaymentId: String(razorpayPaymentId),
@@ -681,10 +696,17 @@ export const verifyRazorpayPayment = async (req, res) => {
       where: { id: payment.id },
     });
 
+    const order =
+      outcome.order || (await findOrderByCheckoutId(payment.orderId));
+
     return res.status(200).json({
       success: true,
       message: "Payment verified",
-      data: { ...updated, total: updated?.amount ?? payment.amount },
+      data: {
+        ...updated,
+        total: updated?.amount ?? payment.amount,
+        order,
+      },
     });
   } catch (error) {
     if (error.code === "P2002") {

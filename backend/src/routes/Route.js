@@ -57,6 +57,14 @@ import {
   unreadNotificationCount,
   updateNotification,
 } from "../controller/notifications/notificationController.js";
+import {
+  getAdminOrder,
+  getMyOrder,
+  listAdminOrders,
+  listMyOrders,
+  trackOrder,
+  updateOrderStatus,
+} from "../controller/order/orderController.js";
 
 const routes = express.Router();
 
@@ -207,6 +215,32 @@ routes.put(
   authMiddleware,
   adminMiddleware,
   moderateReview,
+);
+
+// Orders — a signed-in customer sees their own history. Guest tracking uses
+// the order number plus the checkout email as the credential, so it is rate
+// limited.
+routes.get("/orders", authMiddleware, listMyOrders);
+routes.get(
+  "/orders/track",
+  rateLimit({ key: "order-track", windowMs: 60_000, max: 30 }),
+  trackOrder,
+);
+routes.get("/orders/:id", authMiddleware, getMyOrder);
+
+// Admin order management.
+routes.get("/admin/orders", authMiddleware, adminMiddleware, listAdminOrders);
+routes.get(
+  "/admin/orders/:id",
+  authMiddleware,
+  adminMiddleware,
+  getAdminOrder,
+);
+routes.put(
+  "/admin/orders/:id/status",
+  authMiddleware,
+  adminMiddleware,
+  updateOrderStatus,
 );
 
 // Payments — guest checkout is allowed, admin listing is restricted
