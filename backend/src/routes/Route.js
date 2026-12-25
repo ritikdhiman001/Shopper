@@ -21,6 +21,7 @@ import {
 import upload from "../middleware/upload.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { overviewData } from "../controller/overview/overview.js";
+import { getAnalytics } from "../controller/analytics/analyticsController.js";
 import {
   createPayment,
   listPayments,
@@ -138,6 +139,14 @@ routes.get(
   authMiddleware,
   adminMiddleware,
   overviewData,
+);
+
+// Sales analytics — aggregated from real payments only.
+routes.get(
+  "/admin/analytics",
+  authMiddleware,
+  adminMiddleware,
+  getAnalytics,
 );
 
 // Review moderation.

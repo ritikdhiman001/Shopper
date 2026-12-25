@@ -36,8 +36,8 @@ const NAV = [
   },
   {
     to: "/admin/sales",
-    label: "Payments",
-    hint: "Revenue & orders",
+    label: "Sales",
+    hint: "Analytics & revenue",
     Icon: ReceiptIndianRupee,
   },
 ];

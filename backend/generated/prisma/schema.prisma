@@ -96,6 +96,8 @@ model Payment {
   attempts PaymentAttempt[]
 
   @@index([createdAt])
+  /// Analytics filter by status over a date window.
+  @@index([status, createdAt])
 }
 
 /// Every webhook delivery is claimed here before it is processed, so a

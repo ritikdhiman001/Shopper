@@ -211,6 +211,10 @@ export const verifyRazorpayPayment = (payload) =>
 
 export const getPayments = () => api.get("/admin/payments", authHeader());
 
+/** Aggregated sales analytics for a date range. */
+export const getAnalytics = (params) =>
+  api.get(`/admin/analytics${queryString(params)}`, authHeader());
+
 export const subscribeNewsletter = (email) => api.post("/newsletter", { email });
 
 /**
