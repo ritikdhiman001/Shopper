@@ -23,6 +23,12 @@ export const CATEGORY_LABELS = {
   KIDS: "Kids",
 };
 
+export const CATEGORY_ROUTES = {
+  mens: "MEN",
+  womens: "WOMEN",
+  kids: "KIDS",
+};
+
 export const ORDER_STATUS = {
   PLACED: { label: "Order placed", tone: "bg-amber-50 text-amber-700" },
   PACKED: { label: "Packed", tone: "bg-sky-50 text-sky-700" },

@@ -7,6 +7,9 @@ import { Newsletter } from "../Components/Newsletter/Newsletter";
 import { ProductRail } from "../Components/ProductGrid/ProductGrid";
 import { Container, SectionHead } from "../Components/UI/Primitives";
 import { useShop } from "../Context/ShopState";
+import { CATEGORY_ROUTES } from "../lib/format";
+
+const COLLECTION_COLUMNS = "grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4";
 
 function Home() {
   const { products, productsLoading } = useShop();
@@ -23,9 +26,15 @@ function Home() {
     return {
       newest: byDate.slice(0, 8),
       bestSellers: byDiscount.slice(0, 4),
-      men: products.filter((p) => p.category === "MEN").slice(0, 4),
-      women: products.filter((p) => p.category === "WOMEN").slice(0, 4),
-      kids: products.filter((p) => p.category === "KIDS").slice(0, 4),
+      men: products
+        .filter((p) => String(p.category || "").toUpperCase() === CATEGORY_ROUTES.mens)
+        .slice(0, 4),
+      women: products
+        .filter((p) => String(p.category || "").toUpperCase() === CATEGORY_ROUTES.womens)
+        .slice(0, 4),
+      kids: products
+        .filter((p) => String(p.category || "").toUpperCase() === CATEGORY_ROUTES.kids)
+        .slice(0, 4),
     };
   }, [products]);
 
@@ -49,7 +58,7 @@ function Home() {
             </Link>
           }
         />
-        <div className="mt-7">
+        <div className="mt-8">
           <ProductRail items={newest} loading={productsLoading} />
         </div>
       </Container>
@@ -63,7 +72,7 @@ function Home() {
           subtitle="The pieces our customers keep coming back for."
           align="left"
         />
-        <div className="mt-7">
+        <div className="mt-8">
           <ProductRail items={bestSellers} loading={productsLoading} />
         </div>
       </Container>
@@ -74,14 +83,14 @@ function Home() {
           title="Shop by category"
           align="left"
         />
-        <div className="mt-7 flex flex-col gap-10">
+        <div className="mt-8 flex flex-col gap-10 sm:gap-12">
           {[
             { label: "For Men", to: "/category/mens", items: men },
             { label: "For Women", to: "/category/womens", items: women },
             { label: "For Kids", to: "/category/kids", items: kids },
           ].map((group) => (
             <div key={group.label}>
-              <div className="mb-5 flex items-center justify-between">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="font-display text-lg font-semibold">
                   {group.label}
                 </h3>
@@ -92,7 +101,11 @@ function Home() {
                   View all
                 </Link>
               </div>
-              <ProductRail items={group.items} loading={productsLoading} />
+              <ProductRail
+                items={group.items}
+                loading={productsLoading}
+                columns={COLLECTION_COLUMNS}
+              />
             </div>
           ))}
         </div>

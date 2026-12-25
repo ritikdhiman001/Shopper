@@ -13,13 +13,18 @@ const SORTS = [
   { value: "discount", label: "Biggest Discount" },
 ];
 
-const ProductRail = ({ items = [], loading = false, skeletonCount = 4 }) => {
+const RAIL_COLUMNS =
+  "grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4";
+
+const ProductRail = ({
+  items = [],
+  loading = false,
+  skeletonCount = 4,
+  columns = RAIL_COLUMNS,
+}) => {
   const ref = useReveal();
   return (
-    <div
-      ref={ref}
-      className="reveal grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
-    >
+    <div ref={ref} className={`reveal grid ${columns}`}>
       {loading
         ? Array.from({ length: skeletonCount }).map((_, i) => (
             <div key={i} className="flex flex-col gap-3">
@@ -46,9 +51,12 @@ const ProductGrid = ({
   emptyAction,
   lockedCategory = null,
   scoped = false,
+  initialCategory = null,
 }) => {
   const [sort, setSort] = useState("newest");
-  const [category, setCategory] = useState("ALL");
+  const [category, setCategory] = useState(
+    initialCategory || lockedCategory || "ALL",
+  );
   const [maxPrice, setMaxPrice] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const headRef = useReveal();
@@ -70,16 +78,26 @@ const ProductGrid = ({
     setMaxPrice(priceCeiling);
   }, [priceCeiling]);
 
+  useEffect(() => {
+    setCategory(initialCategory || lockedCategory || "ALL");
+  }, [initialCategory, lockedCategory]);
+
+  const locked = lockedCategory ? String(lockedCategory).toUpperCase() : null;
+  const selected = String(category).toUpperCase();
+
   const categories = useMemo(() => {
-    if (lockedCategory) return [lockedCategory];
-    const set = new Set(pool.map((p) => p.category).filter(Boolean));
+    if (locked) return [locked];
+    const set = new Set(
+      pool.map((p) => String(p.category || "").toUpperCase()).filter(Boolean),
+    );
     return ["ALL", ...set];
-  }, [pool, lockedCategory]);
+  }, [pool, locked]);
 
   const visible = useMemo(() => {
     let list = pool.filter((p) => {
-      if (lockedCategory && p.category !== lockedCategory) return false;
-      if (category !== "ALL" && p.category !== category) return false;
+      const productCategory = String(p.category || "").toUpperCase();
+      if (locked && productCategory !== locked) return false;
+      if (selected !== "ALL" && productCategory !== selected) return false;
       if (maxPrice && Number(p.discountPrice) > maxPrice) return false;
       return true;
     });
@@ -99,7 +117,7 @@ const ProductGrid = ({
       list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
     return list;
-  }, [pool, sort, category, maxPrice, lockedCategory]);
+  }, [pool, sort, selected, maxPrice, locked]);
 
   return (
     <Container className="py-12 sm:py-16">
@@ -152,12 +170,12 @@ const ProductGrid = ({
             }`}
           >
             <div className="flex flex-wrap items-center gap-2">
-              {!lockedCategory ? (
+              {!locked ? (
                 <button
                   type="button"
                   onClick={() => setCategory("ALL")}
                   className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
-                    category === "ALL"
+                    selected === "ALL"
                       ? "bg-ink text-white"
                       : "bg-white text-ink border border-line hover:border-ink"
                   }`}
@@ -171,7 +189,7 @@ const ProductGrid = ({
                   type="button"
                   onClick={() => setCategory(c)}
                   className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
-                    category === c || lockedCategory === c
+                    selected === c || locked === c
                       ? "bg-ink text-white"
                       : "bg-white text-ink border border-line hover:border-ink"
                   }`}
@@ -194,8 +212,8 @@ const ProductGrid = ({
                 aria-label="Maximum price"
                 className="w-40 accent-[var(--color-brand)]"
               />
-              {(category !== "ALL" || maxPrice !== priceCeiling) &&
-              !lockedCategory ? (
+              {(selected !== "ALL" || maxPrice !== priceCeiling) &&
+              !locked ? (
                 <button
                   type="button"
                   onClick={() => {

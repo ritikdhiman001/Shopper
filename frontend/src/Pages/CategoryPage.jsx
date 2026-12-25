@@ -2,11 +2,12 @@ import { useParams } from "react-router-dom";
 import { ProductGrid } from "../Components/ProductGrid/ProductGrid";
 import { Container } from "../Components/UI/Primitives";
 import { useShop } from "../Context/ShopState";
+import { CATEGORY_ROUTES } from "../lib/format";
 
 const CATEGORIES = {
-  mens: { label: "Men", value: "MEN" },
-  womens: { label: "Women", value: "WOMEN" },
-  kids: { label: "Kids", value: "KIDS" },
+  mens: { label: "Men", value: CATEGORY_ROUTES.mens },
+  womens: { label: "Women", value: CATEGORY_ROUTES.womens },
+  kids: { label: "Kids", value: CATEGORY_ROUTES.kids },
 };
 
 const CategoryPage = () => {
@@ -16,7 +17,9 @@ const CategoryPage = () => {
   const config = CATEGORIES[type];
   const label = config?.label || "Category";
   const items = config
-    ? products.filter((p) => String(p.category).toUpperCase() === config.value)
+    ? products.filter(
+        (p) => String(p.category || "").toUpperCase() === config.value,
+      )
     : products;
 
   return (
@@ -44,6 +47,7 @@ const CategoryPage = () => {
         showFilters
         scoped
         lockedCategory={config?.value}
+        initialCategory={config?.value}
       />
     </div>
   );
