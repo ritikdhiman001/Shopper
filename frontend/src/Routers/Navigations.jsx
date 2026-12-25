@@ -4,6 +4,7 @@ import Navbar from "../Components/Navbar/Navbar";
 import { Spinner } from "../Components/UI/Primitives";
 import Home from "../Pages/Shop";
 import ShopAll from "../Pages/ShopAll";
+import Search from "../Pages/Search";
 import { Product } from "../Pages/Product";
 import { Cart } from "../Pages/Cart";
 import { Checkout } from "../Pages/Checkout";
@@ -67,6 +68,7 @@ function Navigations() {
           <Route element={<UserLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/shop" element={<ShopAll />} />
+            <Route path="/search" element={<Search />} />
             <Route path="/category/:type" element={<CategoryPage />} />
             <Route path="/product/:productId" element={<Product />} />
             <Route path="/cart" element={<Cart />} />

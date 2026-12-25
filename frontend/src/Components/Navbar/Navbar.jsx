@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
+  ArrowRight,
+  Clock,
   Heart,
   Home,
   LayoutGrid,
+  LoaderCircle,
   Menu,
   Package,
   Search,
   ShoppingBag,
+  TrendingUp,
   Truck,
   User,
   X,
@@ -20,7 +24,15 @@ import {
 } from "../../lib/format";
 import { Button } from "../UI/Primitives";
 import ThemeToggle from "../UI/ThemeToggle";
+import Highlight from "../Search/Highlight";
 import { optimizeImage } from "../../lib/image";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { getSearchSuggestions } from "../../lib/api";
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  readRecentSearches,
+} from "../../lib/recentSearches";
 
 const LINKS = [
   { to: "/", label: "Home" },
@@ -59,13 +71,19 @@ const Navbar = () => {
     setSearchOpen,
     query,
     setQuery,
-    searchResults,
     user,
   } = useShop();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [recentSearches, setRecentSearches] = useState([]);
+  const [popularSearches, setPopularSearches] = useState([]);
+  const [suggestProducts, setSuggestProducts] = useState([]);
+  const [suggestTerms, setSuggestTerms] = useState([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+
+  const debouncedQuery = useDebouncedValue(query, 220);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -87,6 +105,80 @@ const Navbar = () => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [searchOpen, setSearchOpen]);
+
+  // Popular terms and the local history power the empty search panel.
+  useEffect(() => {
+    if (!searchOpen) return;
+    setRecentSearches(readRecentSearches());
+    let active = true;
+    getSearchSuggestions("")
+      .then((res) => {
+        if (active) {
+          setPopularSearches(
+            Array.isArray(res?.suggestions) ? res.suggestions : [],
+          );
+        }
+      })
+      .catch(() => {
+        if (active) setPopularSearches([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const sync = () => setRecentSearches(readRecentSearches());
+    window.addEventListener("recent-searches-change", sync);
+    return () => window.removeEventListener("recent-searches-change", sync);
+  }, []);
+
+  // Debounced autocomplete: products plus term suggestions.
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    const term = debouncedQuery.trim();
+    if (!term) {
+      setSuggestProducts([]);
+      setSuggestTerms([]);
+      setSuggestLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    setSuggestLoading(true);
+    getSearchSuggestions(term)
+      .then((res) => {
+        if (!active) return;
+        setSuggestProducts(Array.isArray(res?.products) ? res.products : []);
+        setSuggestTerms(Array.isArray(res?.suggestions) ? res.suggestions : []);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSuggestProducts([]);
+        setSuggestTerms([]);
+      })
+      .finally(() => {
+        if (active) setSuggestLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [debouncedQuery, searchOpen]);
+
+  const submitSearch = (value) => {
+    const term = String(value ?? query).replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!term) return;
+    addRecentSearch(term);
+    setSearchOpen(false);
+    setQuery("");
+    navigate(`/search?q=${encodeURIComponent(term)}`);
+  };
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    submitSearch();
+  };
 
   useEffect(() => {
     if (!accountOpen) return;
@@ -349,63 +441,191 @@ const Navbar = () => {
       ) : null}
 
       {searchOpen ? (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh]">
+        <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[10vh] sm:pt-[12vh]">
           <div
             className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
             onClick={() => setSearchOpen(false)}
           />
-          <div className="relative w-full max-w-xl animate-pop overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
-            <div className="flex items-center gap-3 border-b border-line px-5">
-              <Search size={18} className="text-faint" />
+          <div className="relative flex max-h-[80vh] w-full max-w-xl animate-pop flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex items-center gap-3 border-b border-line px-5"
+            >
+              <Search size={18} className="shrink-0 text-faint" />
               <input
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search for products, brands, styles…"
+                placeholder="Search for products, styles…"
+                aria-label="Search products"
                 className="h-14 w-full bg-transparent text-base outline-none placeholder:text-faint"
               />
+              <button
+                type="submit"
+                aria-label="Search all products"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-on-ink transition-colors hover:bg-ink-soft"
+              >
+                <ArrowRight size={15} />
+              </button>
               <button
                 type="button"
                 aria-label="Close search"
                 onClick={() => setSearchOpen(false)}
-                className="grid h-8 w-8 place-items-center rounded-full hover:bg-mist"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-mist"
               >
                 <X size={16} />
               </button>
-            </div>
-            <div className="max-h-[50vh] overflow-y-auto p-2">
-              {searchResults.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-muted">
-                  {query ? "No matches found" : "Start typing to search products"}
-                </p>
+            </form>
+
+            <div
+              className="min-h-0 flex-1 overflow-y-auto p-2"
+              aria-live="polite"
+            >
+              {!query.trim() ? (
+                <>
+                  {recentSearches.length ? (
+                    <section className="pb-2">
+                      <div className="flex items-center justify-between px-3 pb-1 pt-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-faint">
+                          Recent searches
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setRecentSearches(clearRecentSearches())}
+                          className="text-[11px] font-semibold text-brand-text hover:underline"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      {recentSearches.map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => submitSearch(term)}
+                          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-mist"
+                        >
+                          <Clock size={15} className="shrink-0 text-faint" />
+                          <span className="flex-1 truncate">{term}</span>
+                          <ArrowRight size={14} className="shrink-0 text-faint" />
+                        </button>
+                      ))}
+                    </section>
+                  ) : null}
+
+                  {popularSearches.length ? (
+                    <section className="px-3 pb-3 pt-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-faint">
+                        Popular right now
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {popularSearches.map((term) => (
+                          <button
+                            key={term}
+                            type="button"
+                            onClick={() => submitSearch(term)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink"
+                          >
+                            <TrendingUp size={12} className="text-brand-text" />
+                            {term}
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+
+                  <p className="px-3 py-4 text-center text-sm text-muted">
+                    Start typing to search products
+                  </p>
+                </>
               ) : (
-                searchResults.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={`/product/${item.id}`}
-                    onClick={() => {
-                      setSearchOpen(false);
-                      setQuery("");
-                    }}
-                    className="flex items-center gap-3 rounded-2xl p-2.5 transition-colors hover:bg-mist"
+                <>
+                  {suggestLoading ? (
+                    <p className="flex items-center justify-center gap-2 px-3 py-5 text-sm text-muted">
+                      <LoaderCircle size={16} className="animate-spin" />
+                      Searching…
+                    </p>
+                  ) : null}
+
+                  {suggestTerms.length ? (
+                    <section className="pb-1">
+                      {suggestTerms.map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => submitSearch(term)}
+                          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-mist"
+                        >
+                          <Search size={14} className="shrink-0 text-faint" />
+                          <Highlight
+                            text={term}
+                            query={query}
+                            className="flex-1 truncate"
+                          />
+                          <ArrowRight size={13} className="shrink-0 text-faint" />
+                        </button>
+                      ))}
+                    </section>
+                  ) : null}
+
+                  {suggestProducts.length ? (
+                    <section className="border-t border-line pt-1">
+                      <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-faint">
+                        Products
+                      </p>
+                      {suggestProducts.map((item) => (
+                        <Link
+                          key={item.id}
+                          to={`/product/${item.id}`}
+                          onClick={() => {
+                            setSearchOpen(false);
+                            setQuery("");
+                          }}
+                          className="flex items-center gap-3 rounded-2xl p-2.5 transition-colors hover:bg-mist"
+                        >
+                          <img
+                            src={optimizeImage(item.image, 120)}
+                            alt=""
+                            loading="lazy"
+                            className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                          />
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+                            <Highlight text={item.name} query={query} />
+                          </span>
+                          <span className="hidden text-[11px] font-semibold uppercase tracking-wide text-faint sm:block">
+                            {item.category}
+                          </span>
+                          <span className="text-sm font-semibold text-ink">
+                            {currency(item.discountPrice)}
+                          </span>
+                        </Link>
+                      ))}
+                    </section>
+                  ) : null}
+
+                  {!suggestLoading &&
+                  !suggestProducts.length &&
+                  !suggestTerms.length ? (
+                    <div className="px-3 py-6 text-center">
+                      <p className="text-sm font-medium text-ink">
+                        No matches found
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        Try a different spelling, or search the full catalogue.
+                      </p>
+                    </div>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() => submitSearch()}
+                    className="mt-1 flex w-full items-center justify-between gap-2 rounded-2xl bg-mist px-3 py-2.5 text-left text-sm font-semibold text-ink transition-colors hover:bg-line"
                   >
-                    <img
-                      src={optimizeImage(item.image, 120)}
-                      alt={item.name}
-                      loading="lazy"
-                      className="h-12 w-12 rounded-xl object-cover"
-                    />
-                    <span className="flex-1 truncate text-sm font-medium text-ink">
-                      {item.name}
+                    <span className="truncate">
+                      View all results for “{query.trim()}”
                     </span>
-                    <span className="hidden text-[11px] font-semibold uppercase tracking-wide text-faint sm:block">
-                      {item.category}
-                    </span>
-                    <span className="text-sm font-semibold text-ink">
-                      {currency(item.discountPrice)}
-                    </span>
-                  </Link>
-                ))
+                    <ArrowRight size={15} className="shrink-0" />
+                  </button>
+                </>
               )}
             </div>
           </div>

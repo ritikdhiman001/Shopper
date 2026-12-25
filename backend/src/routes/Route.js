@@ -44,6 +44,10 @@ import {
   moderateReview,
   updateReview,
 } from "../controller/review/reviewController.js";
+import {
+  searchProducts,
+  searchSuggestions,
+} from "../controller/search/searchController.js";
 
 const routes = express.Router();
 
@@ -62,6 +66,18 @@ routes.post(
 // Public read
 routes.get("/clothes", getClothes);
 routes.get("/clothes/:id", getClothesById);
+
+// Search — suggestions are served from the same indexes as the results.
+routes.get(
+  "/search/suggestions",
+  rateLimit({ key: "search-suggest", windowMs: 60_000, max: 120 }),
+  searchSuggestions,
+);
+routes.get(
+  "/search",
+  rateLimit({ key: "search", windowMs: 60_000, max: 90 }),
+  searchProducts,
+);
 
 // Reviews — approved reviews are public; writing one needs a session.
 routes.get("/clothes/:id/reviews", listProductReviews);

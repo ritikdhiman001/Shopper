@@ -4,8 +4,9 @@ import { useShop } from "../../Context/ShopState";
 import { currency, discountPercent } from "../../lib/format";
 import { Rating } from "../UI/Primitives";
 import { optimizeImage, srcSet } from "../../lib/image";
+import Highlight from "../Search/Highlight";
 
-const ProductCard = ({ product, index = 0, compact = false }) => {
+const ProductCard = ({ product, index = 0, compact = false, highlight = "" }) => {
   const { addToCart, cartItems, wishlist, toggleWishlist } = useShop();
   if (!product) return null;
 
@@ -80,7 +81,11 @@ const ProductCard = ({ product, index = 0, compact = false }) => {
           to={`/product/${id}`}
           className="line-clamp-2 font-display text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-brand-text"
         >
-          {name}
+          {highlight ? (
+            <Highlight text={name} query={highlight} />
+          ) : (
+            name
+          )}
         </Link>
         <div className="mt-1 flex flex-wrap items-baseline gap-2">
           <span className="font-display text-lg font-bold text-ink">

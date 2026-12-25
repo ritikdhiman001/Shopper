@@ -155,7 +155,17 @@ const queryString = (params = {}) => {
   return encoded ? `?${encoded}` : "";
 };
 
-/** Approved reviews plus the rating summary for one product. */
+/** Full search results with filters, sorting and pagination. */
+export const searchProducts = (params) =>
+  api.get(`/search${queryString(params)}`);
+
+/** Autocomplete products and search-term suggestions. */
+export const getSearchSuggestions = (q) =>
+  api.get(`/search/suggestions${queryString({ q })}`);
+
+/**
+ * Approved reviews plus the rating summary for one product.
+ */
 export const getProductReviews = (productId, params) =>
   api.get(`/clothes/${encodeURIComponent(productId)}/reviews${queryString(params)}`);
 
