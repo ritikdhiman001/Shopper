@@ -1,5 +1,6 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
+import { withRating, withRatings } from "../../lib/ratings.js";
 import cloudinary from "../../config/cloudinary.js";
 
 const CATEGORIES = ["MEN", "WOMEN", "KIDS"];
@@ -101,7 +102,7 @@ export const getClothes = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: clothes,
+      data: await withRatings(clothes),
     });
   } catch (error) {
     return sendServerError(res, error);
@@ -125,7 +126,7 @@ export const getClothesById = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Cloth fetch Successfull",
-      data: cloth,
+      data: await withRating(cloth),
     });
   } catch (error) {
     return sendServerError(res, error);

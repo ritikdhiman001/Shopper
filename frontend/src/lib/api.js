@@ -144,6 +144,44 @@ export const getProduct = async (id) => {
   return data?.data ?? null;
 };
 
+const queryString = (params = {}) => {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(key, String(value));
+    }
+  });
+  const encoded = search.toString();
+  return encoded ? `?${encoded}` : "";
+};
+
+/** Approved reviews plus the rating summary for one product. */
+export const getProductReviews = (productId, params) =>
+  api.get(`/clothes/${encodeURIComponent(productId)}/reviews${queryString(params)}`);
+
+/** The signed-in customer's own review for a product, whatever its status. */
+export const getMyReview = (productId) =>
+  api.get(`/reviews/mine${queryString({ productId })}`, authHeader());
+
+export const createReview = (productId, formData) =>
+  api.postForm(
+    `/clothes/${encodeURIComponent(productId)}/reviews`,
+    formData,
+    authHeader(),
+  );
+
+export const updateReview = (id, formData) =>
+  api.putForm(`/reviews/${encodeURIComponent(id)}`, formData, authHeader());
+
+export const deleteReview = (id) =>
+  api.delete(`/reviews/${encodeURIComponent(id)}`, authHeader());
+
+export const getAdminReviews = (params) =>
+  api.get(`/admin/reviews${queryString(params)}`, authHeader());
+
+export const moderateReview = (id, status) =>
+  api.put(`/admin/reviews/${encodeURIComponent(id)}`, { status }, authHeader());
+
 export const login = (credentials) => api.post("/login", credentials);
 export const register = (payload) => api.post("/register", payload);
 

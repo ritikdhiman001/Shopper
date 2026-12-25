@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { login, hasExpiredSession, clearSession } from "../lib/api";
@@ -54,6 +54,15 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  // Return the shopper to where they asked to sign in (for example a product
+  // they were reviewing), but never to an off-site URL from router state.
+  const from =
+    typeof location.state?.from === "string" &&
+    location.state.from.startsWith("/") &&
+    !location.state.from.startsWith("//")
+      ? location.state.from
+      : "/";
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -64,8 +73,8 @@ function Login() {
       clearSession();
       return;
     }
-    navigate("/", { replace: true });
-  }, [navigate]);
+    navigate(from, { replace: true });
+  }, [navigate, from]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -77,7 +86,7 @@ function Login() {
       localStorage.setItem("user", JSON.stringify(res.user));
       window.dispatchEvent(new Event("auth-change"));
       toast.success(res.message || "Welcome back");
-      navigate("/");
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err.message || "Login failed");
     } finally {

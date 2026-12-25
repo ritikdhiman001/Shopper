@@ -198,6 +198,19 @@ exports.Prisma.NewsletterSubscriberScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.ReviewScalarFieldEnum = {
+  id: 'id',
+  rating: 'rating',
+  title: 'title',
+  comment: 'comment',
+  images: 'images',
+  status: 'status',
+  userId: 'userId',
+  productId: 'productId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -233,13 +246,20 @@ exports.Category = exports.$Enums.Category = {
   KIDS: 'KIDS'
 };
 
+exports.ReviewStatus = exports.$Enums.ReviewStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+};
+
 exports.Prisma.ModelName = {
   User: 'User',
   Clothes: 'Clothes',
   Payment: 'Payment',
   WebhookEvent: 'WebhookEvent',
   PaymentAttempt: 'PaymentAttempt',
-  NewsletterSubscriber: 'NewsletterSubscriber'
+  NewsletterSubscriber: 'NewsletterSubscriber',
+  Review: 'Review'
 };
 
 /**

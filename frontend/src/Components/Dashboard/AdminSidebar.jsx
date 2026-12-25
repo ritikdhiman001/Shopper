@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   ReceiptIndianRupee,
   Users,
@@ -27,6 +28,12 @@ const NAV = [
     Icon: Package,
   },
   { to: "/admin/users", label: "Customers", hint: "Accounts", Icon: Users },
+  {
+    to: "/admin/reviews",
+    label: "Reviews",
+    hint: "Moderation",
+    Icon: MessageSquare,
+  },
   {
     to: "/admin/sales",
     label: "Payments",

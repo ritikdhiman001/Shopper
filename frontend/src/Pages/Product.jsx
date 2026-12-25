@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -24,6 +24,7 @@ import {
 import { useShop } from "../Context/ShopState";
 import { Badge, Container, Rating, Skeleton } from "../Components/UI/Primitives";
 import ProductCard from "../Components/ProductCard/ProductCard";
+import ProductReviews from "../Components/Reviews/ProductReviews";
 import { optimizeImage, srcSet } from "../lib/image";
 import { usePageMeta } from "../hooks/usePageMeta";
 
@@ -80,6 +81,18 @@ export const Product = () => {
       .filter((p) => p.id !== product.id && p.category === product.category)
       .slice(0, 4);
   }, [products, product]);
+
+  const handleReviewSummary = useCallback((summary) => {
+    setProduct((prev) =>
+      prev
+        ? {
+            ...prev,
+            rating: summary.rating,
+            reviewCount: summary.reviewCount,
+          }
+        : prev,
+    );
+  }, []);
 
   if (loading) {
     return (
@@ -285,6 +298,11 @@ export const Product = () => {
           </div>
         </div>
       </Container>
+
+      <ProductReviews
+        productId={product.id}
+        onSummaryChange={handleReviewSummary}
+      />
 
       {related.length ? (
         <Container className="pb-16">

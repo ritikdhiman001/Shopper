@@ -20,6 +20,8 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  reviews Review[]
 }
 
 enum Role {
@@ -36,12 +38,22 @@ model Clothes {
   image         String
   category      Category
   createdAt     DateTime @default(now())
+
+  reviews Review[]
 }
 
 enum Category {
   MEN
   WOMEN
   KIDS
+}
+
+/// A review is published as soon as it is written. Admins can hide one by
+/// moving it to REJECTED, or return it to the queue with PENDING.
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 model Payment {
@@ -130,4 +142,28 @@ model NewsletterSubscriber {
   id        String   @id @default(uuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+/// One review per customer per product. The unique constraint is the
+/// authority; the controller still returns a friendly message on a clash.
+model Review {
+  id        String       @id @default(uuid())
+  rating    Int
+  title     String?
+  comment   String
+  /// Cloudinary URLs for photos uploaded with the review.
+  images    String[]     @default([])
+  status    ReviewStatus @default(APPROVED)
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Clothes @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, productId])
+  @@index([productId, status])
+  @@index([status, createdAt])
 }

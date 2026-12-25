@@ -35,6 +35,15 @@ import {
   listSubscribers,
   subscribeNewsletter,
 } from "../controller/newsletter/newsletterController.js";
+import {
+  createReview,
+  deleteReview,
+  getMyReview,
+  listAllReviews,
+  listProductReviews,
+  moderateReview,
+  updateReview,
+} from "../controller/review/reviewController.js";
 
 const routes = express.Router();
 
@@ -53,6 +62,25 @@ routes.post(
 // Public read
 routes.get("/clothes", getClothes);
 routes.get("/clothes/:id", getClothesById);
+
+// Reviews — approved reviews are public; writing one needs a session.
+routes.get("/clothes/:id/reviews", listProductReviews);
+routes.get("/reviews/mine", authMiddleware, getMyReview);
+routes.post(
+  "/clothes/:id/reviews",
+  authMiddleware,
+  rateLimit({ key: "review-create", windowMs: 60_000, max: 10 }),
+  upload.array("images", 3),
+  createReview,
+);
+routes.put(
+  "/reviews/:id",
+  authMiddleware,
+  rateLimit({ key: "review-edit", windowMs: 60_000, max: 20 }),
+  upload.array("images", 3),
+  updateReview,
+);
+routes.delete("/reviews/:id", authMiddleware, deleteReview);
 
 // Newsletter — public signup, admin listing
 routes.post(
@@ -94,6 +122,20 @@ routes.get(
   authMiddleware,
   adminMiddleware,
   overviewData,
+);
+
+// Review moderation.
+routes.get(
+  "/admin/reviews",
+  authMiddleware,
+  adminMiddleware,
+  listAllReviews,
+);
+routes.put(
+  "/admin/reviews/:id",
+  authMiddleware,
+  adminMiddleware,
+  moderateReview,
 );
 
 // Payments — guest checkout is allowed, admin listing is restricted
