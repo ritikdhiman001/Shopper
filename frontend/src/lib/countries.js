@@ -68,6 +68,7 @@ export const countryOptions = () =>
     value: country.code,
     label: country.name,
     flag: country.flag,
+    dial: country.dial,
     description: country.dial,
     keywords: `${country.name} ${country.code} ${country.dial}`,
   }));

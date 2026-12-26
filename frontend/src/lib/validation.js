@@ -55,6 +55,9 @@ export const validateAddress = (
   if (!address) return `${label} is required`;
   if (address.length < min) return `${label} is too short`;
   if (address.length > max) return `${label} must be at most ${max} characters`;
+  if (!/[A-Za-z\u00C0-\u024F]/.test(address)) {
+    return `Enter a valid ${label.toLowerCase()}`;
+  }
   return "";
 };
 
@@ -87,12 +90,12 @@ export const validatePhoneNational = (national, countryCode) => {
   const country = findCountry(countryCode) || findCountry(DEFAULT_COUNTRY);
   const digits = normalisePhoneNational(national, country.dial);
   if (!digits) return "Phone number is required";
-  if (digits.length < 6 || digits.length > 15) {
-    return "Enter a valid phone number";
-  }
   if (country.nationalLengths && !country.nationalLengths.includes(digits.length)) {
     const expected = country.nationalLengths.join(" or ");
     return `${country.name} phone numbers have ${expected} digits`;
+  }
+  if (digits.length < 6 || digits.length > 15) {
+    return "Enter a valid phone number";
   }
   return "";
 };

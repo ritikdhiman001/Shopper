@@ -245,6 +245,9 @@ export const validateName = (
   if (!name) return `${label} is required`;
   if (name.length < min) return `${label} is too short`;
   if (name.length > max) return `${label} is too long`;
+  if (!/[A-Za-z\u00C0-\u024F]/.test(name)) {
+    return `${label} must contain letters`;
+  }
   return "";
 };
 
@@ -264,6 +267,9 @@ export const validateAddress = (
   if (!address) return `${label} is required`;
   if (address.length < min) return `${label} is too short`;
   if (address.length > max) return `${label} is too long`;
+  if (!/[A-Za-z\u00C0-\u024F]/.test(address)) {
+    return `Enter a valid ${label.toLowerCase()}`;
+  }
   return "";
 };
 

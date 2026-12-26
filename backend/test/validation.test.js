@@ -8,6 +8,15 @@ import {
   PAYMENT_METHODS,
 } from "../src/controller/payment/paymentController.js";
 import { validateOnlinePayment } from "../src/controller/payment/razorpayController.js";
+import {
+  E164_PATTERN,
+  validateAddress,
+  validateCountry,
+  validateDelivery,
+  validateEmail,
+  validatePhone,
+  validatePostal,
+} from "../src/lib/validation.js";
 
 const validProduct = {
   name: "Oversized Tee",
@@ -196,5 +205,133 @@ describe("validateOnlinePayment", () => {
 
   it("ignores any amount the client sends", () => {
     assert.equal(validateOnlinePayment({ ...valid, amount: 1 }), null);
+  });
+});
+
+describe("server-side phone validation", () => {
+  it("accepts E.164 numbers for India, US and UK", () => {
+    assert.equal(validatePhone("+919876543210"), "");
+    assert.equal(validatePhone("+14155552671"), "");
+    assert.equal(validatePhone("+442079460958"), "");
+  });
+
+  it("accepts legacy national numbers", () => {
+    assert.equal(validatePhone("9876543210"), "");
+  });
+
+  it("rejects incomplete or malformed numbers", () => {
+    for (const bad of ["", "   ", "abc", "+", "+91", "12", "+91987"]) {
+      assert.notEqual(validatePhone(bad), "", bad);
+    }
+  });
+
+  it("rejects a number that is too long", () => {
+    assert.notEqual(validatePhone("+91" + "9".repeat(20)), "");
+  });
+
+  it("enforces the country's national length", () => {
+    // +91 followed by 9 digits is not a valid Indian number.
+    assert.match(validatePhone("+91987654321"), /digits/i);
+  });
+
+  it("only accepts a leading plus or plain digits", () => {
+    assert.equal(E164_PATTERN.test("+919876543210"), true);
+    assert.equal(E164_PATTERN.test("919876543210"), false);
+  });
+});
+
+describe("server-side email validation", () => {
+  it("rejects invalid and incomplete addresses", () => {
+    for (const bad of ["", "  ", "a@b", "not-an-email", "@example.com"]) {
+      assert.notEqual(validateEmail(bad), "", bad);
+    }
+  });
+
+  it("accepts a normal address", () => {
+    assert.equal(validateEmail("shopper@example.co.in"), "");
+  });
+});
+
+describe("server-side address validation", () => {
+  it("rejects numbers-only addresses", () => {
+    assert.match(validateAddress("123456"), /valid address/i);
+  });
+
+  it("rejects whitespace-only addresses", () => {
+    assert.match(validateAddress("    "), /required/i);
+  });
+
+  it("accepts a real address", () => {
+    assert.equal(validateAddress("12 MG Road, Pune"), "");
+  });
+});
+
+describe("server-side postal validation", () => {
+  it("accepts valid per-country codes", () => {
+    assert.equal(validatePostal("110001", "IN"), "");
+    assert.equal(validatePostal("90210", "US"), "");
+    assert.equal(validatePostal("SW1A 1AA", "GB"), "");
+    assert.equal(validatePostal("K1A 0B1", "CA"), "");
+  });
+
+  it("rejects invalid per-country codes", () => {
+    assert.match(validatePostal("ABC", "IN"), /valid India/i);
+    assert.match(validatePostal("9021", "US"), /valid United States/i);
+    assert.match(validatePostal("12345", "GB"), /valid United Kingdom/i);
+  });
+
+  it("accepts an optional code for countries without postal codes", () => {
+    assert.equal(validatePostal("00000", "AE"), "");
+  });
+});
+
+describe("server-side country validation", () => {
+  it("accepts known codes and rejects unknown ones", () => {
+    assert.equal(validateCountry("IN"), "");
+    assert.equal(validateCountry("us"), "");
+    assert.match(validateCountry("ZZ"), /valid country/i);
+    assert.match(validateCountry(""), /required/i);
+  });
+});
+
+describe("validateDelivery (checkout bypass guard)", () => {
+  it("accepts a complete valid delivery block", () => {
+    assert.equal(
+      validateDelivery({
+        name: "Aarav Sharma",
+        phone: "+919876543210",
+        address: "12 MG Road",
+        city: "Pune",
+        state: "MH",
+        zip: "411001",
+        country: "IN",
+      }),
+      "",
+    );
+  });
+
+  it("rejects an invalid phone", () => {
+    assert.match(
+      validateDelivery({ phone: "123", country: "IN", zip: "411001" }),
+      /valid phone|digits/i,
+    );
+  });
+
+  it("rejects an invalid postal code for the country", () => {
+    assert.match(
+      validateDelivery({ phone: "+919876543210", country: "US", zip: "9021" }),
+      /valid United States/i,
+    );
+  });
+
+  it("rejects an unknown country", () => {
+    assert.match(
+      validateDelivery({ phone: "+919876543210", country: "ZZ" }),
+      /valid country/i,
+    );
+  });
+
+  it("allows a partial delivery block (nothing supplied is invalid)", () => {
+    assert.equal(validateDelivery({ name: "Aarav" }), "");
   });
 });

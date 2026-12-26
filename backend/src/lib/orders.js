@@ -389,6 +389,7 @@ export const serialiseOrder = (order = {}) => ({
     name: order.customerName ?? null,
     phone: order.phone ?? null,
     email: order.email ?? null,
+    country: order.country ?? null,
   },
   shipment: {
     courierName: order.courierName ?? null,

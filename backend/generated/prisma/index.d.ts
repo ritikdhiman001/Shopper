@@ -4405,6 +4405,7 @@ export namespace Prisma {
     city: string | null
     state: string | null
     zip: string | null
+    country: string | null
     provider: string | null
     razorpayPaymentId: string | null
     razorpaySignature: string | null
@@ -4432,6 +4433,7 @@ export namespace Prisma {
     city: string | null
     state: string | null
     zip: string | null
+    country: string | null
     provider: string | null
     razorpayPaymentId: string | null
     razorpaySignature: string | null
@@ -4460,6 +4462,7 @@ export namespace Prisma {
     city: number
     state: number
     zip: number
+    country: number
     provider: number
     razorpayPaymentId: number
     razorpaySignature: number
@@ -4503,6 +4506,7 @@ export namespace Prisma {
     city?: true
     state?: true
     zip?: true
+    country?: true
     provider?: true
     razorpayPaymentId?: true
     razorpaySignature?: true
@@ -4530,6 +4534,7 @@ export namespace Prisma {
     city?: true
     state?: true
     zip?: true
+    country?: true
     provider?: true
     razorpayPaymentId?: true
     razorpaySignature?: true
@@ -4558,6 +4563,7 @@ export namespace Prisma {
     city?: true
     state?: true
     zip?: true
+    country?: true
     provider?: true
     razorpayPaymentId?: true
     razorpaySignature?: true
@@ -4673,6 +4679,7 @@ export namespace Prisma {
     city: string | null
     state: string | null
     zip: string | null
+    country: string | null
     provider: string | null
     razorpayPaymentId: string | null
     razorpaySignature: string | null
@@ -4720,6 +4727,7 @@ export namespace Prisma {
     city?: boolean
     state?: boolean
     zip?: boolean
+    country?: boolean
     provider?: boolean
     razorpayPaymentId?: boolean
     razorpaySignature?: boolean
@@ -4750,6 +4758,7 @@ export namespace Prisma {
     city?: boolean
     state?: boolean
     zip?: boolean
+    country?: boolean
     provider?: boolean
     razorpayPaymentId?: boolean
     razorpaySignature?: boolean
@@ -4778,6 +4787,7 @@ export namespace Prisma {
     city?: boolean
     state?: boolean
     zip?: boolean
+    country?: boolean
     provider?: boolean
     razorpayPaymentId?: boolean
     razorpaySignature?: boolean
@@ -4806,6 +4816,7 @@ export namespace Prisma {
     city?: boolean
     state?: boolean
     zip?: boolean
+    country?: boolean
     provider?: boolean
     razorpayPaymentId?: boolean
     razorpaySignature?: boolean
@@ -4815,7 +4826,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type PaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "userId" | "amount" | "method" | "email" | "items" | "status" | "subtotal" | "discount" | "shipping" | "coupon" | "name" | "phone" | "address" | "city" | "state" | "zip" | "provider" | "razorpayPaymentId" | "razorpaySignature" | "razorpayMethod" | "failureReason" | "capturedAt" | "createdAt", ExtArgs["result"]["payment"]>
+  export type PaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderId" | "userId" | "amount" | "method" | "email" | "items" | "status" | "subtotal" | "discount" | "shipping" | "coupon" | "name" | "phone" | "address" | "city" | "state" | "zip" | "country" | "provider" | "razorpayPaymentId" | "razorpaySignature" | "razorpayMethod" | "failureReason" | "capturedAt" | "createdAt", ExtArgs["result"]["payment"]>
   export type PaymentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     attempts?: boolean | Payment$attemptsArgs<ExtArgs>
     _count?: boolean | PaymentCountOutputTypeDefaultArgs<ExtArgs>
@@ -4856,6 +4867,7 @@ export namespace Prisma {
       city: string | null
       state: string | null
       zip: string | null
+      country: string | null
       /**
        * Payment processor that handles this order ("razorpay" | "cod" | null).
        */
@@ -5324,6 +5336,7 @@ export namespace Prisma {
     readonly city: FieldRef<"Payment", 'String'>
     readonly state: FieldRef<"Payment", 'String'>
     readonly zip: FieldRef<"Payment", 'String'>
+    readonly country: FieldRef<"Payment", 'String'>
     readonly provider: FieldRef<"Payment", 'String'>
     readonly razorpayPaymentId: FieldRef<"Payment", 'String'>
     readonly razorpaySignature: FieldRef<"Payment", 'String'>
@@ -9975,6 +9988,7 @@ export namespace Prisma {
     city: string | null
     state: string | null
     zip: string | null
+    country: string | null
     status: $Enums.OrderStatus | null
     courierName: string | null
     trackingNumber: string | null
@@ -10007,6 +10021,7 @@ export namespace Prisma {
     city: string | null
     state: string | null
     zip: string | null
+    country: string | null
     status: $Enums.OrderStatus | null
     courierName: string | null
     trackingNumber: string | null
@@ -10039,6 +10054,7 @@ export namespace Prisma {
     city: number
     state: number
     zip: number
+    country: number
     status: number
     courierName: number
     trackingNumber: number
@@ -10087,6 +10103,7 @@ export namespace Prisma {
     city?: true
     state?: true
     zip?: true
+    country?: true
     status?: true
     courierName?: true
     trackingNumber?: true
@@ -10119,6 +10136,7 @@ export namespace Prisma {
     city?: true
     state?: true
     zip?: true
+    country?: true
     status?: true
     courierName?: true
     trackingNumber?: true
@@ -10151,6 +10169,7 @@ export namespace Prisma {
     city?: true
     state?: true
     zip?: true
+    country?: true
     status?: true
     courierName?: true
     trackingNumber?: true
@@ -10270,6 +10289,7 @@ export namespace Prisma {
     city: string | null
     state: string | null
     zip: string | null
+    country: string | null
     status: $Enums.OrderStatus
     courierName: string | null
     trackingNumber: string | null
@@ -10321,6 +10341,7 @@ export namespace Prisma {
     city?: boolean
     state?: boolean
     zip?: boolean
+    country?: boolean
     status?: boolean
     courierName?: boolean
     trackingNumber?: boolean
@@ -10356,6 +10377,7 @@ export namespace Prisma {
     city?: boolean
     state?: boolean
     zip?: boolean
+    country?: boolean
     status?: boolean
     courierName?: boolean
     trackingNumber?: boolean
@@ -10388,6 +10410,7 @@ export namespace Prisma {
     city?: boolean
     state?: boolean
     zip?: boolean
+    country?: boolean
     status?: boolean
     courierName?: boolean
     trackingNumber?: boolean
@@ -10420,6 +10443,7 @@ export namespace Prisma {
     city?: boolean
     state?: boolean
     zip?: boolean
+    country?: boolean
     status?: boolean
     courierName?: boolean
     trackingNumber?: boolean
@@ -10440,7 +10464,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderNumber" | "checkoutId" | "userId" | "email" | "customerName" | "phone" | "address" | "city" | "state" | "zip" | "status" | "courierName" | "trackingNumber" | "trackingUrl" | "estimatedDelivery" | "shippedAt" | "deliveredAt" | "subtotal" | "discount" | "shipping" | "total" | "coupon" | "paymentMethod" | "paymentStatus" | "paymentProvider" | "razorpayPaymentId" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderNumber" | "checkoutId" | "userId" | "email" | "customerName" | "phone" | "address" | "city" | "state" | "zip" | "country" | "status" | "courierName" | "trackingNumber" | "trackingUrl" | "estimatedDelivery" | "shippedAt" | "deliveredAt" | "subtotal" | "discount" | "shipping" | "total" | "coupon" | "paymentMethod" | "paymentStatus" | "paymentProvider" | "razorpayPaymentId" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     items?: boolean | Order$itemsArgs<ExtArgs>
     events?: boolean | Order$eventsArgs<ExtArgs>
@@ -10476,6 +10500,7 @@ export namespace Prisma {
       city: string | null
       state: string | null
       zip: string | null
+      country: string | null
       status: $Enums.OrderStatus
       /**
        * Shipment snapshot. Every field is optional: courier details are entered by
@@ -10947,6 +10972,7 @@ export namespace Prisma {
     readonly city: FieldRef<"Order", 'String'>
     readonly state: FieldRef<"Order", 'String'>
     readonly zip: FieldRef<"Order", 'String'>
+    readonly country: FieldRef<"Order", 'String'>
     readonly status: FieldRef<"Order", 'OrderStatus'>
     readonly courierName: FieldRef<"Order", 'String'>
     readonly trackingNumber: FieldRef<"Order", 'String'>
@@ -15941,6 +15967,7 @@ export namespace Prisma {
     city: 'city',
     state: 'state',
     zip: 'zip',
+    country: 'country',
     provider: 'provider',
     razorpayPaymentId: 'razorpayPaymentId',
     razorpaySignature: 'razorpaySignature',
@@ -16015,6 +16042,7 @@ export namespace Prisma {
     city: 'city',
     state: 'state',
     zip: 'zip',
+    country: 'country',
     status: 'status',
     courierName: 'courierName',
     trackingNumber: 'trackingNumber',
@@ -16469,6 +16497,7 @@ export namespace Prisma {
     city?: StringNullableFilter<"Payment"> | string | null
     state?: StringNullableFilter<"Payment"> | string | null
     zip?: StringNullableFilter<"Payment"> | string | null
+    country?: StringNullableFilter<"Payment"> | string | null
     provider?: StringNullableFilter<"Payment"> | string | null
     razorpayPaymentId?: StringNullableFilter<"Payment"> | string | null
     razorpaySignature?: StringNullableFilter<"Payment"> | string | null
@@ -16498,6 +16527,7 @@ export namespace Prisma {
     city?: SortOrderInput | SortOrder
     state?: SortOrderInput | SortOrder
     zip?: SortOrderInput | SortOrder
+    country?: SortOrderInput | SortOrder
     provider?: SortOrderInput | SortOrder
     razorpayPaymentId?: SortOrderInput | SortOrder
     razorpaySignature?: SortOrderInput | SortOrder
@@ -16531,6 +16561,7 @@ export namespace Prisma {
     city?: StringNullableFilter<"Payment"> | string | null
     state?: StringNullableFilter<"Payment"> | string | null
     zip?: StringNullableFilter<"Payment"> | string | null
+    country?: StringNullableFilter<"Payment"> | string | null
     provider?: StringNullableFilter<"Payment"> | string | null
     razorpaySignature?: StringNullableFilter<"Payment"> | string | null
     razorpayMethod?: StringNullableFilter<"Payment"> | string | null
@@ -16559,6 +16590,7 @@ export namespace Prisma {
     city?: SortOrderInput | SortOrder
     state?: SortOrderInput | SortOrder
     zip?: SortOrderInput | SortOrder
+    country?: SortOrderInput | SortOrder
     provider?: SortOrderInput | SortOrder
     razorpayPaymentId?: SortOrderInput | SortOrder
     razorpaySignature?: SortOrderInput | SortOrder
@@ -16595,6 +16627,7 @@ export namespace Prisma {
     city?: StringNullableWithAggregatesFilter<"Payment"> | string | null
     state?: StringNullableWithAggregatesFilter<"Payment"> | string | null
     zip?: StringNullableWithAggregatesFilter<"Payment"> | string | null
+    country?: StringNullableWithAggregatesFilter<"Payment"> | string | null
     provider?: StringNullableWithAggregatesFilter<"Payment"> | string | null
     razorpayPaymentId?: StringNullableWithAggregatesFilter<"Payment"> | string | null
     razorpaySignature?: StringNullableWithAggregatesFilter<"Payment"> | string | null
@@ -16862,6 +16895,7 @@ export namespace Prisma {
     city?: StringNullableFilter<"Order"> | string | null
     state?: StringNullableFilter<"Order"> | string | null
     zip?: StringNullableFilter<"Order"> | string | null
+    country?: StringNullableFilter<"Order"> | string | null
     status?: EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
     courierName?: StringNullableFilter<"Order"> | string | null
     trackingNumber?: StringNullableFilter<"Order"> | string | null
@@ -16896,6 +16930,7 @@ export namespace Prisma {
     city?: SortOrderInput | SortOrder
     state?: SortOrderInput | SortOrder
     zip?: SortOrderInput | SortOrder
+    country?: SortOrderInput | SortOrder
     status?: SortOrder
     courierName?: SortOrderInput | SortOrder
     trackingNumber?: SortOrderInput | SortOrder
@@ -16933,6 +16968,7 @@ export namespace Prisma {
     city?: StringNullableFilter<"Order"> | string | null
     state?: StringNullableFilter<"Order"> | string | null
     zip?: StringNullableFilter<"Order"> | string | null
+    country?: StringNullableFilter<"Order"> | string | null
     status?: EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
     courierName?: StringNullableFilter<"Order"> | string | null
     trackingNumber?: StringNullableFilter<"Order"> | string | null
@@ -16967,6 +17003,7 @@ export namespace Prisma {
     city?: SortOrderInput | SortOrder
     state?: SortOrderInput | SortOrder
     zip?: SortOrderInput | SortOrder
+    country?: SortOrderInput | SortOrder
     status?: SortOrder
     courierName?: SortOrderInput | SortOrder
     trackingNumber?: SortOrderInput | SortOrder
@@ -17007,6 +17044,7 @@ export namespace Prisma {
     city?: StringNullableWithAggregatesFilter<"Order"> | string | null
     state?: StringNullableWithAggregatesFilter<"Order"> | string | null
     zip?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    country?: StringNullableWithAggregatesFilter<"Order"> | string | null
     status?: EnumOrderStatusWithAggregatesFilter<"Order"> | $Enums.OrderStatus
     courierName?: StringNullableWithAggregatesFilter<"Order"> | string | null
     trackingNumber?: StringNullableWithAggregatesFilter<"Order"> | string | null
@@ -17515,6 +17553,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     provider?: string | null
     razorpayPaymentId?: string | null
     razorpaySignature?: string | null
@@ -17544,6 +17583,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     provider?: string | null
     razorpayPaymentId?: string | null
     razorpaySignature?: string | null
@@ -17573,6 +17613,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     provider?: NullableStringFieldUpdateOperationsInput | string | null
     razorpayPaymentId?: NullableStringFieldUpdateOperationsInput | string | null
     razorpaySignature?: NullableStringFieldUpdateOperationsInput | string | null
@@ -17602,6 +17643,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     provider?: NullableStringFieldUpdateOperationsInput | string | null
     razorpayPaymentId?: NullableStringFieldUpdateOperationsInput | string | null
     razorpaySignature?: NullableStringFieldUpdateOperationsInput | string | null
@@ -17631,6 +17673,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     provider?: string | null
     razorpayPaymentId?: string | null
     razorpaySignature?: string | null
@@ -17659,6 +17702,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     provider?: NullableStringFieldUpdateOperationsInput | string | null
     razorpayPaymentId?: NullableStringFieldUpdateOperationsInput | string | null
     razorpaySignature?: NullableStringFieldUpdateOperationsInput | string | null
@@ -17687,6 +17731,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     provider?: NullableStringFieldUpdateOperationsInput | string | null
     razorpayPaymentId?: NullableStringFieldUpdateOperationsInput | string | null
     razorpaySignature?: NullableStringFieldUpdateOperationsInput | string | null
@@ -17973,6 +18018,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     status?: $Enums.OrderStatus
     courierName?: string | null
     trackingNumber?: string | null
@@ -18007,6 +18053,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     status?: $Enums.OrderStatus
     courierName?: string | null
     trackingNumber?: string | null
@@ -18041,6 +18088,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     courierName?: NullableStringFieldUpdateOperationsInput | string | null
     trackingNumber?: NullableStringFieldUpdateOperationsInput | string | null
@@ -18075,6 +18123,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     courierName?: NullableStringFieldUpdateOperationsInput | string | null
     trackingNumber?: NullableStringFieldUpdateOperationsInput | string | null
@@ -18109,6 +18158,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     status?: $Enums.OrderStatus
     courierName?: string | null
     trackingNumber?: string | null
@@ -18141,6 +18191,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     courierName?: NullableStringFieldUpdateOperationsInput | string | null
     trackingNumber?: NullableStringFieldUpdateOperationsInput | string | null
@@ -18173,6 +18224,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     courierName?: NullableStringFieldUpdateOperationsInput | string | null
     trackingNumber?: NullableStringFieldUpdateOperationsInput | string | null
@@ -18809,6 +18861,7 @@ export namespace Prisma {
     city?: SortOrder
     state?: SortOrder
     zip?: SortOrder
+    country?: SortOrder
     provider?: SortOrder
     razorpayPaymentId?: SortOrder
     razorpaySignature?: SortOrder
@@ -18843,6 +18896,7 @@ export namespace Prisma {
     city?: SortOrder
     state?: SortOrder
     zip?: SortOrder
+    country?: SortOrder
     provider?: SortOrder
     razorpayPaymentId?: SortOrder
     razorpaySignature?: SortOrder
@@ -18870,6 +18924,7 @@ export namespace Prisma {
     city?: SortOrder
     state?: SortOrder
     zip?: SortOrder
+    country?: SortOrder
     provider?: SortOrder
     razorpayPaymentId?: SortOrder
     razorpaySignature?: SortOrder
@@ -19214,6 +19269,7 @@ export namespace Prisma {
     city?: SortOrder
     state?: SortOrder
     zip?: SortOrder
+    country?: SortOrder
     status?: SortOrder
     courierName?: SortOrder
     trackingNumber?: SortOrder
@@ -19253,6 +19309,7 @@ export namespace Prisma {
     city?: SortOrder
     state?: SortOrder
     zip?: SortOrder
+    country?: SortOrder
     status?: SortOrder
     courierName?: SortOrder
     trackingNumber?: SortOrder
@@ -19285,6 +19342,7 @@ export namespace Prisma {
     city?: SortOrder
     state?: SortOrder
     zip?: SortOrder
+    country?: SortOrder
     status?: SortOrder
     courierName?: SortOrder
     trackingNumber?: SortOrder
@@ -20389,6 +20447,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     provider?: string | null
     razorpayPaymentId?: string | null
     razorpaySignature?: string | null
@@ -20417,6 +20476,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     provider?: string | null
     razorpayPaymentId?: string | null
     razorpaySignature?: string | null
@@ -20461,6 +20521,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     provider?: NullableStringFieldUpdateOperationsInput | string | null
     razorpayPaymentId?: NullableStringFieldUpdateOperationsInput | string | null
     razorpaySignature?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20489,6 +20550,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     provider?: NullableStringFieldUpdateOperationsInput | string | null
     razorpayPaymentId?: NullableStringFieldUpdateOperationsInput | string | null
     razorpaySignature?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20627,6 +20689,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     status?: $Enums.OrderStatus
     courierName?: string | null
     trackingNumber?: string | null
@@ -20660,6 +20723,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     status?: $Enums.OrderStatus
     courierName?: string | null
     trackingNumber?: string | null
@@ -20709,6 +20773,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     courierName?: NullableStringFieldUpdateOperationsInput | string | null
     trackingNumber?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20742,6 +20807,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     courierName?: NullableStringFieldUpdateOperationsInput | string | null
     trackingNumber?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20775,6 +20841,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     status?: $Enums.OrderStatus
     courierName?: string | null
     trackingNumber?: string | null
@@ -20808,6 +20875,7 @@ export namespace Prisma {
     city?: string | null
     state?: string | null
     zip?: string | null
+    country?: string | null
     status?: $Enums.OrderStatus
     courierName?: string | null
     trackingNumber?: string | null
@@ -20857,6 +20925,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     courierName?: NullableStringFieldUpdateOperationsInput | string | null
     trackingNumber?: NullableStringFieldUpdateOperationsInput | string | null
@@ -20890,6 +20959,7 @@ export namespace Prisma {
     city?: NullableStringFieldUpdateOperationsInput | string | null
     state?: NullableStringFieldUpdateOperationsInput | string | null
     zip?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
     courierName?: NullableStringFieldUpdateOperationsInput | string | null
     trackingNumber?: NullableStringFieldUpdateOperationsInput | string | null

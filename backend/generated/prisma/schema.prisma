@@ -77,6 +77,7 @@ model Payment {
   city              String?
   state             String?
   zip               String?
+  country           String?
   /// Payment processor that handles this order ("razorpay" | "cod" | null).
   provider          String?
   /// The Razorpay payment id that settled this order. It is unique, so the
@@ -212,6 +213,7 @@ model Order {
   city         String?
   state        String?
   zip          String?
+  country      String?
 
   status OrderStatus @default(PLACED)
 
