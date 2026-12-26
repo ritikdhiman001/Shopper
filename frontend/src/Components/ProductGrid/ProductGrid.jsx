@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "../ProductCard/ProductCard";
 import { Container, EmptyState, Skeleton } from "../UI/Primitives";
+import Select from "../UI/Select";
 import { useReveal } from "../../hooks/useReveal";
 import { CATEGORY_LABELS } from "../../lib/format";
 
@@ -156,18 +157,15 @@ const ProductGrid = ({
                 <SlidersHorizontal size={15} />
                 Filters
               </button>
-              <select
+              <Select
                 value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                aria-label="Sort products"
-                className="h-10 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink outline-none transition-colors hover:border-ink"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(next) => setSort(next)}
+                options={SORTS}
+                ariaLabel="Sort products"
+                className="w-fit"
+                height="h-10"
+                buttonClassName="rounded-full px-4 font-medium"
+              />
             </div>
           ) : null}
         </div>

@@ -5,6 +5,7 @@ import {
   findCountry,
   DEFAULT_COUNTRY,
 } from "../../lib/countries.js";
+import { fieldBorderTone, FIELD_FOCUS_RING } from "../../lib/fieldStyles.js";
 import {
   buildE164,
   splitPhone,
@@ -86,7 +87,7 @@ export default function PhoneInput({
           searchPlaceholder="Search countries…"
           className="w-28 shrink-0"
           buttonClassName="h-12"
-          panelClassName="w-72"
+          panelMinWidth={288}
           renderValue={(option) => (
             <span className="flex items-center gap-1.5">
               <span aria-hidden="true">{option.flag}</span>
@@ -115,9 +116,7 @@ export default function PhoneInput({
           placeholder={meta.nationalLengths ? `${meta.nationalLengths[0]} digits` : "Phone number"}
           aria-invalid={shownError ? true : undefined}
           aria-describedby={shownError || hint ? describedBy : undefined}
-          className={`h-12 w-full rounded-xl border bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint focus-visible:ring-2 focus-visible:ring-brand/60 ${
-            shownError ? "border-red-400" : "border-line"
-          }`}
+          className={`h-12 w-full rounded-xl bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint ${FIELD_FOCUS_RING} ${fieldBorderTone(Boolean(shownError))}`}
         />
       </div>
 

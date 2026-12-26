@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
+import useDropdown from "../../hooks/useDropdown";
+import {
+  DROPDOWN_PANEL_BASE,
+  DROPDOWN_SEARCH_CLASS,
+  dropdownChevronState,
+  dropdownOptionClass,
+  dropdownPanelState,
+} from "../../lib/dropdownStyles";
 import { fallbackLabel, normaliseOptions } from "../../lib/options.js";
 
 /**
@@ -10,8 +19,8 @@ import { fallbackLabel, normaliseOptions } from "../../lib/options.js";
  *   Enter select, Escape close (focus returns to the trigger), Tab closes.
  * - ARIA: trigger is a `combobox` with `aria-expanded`/`aria-controls`; the
  *   popup is a `listbox` of `option`s with `aria-selected` and `aria-activedescendant`.
- * - Outside click closes. Animates with the shared `animate-pop` token and
- *   respects the reduced-motion rules defined globally.
+ * - Outside click closes. The panel fades and slides in and out, and the
+ *   reduced-motion rules defined globally turn the animation off.
  */
 /**
  * Normalises the option list.
@@ -38,15 +47,26 @@ export default function SearchableSelect({
   className = "",
   buttonClassName = "",
   panelClassName = "",
+  panelMinWidth = 0,
+  align = "left",
   renderValue,
   renderOption,
 }) {
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
-  const containerRef = useRef(null);
-  const buttonRef = useRef(null);
+  const {
+    open,
+    mounted,
+    position,
+    openDropdown,
+    closeDropdown,
+    toggleDropdown,
+    containerRef,
+    triggerRef,
+    panelRef,
+  } = useDropdown({ minPanelWidth: panelMinWidth, align });
+
   const searchRef = useRef(null);
   const listRef = useRef(null);
 
@@ -84,20 +104,11 @@ export default function SearchableSelect({
   }, [allowCustom, filtered, safeOptions, query]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     setActive(0);
     setQuery("");
     const frame = requestAnimationFrame(() => searchRef.current?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event) => {
-      if (!containerRef.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
   useEffect(() => {
@@ -109,27 +120,25 @@ export default function SearchableSelect({
   const commit = (option) => {
     if (!option) return;
     onChange?.(option.value, option);
-    setOpen(false);
-    buttonRef.current?.focus();
+    closeDropdown({ restoreFocus: true });
   };
 
   const onTriggerKeyDown = (event) => {
     if (disabled) return;
     if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key)) {
       event.preventDefault();
-      setOpen(true);
+      openDropdown();
     }
   };
 
   const onPopupKeyDown = (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      setOpen(false);
-      buttonRef.current?.focus();
+      closeDropdown({ restoreFocus: true });
       return;
     }
     if (event.key === "Tab") {
-      setOpen(false);
+      closeDropdown();
       return;
     }
     if (event.key === "ArrowDown") {
@@ -155,7 +164,7 @@ export default function SearchableSelect({
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <button
-        ref={buttonRef}
+        ref={triggerRef}
         type="button"
         id={id}
         role="combobox"
@@ -164,9 +173,9 @@ export default function SearchableSelect({
         aria-expanded={open}
         aria-controls={listId}
         disabled={disabled}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={toggleDropdown}
         onKeyDown={onTriggerKeyDown}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-ink outline-none transition-colors hover:border-ink/40 focus-visible:ring-2 focus-visible:ring-brand/60 disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint ${buttonClassName}`}
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-ink outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-brand/60 disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint ${buttonClassName}`}
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected
@@ -183,98 +192,116 @@ export default function SearchableSelect({
               )
             : <span className="truncate text-faint">{placeholder}</span>}
         </span>
-        <ChevronDown
-          aria-hidden="true"
-          className={`h-4 w-4 shrink-0 text-faint transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-        />
+        <ChevronDown aria-hidden="true" className={dropdownChevronState(open)} />
       </button>
 
-      {open ? (
-        <div
-          className={`animate-pop absolute left-0 right-0 z-[90] mt-2 origin-top overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl ${panelClassName}`}
-        >
-          <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-            <Search aria-hidden="true" className="h-4 w-4 text-faint" />
-            <input
-              ref={searchRef}
-              type="text"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setActive(0);
+      {mounted && position
+        ? createPortal(
+            <div
+              ref={panelRef}
+              style={{
+                top: position.top,
+                bottom: position.bottom,
+                left: position.left,
+                minWidth: position.minWidth,
+                maxWidth: position.maxWidth,
               }}
-              onKeyDown={onPopupKeyDown}
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              autoComplete="off"
-              className="h-8 w-full rounded-md bg-transparent text-sm text-ink outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-brand/40"
-            />
-          </div>
+              className={`${DROPDOWN_PANEL_BASE} ${dropdownPanelState(
+                open ? "open" : "closed",
+                Boolean(position.bottom),
+              )} ${panelClassName}`}
+            >
+              <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+                <Search aria-hidden="true" className="h-4 w-4 text-faint" />
+                <input
+                  ref={searchRef}
+                  type="text"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setActive(0);
+                  }}
+                  onKeyDown={onPopupKeyDown}
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  autoComplete="off"
+                  className={DROPDOWN_SEARCH_CLASS}
+                />
+              </div>
 
-          <ul
-            ref={listRef}
-            id={listId}
-            role="listbox"
-            aria-label={ariaLabel}
-            aria-busy={loading}
-            aria-activedescendant={displayed[active] ? `${listId}-${active}` : undefined}
-            className="max-h-64 overflow-y-auto p-1.5"
-          >
-            {loading ? (
-              <li className="px-3 py-2 text-sm text-faint">Loading…</li>
-            ) : displayed.length === 0 ? (
-              <li className="px-3 py-2 text-sm text-faint">{emptyText}</li>
-            ) : (
-              displayed.map((option, index) => {
-                const isSelected = option.value === value;
-                const isCustom = option.custom;
-                return (
-                  <li
-                    key={
-                      isCustom
-                        ? `custom-${option.value}`
-                        : `${option.value}-${index}`
-                    }
-                    id={`${listId}-${index}`}
-                    data-index={index}
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setActive(index)}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => commit(option)}
-                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition-colors ${
-                      index === active ? "bg-mist text-ink" : "text-ink-soft"
-                    }`}
-                  >
-                    {isCustom ? (
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate">
-                          {customOptionLabel
-                            ? customOptionLabel(option.value)
-                            : `Use “${option.value}”`}
-                        </span>
-                      </span>
-                    ) : renderOption ? (
-                      renderOption(option, isSelected)
-                    ) : (
-                      <span className="flex min-w-0 items-center gap-2">
-                        {option.flag ? <span aria-hidden="true">{option.flag}</span> : null}
-                        <span className="truncate">{option.label}</span>
-                        {option.description ? (
-                          <span className="text-faint">{option.description}</span>
+              <ul
+                ref={listRef}
+                id={listId}
+                role="listbox"
+                aria-label={ariaLabel}
+                aria-busy={loading}
+                aria-activedescendant={
+                  displayed[active] ? `${listId}-${active}` : undefined
+                }
+                className="max-h-64 overflow-y-auto p-1.5"
+              >
+                {loading ? (
+                  <li className="px-3 py-2 text-sm text-faint">Loading…</li>
+                ) : displayed.length === 0 ? (
+                  <li className="px-3 py-2 text-sm text-faint">{emptyText}</li>
+                ) : (
+                  displayed.map((option, index) => {
+                    const isSelected = option.value === value;
+                    const isCustom = option.custom;
+                    return (
+                      <li
+                        key={
+                          isCustom
+                            ? `custom-${option.value}`
+                            : `${option.value}-${index}`
+                        }
+                        id={`${listId}-${index}`}
+                        data-index={index}
+                        role="option"
+                        aria-selected={isSelected}
+                        onMouseEnter={() => setActive(index)}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => commit(option)}
+                        className={dropdownOptionClass(index === active)}
+                      >
+                        {isCustom ? (
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="truncate">
+                              {customOptionLabel
+                                ? customOptionLabel(option.value)
+                                : `Use “${option.value}”`}
+                            </span>
+                          </span>
+                        ) : renderOption ? (
+                          renderOption(option, isSelected)
+                        ) : (
+                          <span className="flex min-w-0 items-center gap-2">
+                            {option.flag ? (
+                              <span aria-hidden="true">{option.flag}</span>
+                            ) : null}
+                            <span className="truncate">{option.label}</span>
+                            {option.description ? (
+                              <span className="text-faint">
+                                {option.description}
+                              </span>
+                            ) : null}
+                          </span>
+                        )}
+                        {isSelected ? (
+                          <Check
+                            aria-hidden="true"
+                            className="h-4 w-4 text-brand-text"
+                          />
                         ) : null}
-                      </span>
-                    )}
-                    {isSelected ? (
-                      <Check aria-hidden="true" className="h-4 w-4 text-brand-text" />
-                    ) : null}
-                  </li>
-                );
-              })
-            )}
-          </ul>
-        </div>
-      ) : null}
+                      </li>
+                    );
+                  })
+                )}
+              </ul>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

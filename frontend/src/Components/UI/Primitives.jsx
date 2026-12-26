@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { FIELD_FOCUS_RING } from "../../lib/fieldStyles";
 
 export const Container = ({ className = "", children }) => (
   <div className={`mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-10 ${className}`}>
@@ -147,7 +148,7 @@ export const Spinner = ({ className = "" }) => (
 );
 
 export const fieldClass =
-  "h-11 w-full rounded-xl border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors placeholder:text-faint hover:border-ink/25 focus-visible:ring-2 focus-visible:ring-brand/60 disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint";
+  `h-11 w-full rounded-xl border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors placeholder:text-faint ${FIELD_FOCUS_RING} disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint`;
 
 export const Input = ({ className = "", ...props }) => (
   <input className={`${fieldClass} ${className}`} {...props} />

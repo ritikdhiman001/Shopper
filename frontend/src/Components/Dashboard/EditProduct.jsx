@@ -3,6 +3,7 @@ import { toast } from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { api, authHeader } from "../../lib/api";
 import { fieldClass, Spinner } from "../UI/Primitives";
+import Select from "../UI/Select";
 
 const labelClass = "text-xs font-semibold uppercase tracking-wide text-muted";
 
@@ -193,19 +194,22 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
 
           <label htmlFor="edit-category" className="flex flex-col gap-1.5">
             <span className={labelClass}>Category</span>
-            <select
+            <Select
               id="edit-category"
               name="category"
-              required
               value={formData.category}
-              onChange={handleChange}
-              className={fieldClass}
-            >
-              <option value="">Select Category</option>
-              <option value="MEN">Men</option>
-              <option value="WOMEN">Women</option>
-              <option value="KIDS">Kids</option>
-            </select>
+              onChange={(next) =>
+                setFormData((prev) => ({ ...prev, category: next }))
+              }
+              options={[
+                { value: "", label: "Select Category" },
+                { value: "MEN", label: "Men" },
+                { value: "WOMEN", label: "Women" },
+                { value: "KIDS", label: "Kids" },
+              ]}
+              placeholder="Select Category"
+              ariaLabel="Category"
+            />
           </label>
 
           <label htmlFor="edit-description" className="flex flex-col gap-1.5">

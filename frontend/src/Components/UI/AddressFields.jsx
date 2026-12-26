@@ -4,6 +4,7 @@ import {
   toLocationOptions,
 } from "../../lib/locations";
 import { useCities, useStates } from "../../hooks/useLocations";
+import { fieldBorderTone } from "../../lib/fieldStyles";
 import CountrySelect from "./CountrySelect";
 import SearchableSelect from "./SearchableSelect";
 
@@ -43,7 +44,7 @@ export default function AddressFields({
   const stateOptions = toLocationOptions(states);
   const cityOptions = toLocationOptions(cities);
   const inputClass = (key) =>
-    `${fieldClass} ${errors[key] ? "border-red-400" : ""}`.trim();
+    `${fieldClass} ${fieldBorderTone(Boolean(errors[key]))}`.trim();
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -98,7 +99,7 @@ export default function AddressFields({
             searchPlaceholder="Search states…"
             allowCustom
             emptyText="Type to enter your state"
-            buttonClassName={errors.state ? "border-red-400" : ""}
+            buttonClassName={fieldBorderTone(Boolean(errors.state))}
           />
         ) : (
           <input
@@ -137,7 +138,7 @@ export default function AddressFields({
             searchPlaceholder="Search cities…"
             allowCustom
             emptyText="Type to enter your city"
-            buttonClassName={errors.city ? "border-red-400" : ""}
+            buttonClassName={fieldBorderTone(Boolean(errors.city))}
           />
         ) : (
           <input

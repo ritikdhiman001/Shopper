@@ -1,3 +1,5 @@
+import { FIELD_FOCUS_RING, fieldBorderTone } from "../../lib/fieldStyles";
+
 /**
  * Shared labelled field for the auth screens (Login and Register).
  *
@@ -6,7 +8,7 @@
  * focused state is expressed as an accessible focus ring, never a border swap.
  */
 export const authFieldClass =
-  "h-12 w-full rounded-xl border bg-surface px-4 text-sm text-ink outline-none transition-colors duration-200 placeholder:text-faint focus-visible:ring-2 focus-visible:ring-brand/60 disabled:cursor-not-allowed disabled:opacity-60";
+  `h-12 w-full rounded-xl bg-surface px-4 text-sm text-ink outline-none transition-colors duration-200 placeholder:text-faint ${FIELD_FOCUS_RING} disabled:cursor-not-allowed disabled:opacity-60`;
 
 export const AuthField = ({
   id,
@@ -44,9 +46,9 @@ export const AuthField = ({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`${authFieldClass} ${Icon ? "pl-11" : ""} ${
-            error ? "border-red-400" : "border-line"
-          } ${inputClassName}`}
+          className={`${authFieldClass} ${Icon ? "pl-11" : ""} ${fieldBorderTone(
+            Boolean(error),
+          )} ${inputClassName}`}
           {...props}
         />
         {rightSlot}

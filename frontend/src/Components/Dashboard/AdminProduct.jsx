@@ -7,6 +7,7 @@ import EditProduct from "./EditProduct";
 import { currency } from "../../lib/format";
 import { optimizeImage } from "../../lib/image";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import Select from "../UI/Select";
 
 const AdminProduct = () => {
   usePageMeta({ title: "Admin products", noindex: true });
@@ -84,19 +85,20 @@ const AdminProduct = () => {
             {data.length} Products
           </div>
           <div className="flex h-10 items-center rounded-xl border border-line bg-surface px-3">
-            <select
-              aria-label="Filter products by category"
-              className="bg-transparent text-sm font-semibold text-ink outline-none"
+            <Select
+              ariaLabel="Filter products by category"
+              options={[
+                { value: "ALL", label: "All categories" },
+                { value: "MEN", label: "Men" },
+                { value: "WOMEN", label: "Women" },
+                { value: "KIDS", label: "Kids" },
+              ]}
               value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-              }}
-            >
-              <option value="ALL">All categories</option>
-              <option value="MEN">Men</option>
-              <option value="WOMEN">Women</option>
-              <option value="KIDS">Kids</option>
-            </select>
+              onChange={(next) => setCategory(next)}
+              className="w-fit"
+              height="h-9"
+              buttonClassName="!border-0 !bg-transparent px-0 font-semibold"
+            />
           </div>
         </div>
       </div>

@@ -24,6 +24,7 @@ import {
   paymentMethodLabel,
 } from "../../lib/format";
 import { Button, EmptyState } from "../UI/Primitives";
+import Select from "../UI/Select";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { TrendChart } from "./charts";
 import { providerLabel } from "../../lib/analytics";
@@ -334,20 +335,17 @@ const Sales = () => {
               <span className="text-[10px] font-semibold uppercase tracking-wide text-faint">
                 Group by
               </span>
-              <select
+              <Select
                 value={query.interval}
-                onChange={(e) =>
-                  setQuery((prev) => ({ ...prev, interval: e.target.value }))
+                onChange={(next) =>
+                  setQuery((prev) => ({ ...prev, interval: next }))
                 }
-                aria-label="Group analytics by"
-                className="h-10 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink outline-none transition-colors hover:border-ink"
-              >
-                {INTERVALS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                options={INTERVALS}
+                ariaLabel="Group analytics by"
+                className="w-fit"
+                height="h-10"
+                buttonClassName="font-medium"
+              />
             </label>
           </div>
         </div>

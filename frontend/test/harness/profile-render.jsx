@@ -17,6 +17,7 @@ import SearchableSelect from "../../src/Components/UI/SearchableSelect";
 import AddressFields from "../../src/Components/UI/AddressFields";
 import PhoneInput from "../../src/Components/UI/PhoneInput";
 import CountrySelect from "../../src/Components/UI/CountrySelect";
+import Select from "../../src/Components/UI/Select";
 import { normaliseProfileResponse } from "../../src/lib/profile";
 
 const results = [];
@@ -210,6 +211,52 @@ scenario("CountrySelect — null value", () =>
 
 scenario("CountrySelect — unknown country code", () =>
   wrap(<CountrySelect id="c2" value="ZZ" onChange={() => {}} />),
+);
+
+scenario("Select — renders the selected option", () =>
+  wrap(
+    <Select
+      id="s-1"
+      name="category"
+      options={[
+        { value: "MEN", label: "Men" },
+        { value: "WOMEN", label: "Women" },
+      ]}
+      value="WOMEN"
+      onChange={() => {}}
+    />,
+  ),
+);
+
+scenario("Select — options containing nulls", () =>
+  wrap(
+    <Select
+      id="s-2"
+      options={[null, { value: "MEN", label: "Men" }, undefined, { value: "KIDS" }]}
+      value="MEN"
+      onChange={() => {}}
+    />,
+  ),
+);
+
+scenario("Select — null value and null options", () =>
+  wrap(<Select id="s-3" options={null} value={null} onChange={() => {}} />),
+);
+
+scenario("Select — empty option list", () =>
+  wrap(<Select id="s-4" options={[]} value="MEN" onChange={() => {}} />),
+);
+
+scenario("Select — disabled", () =>
+  wrap(
+    <Select
+      id="s-5"
+      options={[{ value: "MEN", label: "Men" }]}
+      value="MEN"
+      disabled
+      onChange={() => {}}
+    />,
+  ),
 );
 
 // --- The whole profile page ------------------------------------------------

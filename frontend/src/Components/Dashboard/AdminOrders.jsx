@@ -23,6 +23,7 @@ import {
 } from "../../lib/format";
 import { normaliseShipmentForm } from "../../lib/orderTracking";
 import { fieldClass } from "../UI/Primitives";
+import Select from "../UI/Select";
 import OrderTracking from "../Orders/OrderTracking";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { optimizeImage } from "../../lib/image";
@@ -486,20 +487,24 @@ const FragmentRow = ({
       </td>
       <td className="px-4 py-3">
         {options.length ? (
-          <select
+          <Select
             value=""
             disabled={busy}
-            onChange={(event) => onChange(event.target.value)}
-            aria-label={`Update status for ${order.orderNumber || order.id}`}
-            className="h-9 rounded-xl border border-line bg-surface px-2 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:opacity-50"
-          >
-            <option value="">{busy ? "Updating…" : "Move to…"}</option>
-            {options.map((option) => (
-              <option key={option} value={option}>
-                {statusMeta(option).label}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => {
+              if (next) onChange(next);
+            }}
+            options={[
+              { value: "", label: busy ? "Updating…" : "Move to…" },
+              ...options.map((option) => ({
+                value: option,
+                label: statusMeta(option).label,
+              })),
+            ]}
+            ariaLabel={`Update status for ${order.orderNumber || order.id}`}
+            className="w-fit"
+            height="h-9"
+            buttonClassName="px-2 font-semibold disabled:opacity-50"
+          />
         ) : (
           <span className="text-xs text-faint">Final</span>
         )}

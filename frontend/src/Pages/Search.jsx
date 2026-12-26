@@ -17,6 +17,7 @@ import {
   fieldClass,
   Skeleton,
 } from "../Components/UI/Primitives";
+import Select from "../Components/UI/Select";
 import { searchProducts } from "../lib/api";
 import { addRecentSearch } from "../lib/recentSearches";
 import { CATEGORY_LABELS } from "../lib/format";
@@ -380,18 +381,15 @@ const Search = () => {
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
                     Sort
                   </p>
-                  <select
+                  <Select
                     value={sort}
-                    onChange={(e) => setParam("sort", e.target.value)}
-                    aria-label="Sort results"
-                    className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink outline-none transition-colors hover:border-ink"
-                  >
-                    {SORTS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(next) => setParam("sort", next)}
+                    options={SORTS}
+                    ariaLabel="Sort results"
+                    className="w-full"
+                    height="h-10"
+                    buttonClassName="font-medium"
+                  />
                 </div>
 
                 <div>

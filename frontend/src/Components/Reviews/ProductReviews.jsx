@@ -28,6 +28,7 @@ import {
   Skeleton,
   Textarea,
 } from "../UI/Primitives";
+import Select from "../UI/Select";
 
 const MAX_IMAGES = 3;
 const MAX_COMMENT = 2000;
@@ -464,18 +465,16 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                 <label htmlFor="review-sort" className="sr-only">
                   Sort reviews
                 </label>
-                <select
+                <Select
                   id="review-sort"
                   value={sort}
-                  onChange={(event) => changeSort(event.target.value)}
-                  className="h-10 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/60"
-                >
-                  {SORT_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(next) => changeSort(next)}
+                  options={SORT_OPTIONS}
+                  ariaLabel="Sort reviews"
+                  className="w-fit"
+                  height="h-10"
+                  buttonClassName="rounded-full px-4 font-medium"
+                />
                 {stars ? (
                   <button
                     type="button"
