@@ -10,18 +10,43 @@ datasource db {
 }
 
 model User {
-  id       String @id @default(uuid())
-  name     String
-  phone    String
-  address  String
-  email    String @unique
-  password String
-  role     Role   @default(USER)
+  id        String  @id @default(uuid())
+  name      String
+  phone     String
+  address   String
+  email     String  @unique
+  password  String
+  role      Role    @default(USER)
+  avatarUrl String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  reviews Review[]
+  reviews   Review[]
+  addresses Address[]
+}
+
+/// A saved delivery address belonging to one customer. Multiple addresses are
+/// allowed; at most one is the default shipping address (enforced in the API).
+model Address {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String   @default("Home")
+  name      String
+  phone     String
+  address   String
+  country   String
+  state     String
+  city      String
+  area      String?
+  landmark  String?
+  zip       String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 enum Role {

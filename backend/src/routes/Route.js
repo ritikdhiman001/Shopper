@@ -7,6 +7,17 @@ import {
   updateUser,
 } from "../controller/user/userController.js";
 import {
+  changeMyPassword,
+  createMyAddress,
+  deleteMyAddress,
+  getMyProfile,
+  listMyAddresses,
+  setDefaultMyAddress,
+  updateMyAddress,
+  updateMyProfile,
+  uploadMyAvatar,
+} from "../controller/user/profileController.js";
+import {
   addClothes,
   getClothes,
   getClothesById,
@@ -93,6 +104,44 @@ routes.post(
   rateLimit({ key: "login", windowMs: 15 * 60_000, max: 10 }),
   loginUser,
 );
+
+// Customer profile — self-service only. Every route is scoped to the id in the
+// verified token; a shopper can never read or edit another account, and the
+// editable fields are whitelisted on the server.
+routes.get("/profile", authMiddleware, getMyProfile);
+routes.put(
+  "/profile",
+  authMiddleware,
+  rateLimit({ key: "profile-update", windowMs: 60_000, max: 30 }),
+  updateMyProfile,
+);
+routes.put(
+  "/profile/password",
+  authMiddleware,
+  rateLimit({ key: "profile-password", windowMs: 15 * 60_000, max: 10 }),
+  changeMyPassword,
+);
+routes.post(
+  "/profile/avatar",
+  authMiddleware,
+  rateLimit({ key: "profile-avatar", windowMs: 60_000, max: 10 }),
+  upload.single("avatar"),
+  uploadMyAvatar,
+);
+routes.get("/profile/addresses", authMiddleware, listMyAddresses);
+routes.post(
+  "/profile/addresses",
+  authMiddleware,
+  rateLimit({ key: "address-write", windowMs: 60_000, max: 30 }),
+  createMyAddress,
+);
+routes.put(
+  "/profile/addresses/:id/default",
+  authMiddleware,
+  setDefaultMyAddress,
+);
+routes.put("/profile/addresses/:id", authMiddleware, updateMyAddress);
+routes.delete("/profile/addresses/:id", authMiddleware, deleteMyAddress);
 
 // Public read
 routes.get("/clothes", getClothes);

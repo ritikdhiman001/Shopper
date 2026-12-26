@@ -274,6 +274,16 @@ export const validateAddress = (
 };
 
 /**
+ * Validates a short required region field such as state, city or area.
+ */
+export const validateRegion = (value, label = "Field", { max = 120 } = {}) => {
+  const text = toText(value);
+  if (!text) return `${label} is required`;
+  if (text.length > max) return `${label} is too long`;
+  return "";
+};
+
+/**
  * Validates a phone number. Accepts either a full E.164 number (recommended)
  * or a legacy national number. Per-country national lengths are enforced when
  * the country can be inferred from the dial code.
