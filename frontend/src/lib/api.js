@@ -195,6 +195,41 @@ export const moderateReview = (id, status) =>
 export const login = (credentials) => api.post("/login", credentials);
 export const register = (payload) => api.post("/register", payload);
 
+/**
+ * The signed-in customer's own profile and saved addresses.
+ *
+ * Only the fields the server allows to change are sent when the profile is
+ * updated — role, id and the avatar are rejected by the API.
+ */
+export const getMyProfile = () => api.get("/profile", authHeader());
+
+export const updateMyProfile = (payload) =>
+  api.put("/profile", payload, authHeader());
+
+export const changeMyPassword = (payload) =>
+  api.put("/profile/password", payload, authHeader());
+
+/** Uploads a profile photo. The server stores it on Cloudinary. */
+export const uploadMyAvatar = (file) => {
+  const form = new FormData();
+  form.append("avatar", file);
+  return api.postForm("/profile/avatar", form, authHeader());
+};
+
+export const listMyAddresses = () => api.get("/profile/addresses", authHeader());
+
+export const createMyAddress = (payload) =>
+  api.post("/profile/addresses", payload, authHeader());
+
+export const updateMyAddress = (id, payload) =>
+  api.put(`/profile/addresses/${encodeURIComponent(id)}`, payload, authHeader());
+
+export const deleteMyAddress = (id) =>
+  api.delete(`/profile/addresses/${encodeURIComponent(id)}`, authHeader());
+
+export const setDefaultMyAddress = (id) =>
+  api.put(`/profile/addresses/${encodeURIComponent(id)}/default`, {}, authHeader());
+
 export const createPayment = (payload) =>
   api.post("/payments", payload, authHeader());
 
