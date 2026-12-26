@@ -1,6 +1,6 @@
 import { describe, it, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import jwt from "jsonwebtoken";
+import { tokenFor } from "./helpers/tokens.js";
 
 import app from "../app.js";
 import { resetRateLimits } from "../src/middleware/rateLimit.js";
@@ -220,10 +220,7 @@ describe("POST /api/chat", () => {
   });
 
   it("accepts signed-in shoppers as well as guests", async () => {
-    const token = jwt.sign(
-      { id: "user-1", role: "USER" },
-      process.env.USERSECRETKEY,
-    );
+    const token = tokenFor("user-1", "USER");
     const { status, json } = await post(
       "/api/chat",
       { message: "What is the return policy?" },

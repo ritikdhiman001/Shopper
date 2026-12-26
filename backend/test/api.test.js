@@ -1,13 +1,13 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import jwt from "jsonwebtoken";
+import { tokenFor } from "./helpers/tokens.js";
 
 import app from "../app.js";
 
 process.env.USERSECRETKEY = process.env.USERSECRETKEY || "test-secret";
 
 const AUTH = {
-  Authorization: `Bearer ${jwt.sign({ id: "user-test", role: "USER" }, process.env.USERSECRETKEY)}`,
+  Authorization: `Bearer ${tokenFor("user-test", "USER")}`,
 };
 
 let server;

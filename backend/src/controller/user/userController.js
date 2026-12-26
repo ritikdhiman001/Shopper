@@ -10,7 +10,20 @@ import {
   validatePhone,
 } from "../../lib/validation.js";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
+import { signSessionToken } from "../../lib/tokens.js";
+
+/**
+ * A bcrypt hash of a value nobody knows.
+ *
+ * When the submitted email has no account the password is still compared
+ * against this hash. That costs the same time as a real comparison, so the
+ * response time no longer reveals whether the address is registered.
+ */
+const UNKNOWN_USER_HASH =
+  "$2b$10$S8k7MAvoTwIDrIC6dZpeLu9TAqXkKvVgWK/43eQYK5b//wYV6o206";
+
+/** The single message every failed login returns. */
+const LOGIN_FAILED_MESSAGE = "Invalid email or password";
 
 // Register User
 export const registerUser = async (req, res) => {
@@ -63,11 +76,7 @@ export const registerUser = async (req, res) => {
       },
     });
 
-    const token = jwt.sign(
-      { id: user.id, role: user.role },
-      process.env.USERSECRETKEY,
-      { expiresIn: "1d" },
-    );
+    const token = signSessionToken({ id: user.id, role: user.role });
 
     await notify({
       type: "NEW_CUSTOMER",
@@ -123,27 +132,21 @@ export const loginUser = async (req, res) => {
   try {
     const user = await findUserByEmail(normalisedEmail);
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "Email not registered",
-      });
-    }
+    // The password is always compared, even when no account exists, so the
+    // response time does not reveal whether the email is registered.
+    const passwordHash = user?.password || UNKNOWN_USER_HASH;
+    const isMatch = await bcrypt.compare(String(password), passwordHash);
 
-    const isMatch = await bcrypt.compare(password, user.password);
-
-    if (!isMatch) {
+    // One message for "no such account" and for "wrong password": anything
+    // else tells an attacker which addresses are registered.
+    if (!user || !isMatch) {
       return res.status(401).json({
         success: false,
-        message: "Incorrect password",
+        message: LOGIN_FAILED_MESSAGE,
       });
     }
 
-    const token = jwt.sign(
-      { id: user.id, role: user.role },
-      process.env.USERSECRETKEY,
-      { expiresIn: "1d" },
-    );
+    const token = signSessionToken({ id: user.id, role: user.role });
 
     return res.status(200).json({
       success: true,

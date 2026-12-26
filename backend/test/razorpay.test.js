@@ -1,7 +1,7 @@
 import { describe, it, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import jwt from "jsonwebtoken";
+import { tokenFor } from "./helpers/tokens.js";
 
 import prisma from "../PrismaClient.js";
 import app from "../app.js";
@@ -21,7 +21,7 @@ process.env.USERSECRETKEY = process.env.USERSECRETKEY || "test-secret";
 
 const USER_ID = "user-test";
 const AUTH = {
-  Authorization: `Bearer ${jwt.sign({ id: USER_ID, role: "USER" }, process.env.USERSECRETKEY)}`,
+  Authorization: `Bearer ${tokenFor(USER_ID, "USER")}`,
 };
 
 const hmac = (payload, secret) =>

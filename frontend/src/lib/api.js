@@ -1,6 +1,17 @@
-const RAW_BASE = import.meta.env.VITE_API_URL || "https://shopper-be-kappa.vercel.app";
+// The API origin always comes from the deployment configuration
+// (`VITE_API_URL`). There is no built-in fallback to a remote host: a build
+// without the variable talks to its own origin instead of silently sending
+// traffic to a production backend.
+const RAW_BASE = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
-export const API_BASE = `${RAW_BASE.replace(/\/+$/, "")}/api`;
+export const API_BASE = RAW_BASE ? `${RAW_BASE}/api` : "/api";
+
+if (!RAW_BASE && import.meta.env.DEV) {
+  console.warn(
+    "[api] VITE_API_URL is not set — requests go to this origin. " +
+      "Set VITE_API_URL to the backend URL.",
+  );
+}
 
 const TIMEOUT = 15000;
 
@@ -311,12 +322,17 @@ export const subscribeNewsletter = (email) => api.post("/newsletter", { email })
 /**
  * Handles an expired or rejected admin session.
  *
+ * Only a 401 means the session is no longer valid, so only a 401 clears the
+ * stored session and redirects. A 403 means the session is fine but the
+ * account is not allowed to perform the action — signing the admin out for
+ * that would destroy a working session and hide the real problem.
+ *
  * Returns true when the session was invalid and the admin was redirected to
  * the login screen. A transient network failure returns false so the page can
  * show an error instead of silently signing the admin out.
  */
 export const handleAdminAuthFailure = (error) => {
-  if (error?.status !== 401 && error?.status !== 403) return false;
+  if (error?.status !== 401) return false;
   localStorage.removeItem("token");
   localStorage.removeItem("user");
   window.dispatchEvent(new Event("auth-change"));

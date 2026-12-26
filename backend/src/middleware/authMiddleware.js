@@ -1,28 +1,43 @@
-import jwt from "jsonwebtoken";
+import { tokenErrorMessage, verifySessionToken } from "../lib/tokens.js";
+
+/**
+ * Extracts the token from an `Authorization: Bearer <token>` header.
+ *
+ * The scheme is checked explicitly: a header such as `Basic <token>` is not
+ * a bearer credential and must not be accepted.
+ *
+ * @param {unknown} header
+ * @returns {string | null}
+ */
+export const extractBearerToken = (header) => {
+  if (typeof header !== "string") return null;
+  const parts = header.trim().split(/\s+/);
+  if (parts.length !== 2) return null;
+  const [scheme, token] = parts;
+  if (scheme.toLowerCase() !== "bearer") return null;
+  return token || null;
+};
 
 export const authMiddleware = (req, res, next) => {
-  const authHeader = req.headers.authorization;
+  const token = extractBearerToken(req.headers.authorization);
 
-  if (!authHeader) {
+  if (!token) {
     return res.status(401).json({
-      message: "No Token Provided",
+      success: false,
+      message: "No token provided",
     });
   }
 
-  const token = authHeader.split(" ")[1];
-
-  if (!token) {
-    return res.status(401).json({ message: "No Token Provided" });
-  }
-
   try {
-    const decoded = jwt.verify(token, process.env.USERSECRETKEY);
-    req.user = decoded;
-    next();
+    req.user = verifySessionToken(token);
+    return next();
   } catch (error) {
-    const expired = error.name === "TokenExpiredError";
+    // A missing or misconfigured secret is a server fault, not a client one,
+    // but the response must not say so — that would tell an attacker which
+    // part of the request was wrong.
     return res.status(401).json({
-      message: expired ? "Token expired" : "Invalid token",
+      success: false,
+      message: tokenErrorMessage(error),
     });
   }
 };
@@ -30,9 +45,12 @@ export const authMiddleware = (req, res, next) => {
 export const adminMiddleware = (req, res, next) => {
   // Defensive: never trust that authMiddleware ran.
   if (!req.user || req.user.role !== "ADMIN") {
-    return res.status(403).json({ message: "Access Denied" });
+    return res.status(403).json({
+      success: false,
+      message: "You do not have permission to perform this action",
+    });
   }
-  next();
+  return next();
 };
 
 /**
@@ -40,14 +58,11 @@ export const adminMiddleware = (req, res, next) => {
  * request. Used for endpoints that work for both guests and logged in users.
  */
 export const optionalAuthMiddleware = (req, res, next) => {
-  const header = req.headers.authorization;
-  if (!header) return next();
-
-  const token = header.split(" ")[1];
+  const token = extractBearerToken(req.headers.authorization);
   if (!token) return next();
 
   try {
-    req.user = jwt.verify(token, process.env.USERSECRETKEY);
+    req.user = verifySessionToken(token);
   } catch {
     req.user = undefined;
   }

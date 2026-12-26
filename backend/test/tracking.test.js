@@ -1,6 +1,6 @@
 import { describe, it, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import jwt from "jsonwebtoken";
+import { tokenFor as signToken } from "./helpers/tokens.js";
 
 import app from "../app.js";
 import prisma from "../PrismaClient.js";
@@ -36,8 +36,7 @@ after(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-const tokenFor = (id = "admin-1", role = "ADMIN") =>
-  jwt.sign({ id, role }, process.env.USERSECRETKEY, { expiresIn: "1h" });
+const tokenFor = (id = "admin-1", role = "ADMIN") => signToken(id, role);
 
 const json = async (path, { method = "GET", body, token } = {}) => {
   const res = await fetch(`${baseUrl}${path}`, {

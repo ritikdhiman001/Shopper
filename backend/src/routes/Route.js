@@ -29,8 +29,13 @@ import {
   authMiddleware,
   optionalAuthMiddleware,
 } from "../middleware/authMiddleware.js";
-import upload from "../middleware/upload.js";
+import upload, { validateImageUpload } from "../middleware/upload.js";
 import { rateLimit } from "../middleware/rateLimit.js";
+import {
+  MAX_AVATAR_BYTES,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_FILES,
+} from "../lib/uploads.js";
 import { overviewData } from "../controller/overview/overview.js";
 import { getAnalytics } from "../controller/analytics/analyticsController.js";
 import {
@@ -93,6 +98,25 @@ import {
 
 const routes = express.Router();
 
+/**
+ * Admin routes are limited per client IP.
+ *
+ * The limit sits in front of the authentication middleware so that a flood
+ * of unauthenticated probes is throttled as well. Read and write traffic
+ * share the same window but use separate budgets, so a busy dashboard cannot
+ * lock an admin out of making a change.
+ */
+const adminReadLimit = rateLimit({
+  key: "admin-read",
+  windowMs: 60_000,
+  max: () => Number(process.env.ADMIN_READ_RATE_LIMIT) || 240,
+});
+const adminWriteLimit = rateLimit({
+  key: "admin-write",
+  windowMs: 60_000,
+  max: () => Number(process.env.ADMIN_WRITE_RATE_LIMIT) || 60,
+});
+
 // Public — rate limited to slow down credential stuffing and signup spam.
 routes.post(
   "/register",
@@ -102,6 +126,14 @@ routes.post(
 routes.post(
   "/login",
   rateLimit({ key: "login", windowMs: 15 * 60_000, max: 10 }),
+  // The same account is also limited on its own, so one address cannot be
+  // attacked from many different addresses.
+  rateLimit({
+    key: (req) => `login-account:${String(req.body?.email || "").toLowerCase()}`,
+    includeIp: false,
+    windowMs: 15 * 60_000,
+    max: 10,
+  }),
   loginUser,
 );
 
@@ -126,6 +158,7 @@ routes.post(
   authMiddleware,
   rateLimit({ key: "profile-avatar", windowMs: 60_000, max: 10 }),
   upload.single("avatar"),
+  validateImageUpload({ maxBytes: MAX_AVATAR_BYTES, maxFiles: 1 }),
   uploadMyAvatar,
 );
 routes.get("/profile/addresses", authMiddleware, listMyAddresses);
@@ -167,6 +200,7 @@ routes.post(
   authMiddleware,
   rateLimit({ key: "review-create", windowMs: 60_000, max: 10 }),
   upload.array("images", 3),
+  validateImageUpload({ maxFiles: MAX_IMAGE_FILES }),
   createReview,
 );
 routes.put(
@@ -174,6 +208,7 @@ routes.put(
   authMiddleware,
   rateLimit({ key: "review-edit", windowMs: 60_000, max: 20 }),
   upload.array("images", 3),
+  validateImageUpload({ maxFiles: MAX_IMAGE_FILES }),
   updateReview,
 );
 routes.delete("/reviews/:id", authMiddleware, deleteReview);
@@ -186,6 +221,7 @@ routes.post(
 );
 routes.get(
   "/admin/subscribers",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   listSubscribers,
@@ -196,56 +232,78 @@ routes.get(
 // rejected without its file ever being buffered.
 routes.post(
   "/clothes",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   upload.single("image"),
+  validateImageUpload({ maxBytes: MAX_IMAGE_BYTES, maxFiles: 1 }),
   addClothes,
 );
 routes.put(
   "/clothes/:id",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   upload.single("image"),
+  validateImageUpload({ maxBytes: MAX_IMAGE_BYTES, maxFiles: 1 }),
   updateClothes,
 );
-routes.delete("/clothes/:id", authMiddleware, adminMiddleware, deleteClothes);
-routes.get("/admin/users", authMiddleware, adminMiddleware, getUser);
-routes.delete("/admin/user/:id", authMiddleware, adminMiddleware, deleteUser);
-routes.put("/admin/user/:id", authMiddleware, adminMiddleware, updateUser);
+routes.delete("/clothes/:id", adminWriteLimit, authMiddleware, adminMiddleware, deleteClothes);
+routes.get("/admin/users", adminReadLimit, authMiddleware, adminMiddleware, getUser);
+routes.delete(
+  "/admin/user/:id",
+  adminWriteLimit,
+  authMiddleware,
+  adminMiddleware,
+  deleteUser,
+);
+routes.put(
+  "/admin/user/:id",
+  adminWriteLimit,
+  authMiddleware,
+  adminMiddleware,
+  updateUser,
+);
 
 // Admin notification centre.
 routes.get(
   "/admin/notifications",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   listNotifications,
 );
 routes.get(
   "/admin/notifications/unread-count",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   unreadNotificationCount,
 );
 routes.put(
   "/admin/notifications/read-all",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   markAllNotificationsRead,
 );
 routes.delete(
   "/admin/notifications",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   clearNotifications,
 );
 routes.put(
   "/admin/notifications/:id",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   updateNotification,
 );
 routes.delete(
   "/admin/notifications/:id",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   deleteNotification,
@@ -253,6 +311,7 @@ routes.delete(
 
 routes.get(
   "/admin/overviewdata",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   overviewData,
@@ -261,6 +320,7 @@ routes.get(
 // Sales analytics — aggregated from real payments only.
 routes.get(
   "/admin/analytics",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   getAnalytics,
@@ -269,12 +329,14 @@ routes.get(
 // Review moderation.
 routes.get(
   "/admin/reviews",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   listAllReviews,
 );
 routes.put(
   "/admin/reviews/:id",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   moderateReview,
@@ -292,21 +354,30 @@ routes.get(
 routes.get("/orders/:id", authMiddleware, getMyOrder);
 
 // Admin order management.
-routes.get("/admin/orders", authMiddleware, adminMiddleware, listAdminOrders);
+routes.get(
+  "/admin/orders",
+  adminReadLimit,
+  authMiddleware,
+  adminMiddleware,
+  listAdminOrders,
+);
 routes.get(
   "/admin/orders/:id",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   getAdminOrder,
 );
 routes.put(
   "/admin/orders/:id/status",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   updateOrderStatus,
 );
 routes.put(
   "/admin/orders/:id/shipment",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   updateOrderShipment,
@@ -322,6 +393,7 @@ routes.post(
 );
 routes.get(
   "/admin/payments",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   listPayments,
@@ -373,24 +445,28 @@ routes.post(
 // registered before `/:id` so "search" is not treated as a document id.
 routes.get(
   "/admin/knowledge/search",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   searchKnowledgeDocuments,
 );
 routes.get(
   "/admin/knowledge",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   listKnowledgeDocuments,
 );
 routes.get(
   "/admin/knowledge/:id",
+  adminReadLimit,
   authMiddleware,
   adminMiddleware,
   getKnowledgeDocument,
 );
 routes.post(
   "/admin/knowledge",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   rateLimit({ key: "knowledge-write", windowMs: 60_000, max: 30 }),
@@ -398,6 +474,7 @@ routes.post(
 );
 routes.put(
   "/admin/knowledge/:id",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   rateLimit({ key: "knowledge-write", windowMs: 60_000, max: 30 }),
@@ -405,6 +482,7 @@ routes.put(
 );
 routes.delete(
   "/admin/knowledge/:id",
+  adminWriteLimit,
   authMiddleware,
   adminMiddleware,
   rateLimit({ key: "knowledge-write", windowMs: 60_000, max: 30 }),

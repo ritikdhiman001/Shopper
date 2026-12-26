@@ -8,7 +8,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
+import { tokenFor } from "./helpers/tokens.js";
 
 import prisma from "../PrismaClient.js";
 import app from "../app.js";
@@ -153,8 +153,8 @@ before(async () => {
     ),
   );
 
-  tokenA = jwt.sign({ id: users[0].id, role: "USER" }, process.env.USERSECRETKEY);
-  tokenB = jwt.sign({ id: users[1].id, role: "USER" }, process.env.USERSECRETKEY);
+  tokenA = tokenFor(users[0].id, "USER");
+  tokenB = tokenFor(users[1].id, "USER");
 
   server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
@@ -214,10 +214,7 @@ describe("profile API authorization", { skip: !hasDatabase && "no DATABASE_URL" 
       },
     });
     sparseUserId = sparse.id;
-    const sparseToken = jwt.sign(
-      { id: sparse.id, role: "USER" },
-      process.env.USERSECRETKEY,
-    );
+    const sparseToken = tokenFor(sparse.id, "USER");
 
     const res = await apiFetch("/profile", { token: sparseToken });
     assert.equal(res.status, 200);

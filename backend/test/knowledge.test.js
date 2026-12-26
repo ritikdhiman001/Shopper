@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import jwt from "jsonwebtoken";
+import { tokenFor as signToken } from "./helpers/tokens.js";
 
 import app from "../app.js";
 import { DEFAULT_KNOWLEDGE_DIR } from "../src/knowledge/config.js";
@@ -490,10 +490,7 @@ describe("knowledge admin API", () => {
   let root;
   const previousDir = process.env.KNOWLEDGE_BASE_DIR;
 
-  const tokenFor = (role = "ADMIN") =>
-    jwt.sign({ id: "admin-1", role }, process.env.USERSECRETKEY, {
-      expiresIn: "1h",
-    });
+  const tokenFor = (role = "ADMIN") => signToken("admin-1", role);
 
   const json = async (pathname, { method = "GET", body, token } = {}) => {
     const res = await fetch(`${baseUrl}${pathname}`, {

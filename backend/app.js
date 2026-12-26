@@ -2,43 +2,20 @@ import express from "express";
 import routes from "./src/routes/Route.js";
 import cors from "cors";
 import dotenv from "dotenv/config";
+import { corsOptions } from "./src/config/cors.js";
+import { securityHeaders } from "./src/middleware/securityHeaders.js";
 
 const app = express();
 
-const allowedOrigins = (process.env.CLIENT_ORIGINS || "")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+// Do not advertise the server technology.
+app.disable("x-powered-by");
 
-const isProduction = process.env.NODE_ENV === "production";
+app.use(securityHeaders);
 
-if (isProduction && !allowedOrigins.length) {
-  console.warn(
-    "[cors] CLIENT_ORIGINS is not set. Every origin is currently allowed. " +
-      "Set CLIENT_ORIGINS to a comma separated allow-list before going live.",
-  );
-}
-
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Same-origin requests and non-browser clients (curl, health checks)
-      // send no Origin header.
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.length) {
-        // `false` sends no CORS headers, so the browser blocks the response.
-        return callback(null, allowedOrigins.includes(origin));
-      }
-      // No allow-list configured — allow any origin. The API authenticates
-      // with a bearer token rather than cookies, so there is no ambient
-      // credential for another site to ride on.
-      return callback(null, true);
-    },
-    // The storefront authenticates with `Authorization: Bearer <jwt>`.
-    // Cookies are never used, so cross-origin credentials are not needed.
-    credentials: false,
-  }),
-);
+// The storefront runs on a different origin, so CORS has to be explicit.
+// `corsOptions()` reads the allow list from `CLIENT_ORIGINS` on every request
+// and refuses unknown origins in production.
+app.use(cors(corsOptions()));
 
 // Behind a proxy the client IP arrives in X-Forwarded-For; the rate limiter
 // needs it to key buckets per client instead of per proxy.
@@ -78,17 +55,36 @@ app.use("/api", (req, res) => {
 });
 
 // Global error handler (multer + unexpected errors)
+const MULTER_MESSAGES = {
+  LIMIT_FILE_SIZE: "Image is too large",
+  LIMIT_FILE_COUNT: "Too many images uploaded",
+  LIMIT_UNEXPECTED_FILE: "Unexpected file field",
+  LIMIT_PART_COUNT: "Too many parts in the upload",
+  LIMIT_FIELD_COUNT: "Too many fields in the upload",
+};
+
 app.use((error, req, res, next) => {
-  const status = error.status || 500;
+  if (MULTER_MESSAGES[error.code]) {
+    return res.status(400).json({
+      success: false,
+      message: MULTER_MESSAGES[error.code],
+    });
+  }
+
+  const status = Number(error.status) || 500;
   if (status >= 500) {
     console.error("Unhandled error:", error);
+    // Internal details stay in the server log — the client only learns that
+    // the request could not be completed.
+    return res.status(status).json({
+      success: false,
+      message: "Something went wrong",
+    });
   }
-  res.status(status).json({
+
+  return res.status(status).json({
     success: false,
-    message:
-      error.code === "LIMIT_FILE_SIZE"
-        ? "Image is too large"
-        : error.message || "Something went wrong",
+    message: error.message || "Request could not be processed",
   });
 });
 

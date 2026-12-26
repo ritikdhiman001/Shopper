@@ -1,6 +1,6 @@
 import { describe, it, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import jwt from "jsonwebtoken";
+import { tokenFor } from "./helpers/tokens.js";
 
 import prisma from "../PrismaClient.js";
 import app from "../app.js";
@@ -9,7 +9,7 @@ process.env.USERSECRETKEY = process.env.USERSECRETKEY || "test-secret";
 
 const USER_ID = "user-test";
 const AUTH = {
-  Authorization: `Bearer ${jwt.sign({ id: USER_ID, role: "USER" }, process.env.USERSECRETKEY)}`,
+  Authorization: `Bearer ${tokenFor(USER_ID, "USER")}`,
 };
 
 let server;
@@ -211,10 +211,7 @@ describe("payment idempotency", () => {
     });
     assert.equal(first.status, 201);
 
-    const otherToken = jwt.sign(
-      { id: "user-other", role: "USER" },
-      process.env.USERSECRETKEY,
-    );
+    const otherToken = tokenFor("user-other", "USER");
     const res = await postPayment(
       { orderId: "ORD-OWNED", method: "cod", items: [{ id: "p1", qty: 1 }] },
       { Authorization: `Bearer ${otherToken}` },

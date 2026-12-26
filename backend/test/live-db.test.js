@@ -7,7 +7,7 @@
  */
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import jwt from "jsonwebtoken";
+import { tokenFor } from "./helpers/tokens.js";
 
 import prisma from "../PrismaClient.js";
 import app from "../app.js";
@@ -54,7 +54,7 @@ const post = (path, body, headers = {}) =>
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${jwt.sign({ id: `${RUN_ID}-buyer`, role: "USER" }, process.env.USERSECRETKEY)}`,
+      Authorization: `Bearer ${tokenFor(`${RUN_ID}-buyer`, "USER")}`,
       ...headers,
     },
     body: JSON.stringify(body),
@@ -408,10 +408,7 @@ describe("live database: authentication", { skip: !hasDatabase && "no DATABASE_U
     const admin = await prisma.user.findFirst({ where: { role: "ADMIN" } });
     assert.ok(admin, "the database needs at least one admin account");
 
-    const jwt = (await import("jsonwebtoken")).default;
-    const token = jwt.sign({ id: admin.id, role: admin.role }, process.env.USERSECRETKEY, {
-      expiresIn: "5m",
-    });
+    const token = tokenFor(admin.id, admin.role);
 
     const res = await fetch(`${baseUrl}/api/admin/users`, {
       headers: { Authorization: `Bearer ${token}` },

@@ -1,6 +1,6 @@
 import { describe, it, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import jwt from "jsonwebtoken";
+import { tokenFor } from "./helpers/tokens.js";
 
 import app from "../app.js";
 import prisma from "../PrismaClient.js";
@@ -32,11 +32,7 @@ const getJson = async (path, headers = {}) => {
 
 const adminHeaders = () => {
   if (!process.env.USERSECRETKEY) return null;
-  const token = jwt.sign(
-    { id: "test-admin", role: "ADMIN" },
-    process.env.USERSECRETKEY,
-    { expiresIn: "5m" },
-  );
+  const token = tokenFor("test-admin", "ADMIN");
   return { Authorization: `Bearer ${token}` };
 };
 
@@ -155,11 +151,7 @@ describe("analytics route protection", () => {
   });
 
   it("rejects a non-admin token", { skip: !process.env.USERSECRETKEY }, async () => {
-    const token = jwt.sign(
-      { id: "u1", role: "USER" },
-      process.env.USERSECRETKEY,
-      { expiresIn: "5m" },
-    );
+    const token = tokenFor("u1", "USER");
     const { status } = await getJson("/api/admin/analytics", {
       Authorization: `Bearer ${token}`,
     });
