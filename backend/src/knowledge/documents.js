@@ -26,6 +26,16 @@ export class KnowledgeError extends Error {
 
 const toText = (value) => String(value ?? "").trim();
 
+/** Customer-visible knowledge is public; admin notes are scoped to admins. */
+export const KNOWLEDGE_SCOPES = ["public", "admin"];
+export const DEFAULT_SCOPE = "public";
+
+/** Coerces an unknown scope to a valid one, defaulting to public. */
+export const normaliseScope = (value) => {
+  const scope = toText(value).toLowerCase();
+  return scope === "admin" ? "admin" : DEFAULT_SCOPE;
+};
+
 const stripNewlines = (value) => toText(value).replace(/[\r\n]+/g, " ");
 
 const parseTags = (value) => {
@@ -76,10 +86,11 @@ export const parseFrontMatter = (raw) => {
   return { meta, content };
 };
 
-const serialiseDocument = ({ title, summary, tags, updated }, content) => {
+const serialiseDocument = ({ title, summary, tags, scope, updated }, content) => {
   const lines = ["---", `title: ${title}`];
   if (summary) lines.push(`summary: ${summary}`);
   if (tags.length) lines.push(`tags: [${tags.join(", ")}]`);
+  if (scope && scope !== DEFAULT_SCOPE) lines.push(`scope: ${scope}`);
   lines.push(`updated: ${updated || new Date().toISOString().slice(0, 10)}`);
   lines.push("---", "");
   return `${lines.join("\n")}\n${content.trim()}\n`;
@@ -152,7 +163,7 @@ const validateTag = (tag) => {
   return value;
 };
 
-const validatePayload = ({ title, summary, tags, content }) => {
+const validatePayload = ({ title, summary, tags, content, scope }) => {
   const cleanTitle = stripNewlines(title);
   if (!cleanTitle) {
     throw new KnowledgeError("Title is required", 400);
@@ -194,6 +205,7 @@ const validatePayload = ({ title, summary, tags, content }) => {
     title: cleanTitle,
     summary: cleanSummary,
     tags: [...new Set(cleanTags)],
+    scope: normaliseScope(scope),
     content,
   };
 };
@@ -246,6 +258,7 @@ export const readAllDocuments = async (root = getKnowledgeDir()) => {
       title: meta.title || id,
       summary: meta.summary || "",
       tags: parseTags(meta.tags),
+      scope: normaliseScope(meta.scope),
       updated: meta.updated || null,
       content,
       bytes: stat.size,
@@ -279,6 +292,7 @@ export const readDocument = async (value, root = getKnowledgeDir()) => {
     title: meta.title || id,
     summary: meta.summary || "",
     tags: parseTags(meta.tags),
+    scope: normaliseScope(meta.scope),
     updated: meta.updated || null,
     content,
     bytes: stat.size,
@@ -348,6 +362,7 @@ export const updateDocument = async (
     title: payload.title ?? existing.title,
     summary: payload.summary ?? existing.summary,
     tags: payload.tags ?? existing.tags,
+    scope: payload.scope ?? existing.scope,
     content: payload.content ?? existing.content,
   });
 

@@ -27,7 +27,7 @@ Orders are dispatched within 24 hours and delivery typically takes 2–4 busines
 
 ## How do I track my order?
 
-Signed-in shoppers can see their orders and each order's status on the orders page. Statuses run from placed through confirmed, processing, shipped and out for delivery to delivered.
+Signed-in shoppers can see their orders, each order's status, the courier and tracking number, and the estimated delivery date on the orders page. Statuses run from placed through confirmed, processing, packed, shipped and out for delivery to delivered. Guests can use the Track Order form with the order number and the email used at checkout.
 
 ## What is the return policy?
 

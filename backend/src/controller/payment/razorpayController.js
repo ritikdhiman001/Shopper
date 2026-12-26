@@ -17,6 +17,11 @@ import {
   findOrderByCheckoutId,
 } from "../../lib/orders.js";
 import {
+  normaliseCountry,
+  normalisePhone,
+  validateDelivery,
+} from "../../lib/validation.js";
+import {
   digestBody,
   getPublicKeyId,
   getRazorpayClient,
@@ -49,13 +54,17 @@ const cleanDelivery = (delivery = {}) => {
   const take = (value, max = 200) =>
     value ? String(value).trim().slice(0, max) : null;
 
+  const phone = normalisePhone(delivery.phone);
+  const country = normaliseCountry(delivery.country);
+
   return {
     name: take(delivery.name, 120),
-    phone: take(delivery.phone, 20),
+    phone: phone || null,
     address: take(delivery.address),
     city: take(delivery.city, 120),
     state: take(delivery.state, 120),
     zip: take(delivery.zip, 12),
+    country: country || null,
   };
 };
 
@@ -323,6 +332,12 @@ export const createRazorpayOrder = async (req, res) => {
     }
 
     const deliveryDetails = cleanDelivery(delivery);
+
+    // The browser validates these too, but a crafted request must be refused.
+    const deliveryError = validateDelivery(deliveryDetails);
+    if (deliveryError) {
+      return res.status(400).json({ success: false, message: deliveryError });
+    }
 
     // A new attempt supersedes whatever the previous attempt did to this
     // order, so the payment row is reset and starts a fresh cycle. A payment

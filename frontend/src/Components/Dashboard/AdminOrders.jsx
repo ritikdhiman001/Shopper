@@ -5,11 +5,13 @@ import {
   Package,
   PackageSearch,
   Search,
+  Truck,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import {
   getAdminOrders,
   handleAdminAuthFailure,
+  updateAdminOrderShipment,
   updateAdminOrderStatus,
 } from "../../lib/api";
 import {
@@ -19,6 +21,9 @@ import {
   ORDER_TIMELINE,
   paymentMethodLabel,
 } from "../../lib/format";
+import { normaliseShipmentForm } from "../../lib/orderTracking";
+import { fieldClass } from "../UI/Primitives";
+import OrderTracking from "../Orders/OrderTracking";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { optimizeImage } from "../../lib/image";
 
@@ -28,6 +33,7 @@ const STATUS_OPTIONS = [
   "PLACED",
   "CONFIRMED",
   "PROCESSING",
+  "PACKED",
   "SHIPPED",
   "OUT_FOR_DELIVERY",
   "DELIVERED",
@@ -36,15 +42,127 @@ const STATUS_OPTIONS = [
 
 const statusMeta = (status) => ORDER_STATUS[status] || ORDER_STATUS.PLACED;
 
-const stageIndexOf = (status) =>
-  status === "PACKED" ? ORDER_TIMELINE.indexOf("PROCESSING") : ORDER_TIMELINE.indexOf(status);
-
 /** The statuses an order may legitimately move to. */
 const nextStatuses = (status) => {
   if (!status || status === "DELIVERED" || status === "CANCELLED") return [];
-  const index = stageIndexOf(status);
+  const index = ORDER_TIMELINE.indexOf(status);
   const forward = index >= 0 ? ORDER_TIMELINE.slice(index + 1) : ORDER_TIMELINE;
   return [...forward, "CANCELLED"];
+};
+
+const toDateInput = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+};
+
+/** Inline form for courier, tracking link and estimated delivery. */
+const ShipmentEditor = ({ order, busy, onSave }) => {
+  const [form, setForm] = useState(() => ({
+    courierName: order.shipment?.courierName || "",
+    trackingNumber: order.shipment?.trackingNumber || "",
+    trackingUrl: order.shipment?.trackingUrl || "",
+    estimatedDelivery: toDateInput(order.shipment?.estimatedDelivery),
+  }));
+  const [error, setError] = useState("");
+
+  const update = (key) => (event) =>
+    setForm((prev) => ({ ...prev, [key]: event.target.value }));
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const parsed = normaliseShipmentForm(form);
+    if (parsed.error) {
+      setError(parsed.error);
+      return;
+    }
+    setError("");
+    await onSave(order, parsed.data);
+  };
+
+  const disabled = busy || order.status === "CANCELLED";
+
+  return (
+    <div className="mt-4 rounded-xl border border-line bg-surface p-3">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+        <Truck size={13} className="text-brand-text" /> Shipment details
+      </p>
+      <form onSubmit={submit} className="mt-2 grid gap-2.5 sm:grid-cols-2">
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-faint">
+            Courier
+          </span>
+          <input
+            value={form.courierName}
+            onChange={update("courierName")}
+            maxLength={80}
+            disabled={disabled}
+            placeholder="Blue Dart"
+            className={fieldClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-faint">
+            Tracking number
+          </span>
+          <input
+            value={form.trackingNumber}
+            onChange={update("trackingNumber")}
+            maxLength={80}
+            disabled={disabled}
+            placeholder="BD-123456"
+            className={fieldClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1 sm:col-span-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-faint">
+            Tracking URL
+          </span>
+          <input
+            value={form.trackingUrl}
+            onChange={update("trackingUrl")}
+            disabled={disabled}
+            placeholder="https://courier.example/track/BD-123456"
+            className={fieldClass}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-faint">
+            Estimated delivery
+          </span>
+          <input
+            type="date"
+            value={form.estimatedDelivery}
+            onChange={update("estimatedDelivery")}
+            disabled={disabled}
+            className={fieldClass}
+          />
+        </label>
+        <div className="flex items-end">
+          <button
+            type="submit"
+            disabled={disabled}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? (
+              <>
+                <LoaderCircle size={15} className="animate-spin" /> Saving…
+              </>
+            ) : (
+              "Save shipment"
+            )}
+          </button>
+        </div>
+      </form>
+      {error ? (
+        <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p>
+      ) : order.status === "CANCELLED" ? (
+        <p className="mt-1.5 text-xs text-muted">
+          Shipment details cannot be added to a cancelled order.
+        </p>
+      ) : null}
+    </div>
+  );
 };
 
 const AdminOrders = () => {
@@ -60,6 +178,7 @@ const AdminOrders = () => {
   const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
   const [busyId, setBusyId] = useState("");
+  const [shipmentBusyId, setShipmentBusyId] = useState("");
   const [openId, setOpenId] = useState("");
 
   useEffect(() => {
@@ -115,6 +234,27 @@ const AdminOrders = () => {
     }
   };
 
+  const saveShipment = async (order, payload) => {
+    setShipmentBusyId(order.id);
+    try {
+      const res = await updateAdminOrderShipment(order.id, payload);
+      const updated = res?.data;
+      if (updated) {
+        setData((prev) =>
+          prev.map((row) => (row.id === order.id ? { ...row, ...updated } : row)),
+        );
+      }
+      toast.success("Shipment details saved");
+      return true;
+    } catch (err) {
+      if (handleAdminAuthFailure(err)) return false;
+      toast.error(err.message || "Could not save shipment details");
+      return false;
+    } finally {
+      setShipmentBusyId("");
+    }
+  };
+
   const total = pagination?.total ?? data.length;
   const totalPages = Math.max(1, Math.ceil(total / LIMIT));
 
@@ -134,7 +274,7 @@ const AdminOrders = () => {
             Orders
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Search every order, follow its timeline and move it through
+            Search every order, add shipment details and move it through
             fulfilment.
           </p>
         </div>
@@ -155,7 +295,7 @@ const AdminOrders = () => {
           <input
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            placeholder="Search order number, name, email…"
+            placeholder="Search order, name, email, tracking…"
             aria-label="Search orders"
             className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm text-ink outline-none focus:border-ink"
           />
@@ -254,8 +394,10 @@ const AdminOrders = () => {
                       open={open}
                       options={options}
                       busy={busyId === order.id}
+                      shipmentBusy={shipmentBusyId === order.id}
                       onToggle={() => setOpenId(open ? "" : order.id)}
                       onChange={(next) => changeStatus(order, next)}
+                      onSaveShipment={saveShipment}
                     />
                   );
                 })}
@@ -300,8 +442,10 @@ const FragmentRow = ({
   open,
   options,
   busy,
+  shipmentBusy,
   onToggle,
   onChange,
+  onSaveShipment,
 }) => (
   <>
     <tr className="align-top hover:bg-mist/30">
@@ -310,6 +454,15 @@ const FragmentRow = ({
           {order.orderNumber || order.id}
         </p>
         <p className="text-xs text-faint">{formatDate(order.createdAt)}</p>
+        {order.shipment?.trackingNumber ? (
+          <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-muted">
+            <Truck size={11} className="text-brand-text" />
+            {order.shipment.courierName
+              ? `${order.shipment.courierName} · `
+              : ""}
+            {order.shipment.trackingNumber}
+          </p>
+        ) : null}
       </td>
       <td className="px-4 py-3">
         <p className="font-medium text-ink">
@@ -404,26 +557,17 @@ const FragmentRow = ({
                   {order.address}
                 </p>
               ) : null}
+
+              <ShipmentEditor
+                key={order.id}
+                order={order}
+                busy={shipmentBusy}
+                onSave={onSaveShipment}
+              />
             </div>
+
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                Timeline
-              </p>
-              <ol className="mt-2 space-y-2">
-                {(order.events || []).map((event) => (
-                  <li
-                    key={event.id}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 text-xs"
-                  >
-                    <span className="font-semibold text-ink">
-                      {statusMeta(event.status).label}
-                    </span>
-                    <span className="text-faint">
-                      {formatDate(event.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <OrderTracking order={order} />
             </div>
           </div>
         </td>

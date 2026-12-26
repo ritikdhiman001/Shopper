@@ -2,6 +2,13 @@ import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
 import { findUserByEmail, normaliseEmail } from "../../lib/email.js";
 import { notify } from "../../lib/notifications.js";
+import {
+  normaliseName,
+  normalisePhone,
+  validateAddress,
+  validateName,
+  validatePhone,
+} from "../../lib/validation.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -9,13 +16,14 @@ import jwt from "jsonwebtoken";
 export const registerUser = async (req, res) => {
   const { name, phone, address, email, password } = req.body;
 
-  const trimmedName = String(name || "").trim();
+  const trimmedName = normaliseName(name);
   const trimmedEmail = normaliseEmail(email);
-  const trimmedPhone = String(phone || "").replace(/\s/g, "");
+  const trimmedPhone = normalisePhone(phone);
   const trimmedAddress = String(address || "").trim();
 
-  if (!trimmedName) {
-    return res.status(400).json({ success: false, message: "Fill The Name" });
+  const nameError = validateName(trimmedName);
+  if (nameError) {
+    return res.status(400).json({ success: false, message: nameError });
   }
   if (!trimmedEmail) {
     return res.status(400).json({ success: false, message: "Fill The Email" });
@@ -25,13 +33,13 @@ export const registerUser = async (req, res) => {
       .status(400)
       .json({ success: false, message: "Enter a valid email address" });
   }
-  if (!trimmedAddress) {
-    return res.status(400).json({ success: false, message: "Fill The Address" });
+  const addressError = validateAddress(trimmedAddress);
+  if (addressError) {
+    return res.status(400).json({ success: false, message: addressError });
   }
-  if (!/^\d{10}$/.test(trimmedPhone)) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Enter a valid 10-digit phone number" });
+  const phoneError = validatePhone(trimmedPhone);
+  if (phoneError) {
+    return res.status(400).json({ success: false, message: phoneError });
   }
   if (!password) {
     return res.status(400).json({ success: false, message: "Fill The Password" });
@@ -209,13 +217,14 @@ export const updateUser = async (req, res) => {
   const { id } = req.params;
   const { name, email, address, phone } = req.body;
 
-  const trimmedName = String(name || "").trim();
+  const trimmedName = normaliseName(name);
   const trimmedEmail = normaliseEmail(email);
   const trimmedAddress = String(address || "").trim();
-  const trimmedPhone = String(phone || "").replace(/\s/g, "");
+  const trimmedPhone = normalisePhone(phone);
 
-  if (!trimmedName) {
-    return res.status(400).json({ success: false, message: "Fill The Name" });
+  const nameError = validateName(trimmedName);
+  if (nameError) {
+    return res.status(400).json({ success: false, message: nameError });
   }
   if (!trimmedEmail) {
     return res.status(400).json({ success: false, message: "Fill The Email" });
@@ -225,13 +234,13 @@ export const updateUser = async (req, res) => {
       .status(400)
       .json({ success: false, message: "Enter a valid email address" });
   }
-  if (!trimmedAddress) {
-    return res.status(400).json({ success: false, message: "Fill The Address" });
+  const addressError = validateAddress(trimmedAddress);
+  if (addressError) {
+    return res.status(400).json({ success: false, message: addressError });
   }
-  if (!/^\d{10}$/.test(trimmedPhone)) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Enter a valid 10-digit phone number" });
+  const phoneError = validatePhone(trimmedPhone);
+  if (phoneError) {
+    return res.status(400).json({ success: false, message: phoneError });
   }
 
   try {

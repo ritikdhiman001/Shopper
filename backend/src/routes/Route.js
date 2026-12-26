@@ -63,6 +63,7 @@ import {
   listAdminOrders,
   listMyOrders,
   trackOrder,
+  updateOrderShipment,
   updateOrderStatus,
 } from "../controller/order/orderController.js";
 import {
@@ -254,6 +255,12 @@ routes.put(
   authMiddleware,
   adminMiddleware,
   updateOrderStatus,
+);
+routes.put(
+  "/admin/orders/:id/shipment",
+  authMiddleware,
+  adminMiddleware,
+  updateOrderShipment,
 );
 
 // Payments — purchasing requires a signed-in account. Browsing stays public,

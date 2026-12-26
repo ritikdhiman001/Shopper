@@ -44,6 +44,7 @@ const pickPayload = (body = {}) => ({
   title: body.title,
   summary: body.summary,
   tags: body.tags,
+  scope: body.scope,
   content: body.content,
   updated: body.updated,
 });
@@ -128,7 +129,11 @@ export const deleteKnowledgeDocument = async (req, res) => {
 export const searchKnowledgeDocuments = async (req, res) => {
   try {
     const query = req.query.q ?? req.body?.q ?? req.body?.query;
-    const result = await searchKnowledge(query, { root: getKnowledgeDir() });
+    const scope = req.query.scope === "public" ? "public" : "all";
+    const result = await searchKnowledge(query, {
+      root: getKnowledgeDir(),
+      scope,
+    });
     return res.status(200).json({
       success: true,
       data: {

@@ -18,7 +18,18 @@ import {
   paymentMethodLabel,
 } from "../lib/format";
 import { Button, Container, Spinner } from "../Components/UI/Primitives";
+import PhoneInput from "../Components/UI/PhoneInput";
+import CountrySelect from "../Components/UI/CountrySelect";
 import { optimizeImage } from "../lib/image";
+import {
+  validateName,
+  validateEmail,
+  validatePhoneE164,
+  validateAddress,
+  validateRegion,
+  validatePostal,
+} from "../lib/validation";
+import { findCountry, DEFAULT_COUNTRY } from "../lib/countries";
 import {
   createPayment,
   createRazorpayOrder,
@@ -48,6 +59,7 @@ const EMPTY_FORM = {
   city: "",
   state: "",
   zip: "",
+  country: DEFAULT_COUNTRY,
 };
 
 export const Checkout = () => {
@@ -118,13 +130,18 @@ export const Checkout = () => {
 
   const validateDelivery = () => {
     const next = {};
-    if (!form.fullName.trim()) next.fullName = "Name is required";
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = "Enter a valid email";
-    if (!/^\d{10}$/.test(form.phone.replace(/\s/g, "")))
-      next.phone = "Enter a 10-digit phone";
-    if (!form.address.trim()) next.address = "Address is required";
-    if (!form.city.trim()) next.city = "City is required";
-    if (!/^\d{4,6}$/.test(form.zip.trim())) next.zip = "Enter a valid PIN code";
+    const nameError = validateName(form.fullName, { label: "Full name" });
+    if (nameError) next.fullName = nameError;
+    const emailError = validateEmail(form.email);
+    if (emailError) next.email = emailError;
+    const phoneError = validatePhoneE164(form.phone);
+    if (phoneError) next.phone = phoneError;
+    const addressError = validateAddress(form.address);
+    if (addressError) next.address = addressError;
+    const cityError = validateRegion(form.city, "City");
+    if (cityError) next.city = cityError;
+    const postalError = validatePostal(form.zip, form.country);
+    if (postalError) next.zip = postalError;
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -152,6 +169,7 @@ export const Checkout = () => {
         city: form.city,
         state: form.state,
         zip: form.zip,
+        country: form.country,
       };
 
       if (payment === "cod") {
@@ -226,7 +244,7 @@ export const Checkout = () => {
       payment: "cod",
       paymentLabel: paymentMethodLabel("cod"),
       paymentStatus: paymentResult ? "RECORDED" : "UNRECORDED",
-      address: `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
+      address: `${form.address}, ${form.city}, ${form.state} ${form.zip}, ${findCountry(form.country)?.name || "India"}`,
       // Store the server-calculated total so the receipt matches what was
       // actually charged.
       total:
@@ -312,7 +330,7 @@ export const Checkout = () => {
           payment,
           paymentLabel: paymentMethodLabel(payment),
           paymentStatus: settled ? "PAID" : "PENDING",
-          address: `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
+          address: `${form.address}, ${form.city}, ${form.state} ${form.zip}, ${findCountry(form.country)?.name || "India"}`,
           total:
             verified?.data?.total != null ? verified.data.total : total,
         });
@@ -432,21 +450,18 @@ export const Checkout = () => {
                   ) : null}
                 </div>
                 <div>
-                  <label htmlFor="co-phone" className="sr-only">
-                    Phone number
-                  </label>
-                  <input
+                  <PhoneInput
                     id="co-phone"
-                    className={field}
-                    placeholder="Phone number"
-                    inputMode="numeric"
-                    autoComplete="tel"
+                    label="Phone number"
                     value={form.phone}
-                    onChange={set("phone")}
+                    onChange={(next) => {
+                      setForm((prev) => ({ ...prev, phone: next }));
+                      setErrors((prev) => ({ ...prev, phone: "" }));
+                    }}
+                    error={errors.phone}
+                    required
+                    autoComplete="tel"
                   />
-                  {errors.phone ? (
-                    <p className="mt-1 text-xs text-red-600">{errors.phone}</p>
-                  ) : null}
                 </div>
                 <div className="sm:col-span-2">
                   <label htmlFor="co-address" className="sr-only">
@@ -494,14 +509,27 @@ export const Checkout = () => {
                   />
                 </div>
                 <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
+                    Country
+                  </label>
+                  <CountrySelect
+                    id="co-country"
+                    value={form.country}
+                    onChange={(code) => {
+                      setForm((prev) => ({ ...prev, country: code }));
+                      setErrors((prev) => ({ ...prev, zip: "" }));
+                    }}
+                    ariaLabel="Delivery country"
+                  />
+                </div>
+                <div>
                   <label htmlFor="co-zip" className="sr-only">
-                    PIN code
+                    Postal code
                   </label>
                   <input
                     id="co-zip"
                     className={field}
-                    placeholder="PIN code"
-                    inputMode="numeric"
+                    placeholder="Postal code"
                     autoComplete="postal-code"
                     value={form.zip}
                     onChange={set("zip")}
@@ -583,7 +611,8 @@ export const Checkout = () => {
                   {form.fullName} · {form.phone}
                 </p>
                 <p className="text-sm text-muted">
-                  {form.address}, {form.city}, {form.state} {form.zip}
+                  {form.address}, {form.city}, {form.state} {form.zip},{" "}
+                  {findCountry(form.country)?.name || "India"}
                 </p>
               </div>
 

@@ -12,9 +12,10 @@ Shopper is an online store for everyday essentials and trend-led fashion for men
 ## Browsing and shopping
 
 - Shop by collection from the category pages or browse everything on the shop page.
-- Product pages include sizes, descriptions, reviews and delivery and returns information.
+- Product pages include a description, price, customer reviews and delivery and returns information.
 - Wishlist, compare and search help you narrow down what you want.
 - Prices are shown in Indian rupees (₹).
+- You can ask the shopping assistant to show products and current prices; it always reads the live catalogue rather than quoting remembered prices.
 
 ## Placing an order
 

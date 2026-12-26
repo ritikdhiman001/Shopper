@@ -26,6 +26,19 @@ export const formatDate = (value) =>
     year: "numeric",
   });
 
+export const formatDateTime = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
 export const CATEGORY_LABELS = {
   MEN: "Men",
   WOMEN: "Women",
@@ -66,10 +79,9 @@ export const ORDER_STATUS = {
     label: "Processing",
     tone: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
   },
-  // Legacy local orders used PACKED; kept so old receipts still render.
   PACKED: {
     label: "Packed",
-    tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+    tone: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
   },
   SHIPPED: {
     label: "Shipped",
@@ -94,6 +106,7 @@ export const ORDER_TIMELINE = [
   "PLACED",
   "CONFIRMED",
   "PROCESSING",
+  "PACKED",
   "SHIPPED",
   "OUT_FOR_DELIVERY",
   "DELIVERED",
@@ -101,7 +114,6 @@ export const ORDER_TIMELINE = [
 
 /** Current position on the timeline (-1 for cancelled orders). */
 export const orderStage = (status) => {
-  if (status === "PACKED") return ORDER_TIMELINE.indexOf("PROCESSING");
   if (status === "CANCELLED") return -1;
   return ORDER_TIMELINE.indexOf(status);
 };

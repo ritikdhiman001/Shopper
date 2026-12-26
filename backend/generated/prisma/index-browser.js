@@ -223,6 +223,12 @@ exports.Prisma.OrderScalarFieldEnum = {
   state: 'state',
   zip: 'zip',
   status: 'status',
+  courierName: 'courierName',
+  trackingNumber: 'trackingNumber',
+  trackingUrl: 'trackingUrl',
+  estimatedDelivery: 'estimatedDelivery',
+  shippedAt: 'shippedAt',
+  deliveredAt: 'deliveredAt',
   subtotal: 'subtotal',
   discount: 'discount',
   shipping: 'shipping',
@@ -254,6 +260,19 @@ exports.Prisma.OrderEventScalarFieldEnum = {
   status: 'status',
   message: 'message',
   actor: 'actor',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.EmailLogScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  type: 'type',
+  recipient: 'recipient',
+  subject: 'subject',
+  body: 'body',
+  status: 'status',
+  dedupeKey: 'dedupeKey',
+  sentAt: 'sentAt',
   createdAt: 'createdAt'
 };
 
@@ -321,6 +340,7 @@ exports.OrderStatus = exports.$Enums.OrderStatus = {
   PLACED: 'PLACED',
   CONFIRMED: 'CONFIRMED',
   PROCESSING: 'PROCESSING',
+  PACKED: 'PACKED',
   SHIPPED: 'SHIPPED',
   OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
   DELIVERED: 'DELIVERED',
@@ -344,6 +364,7 @@ exports.Prisma.ModelName = {
   Order: 'Order',
   OrderItem: 'OrderItem',
   OrderEvent: 'OrderEvent',
+  EmailLog: 'EmailLog',
   Review: 'Review'
 };
 

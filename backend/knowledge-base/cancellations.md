@@ -15,4 +15,4 @@ Once an order has been delivered it can no longer be cancelled. If the item is n
 
 ## Order status
 
-Orders move through these statuses: placed, confirmed, processing, shipped, out for delivery and delivered. A cancelled order shows as cancelled and is not delivered.
+Orders move through these statuses: placed, confirmed, processing, packed, shipped, out for delivery and delivered. A cancelled order shows as cancelled and is not delivered.

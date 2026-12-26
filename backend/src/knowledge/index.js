@@ -46,6 +46,7 @@ const SYNONYM_GROUPS = [
   ["account", "signup", "signin", "login", "register", "registration"],
   ["free", "freeship"],
   ["delivered", "arrived", "arrival"],
+  ["product", "products", "catalog", "catalogue", "clothes", "clothing", "apparel", "fashion", "item", "items", "dress", "dresses", "shirt", "shirts", "jeans", "top", "tops", "shoe", "shoes"],
 ];
 
 const IRREGULAR = {
@@ -127,6 +128,7 @@ const countTokens = (tokens) => {
 const sectionChunks = (document) => {
   const lines = document.content.split("\n");
   const chunks = [];
+  const scope = document.scope || "public";
   let heading = "Overview";
   let buffer = [];
 
@@ -137,6 +139,7 @@ const sectionChunks = (document) => {
         docId: document.id,
         docTitle: document.title,
         section: heading,
+        scope,
         text,
       });
     }
@@ -160,6 +163,7 @@ const sectionChunks = (document) => {
       docId: document.id,
       docTitle: document.title,
       section: "Overview",
+      scope,
       text: document.content.trim(),
     });
   }
@@ -231,6 +235,11 @@ const buildIndex = async (root) => {
     for (const term of documentVocabulary) {
       docFrequency.set(term, (docFrequency.get(term) || 0) + 1);
     }
+
+    // Kept so a scoped search can recompute document frequency over just the
+    // documents it is allowed to see (e.g. public-only for the shopper bot).
+    document.vocabulary = documentVocabulary;
+    document.scope = document.scope || "public";
 
     chunks.push(...documentParts);
   }
@@ -311,8 +320,11 @@ const snippetFor = (text, queryTerms) => {
 /**
  * Finds the chunks most likely to answer a question.
  *
+ * `scope` limits the corpus: the customer-facing assistant only ever searches
+ * `public` documents, while admin tooling may search `admin` or `all`.
+ *
  * @param {string} question
- * @param {{ root?: string, limit?: number }} [options]
+ * @param {{ root?: string, limit?: number, scope?: "public"|"admin"|"all" }} [options]
  * @returns {Promise<{
  *   query: string,
  *   hasAnswer: boolean,
@@ -323,7 +335,10 @@ const snippetFor = (text, queryTerms) => {
  *   }>
  * }>}
  */
-export const searchKnowledge = async (question, { root, limit = 4 } = {}) => {
+export const searchKnowledge = async (
+  question,
+  { root, limit = 4, scope = "public" } = {},
+) => {
   const query = String(question ?? "").trim();
   if (!query || query.length > 500) {
     return {
@@ -341,11 +356,28 @@ export const searchKnowledge = async (question, { root, limit = 4 } = {}) => {
   }
 
   const index = await getKnowledgeIndex(root);
-  if (!index.chunks.length) {
+
+  const inScope = (value) =>
+    scope === "all" ? true : (value || "public") === scope;
+  const scopedChunks = index.chunks.filter((chunk) => inScope(chunk.scope));
+  if (!scopedChunks.length) {
     return { query, hasAnswer: false, reason: "no-knowledge", matches: [] };
   }
 
-  const total = index.documents.length || 1;
+  const scopedDocuments = index.documents.filter((document) =>
+    inScope(document.scope),
+  );
+
+  // Document frequency must be recomputed over the scoped corpus so admin
+  // documents never influence relevance or the unknown-term guard.
+  const docFrequency = new Map();
+  for (const document of scopedDocuments) {
+    for (const term of document.vocabulary || []) {
+      docFrequency.set(term, (docFrequency.get(term) || 0) + 1);
+    }
+  }
+
+  const total = scopedDocuments.length || 1;
 
   // A term that appears nowhere in the corpus means the question is asking
   // about something Shopper has no documented answer for (gift cards,
@@ -353,14 +385,14 @@ export const searchKnowledge = async (question, { root, limit = 4 } = {}) => {
   // rather than answer from a partially matching, unrelated document.
   const unknownTerms = uniqueQueryTerms.filter((term) => {
     for (const variant of expand(term)) {
-      if ((index.docFrequency.get(variant) || 0) > 0) return false;
+      if ((docFrequency.get(variant) || 0) > 0) return false;
     }
     return true;
   });
 
   const scored = [];
 
-  for (const chunk of index.chunks) {
+  for (const chunk of scopedChunks) {
     let score = 0;
     const matched = new Set();
 
@@ -369,7 +401,7 @@ export const searchKnowledge = async (question, { root, limit = 4 } = {}) => {
         const tf = chunk.counts.get(variant) || 0;
         if (!tf) continue;
         matched.add(term);
-        const df = index.docFrequency.get(variant) || 1;
+        const df = docFrequency.get(variant) || 1;
         score +=
           idf(df, total) *
           ((tf * (K1 + 1)) /

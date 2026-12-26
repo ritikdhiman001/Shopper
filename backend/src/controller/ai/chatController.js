@@ -133,6 +133,7 @@ export const chat = async (req, res) => {
   try {
     const result = await createChatService().answer(parsed.message, {
       history: parsed.history,
+      user: req.user || null,
       throwOnProviderError: true,
     });
 
@@ -143,6 +144,7 @@ export const chat = async (req, res) => {
         answer: result.answer ?? MISSING_ANSWER,
         reason: result.reason,
         sources: result.sources,
+        live: result.live || null,
       },
     });
   } catch (error) {
@@ -187,6 +189,7 @@ export const chatStream = async (req, res) => {
   try {
     const result = await createChatService().answerStream(parsed.message, {
       history: parsed.history,
+      user: req.user || null,
       signal: abort.signal,
       throwOnProviderError: true,
       onSources: (sources) => send("sources", { sources }),
@@ -210,6 +213,7 @@ export const chatStream = async (req, res) => {
         reason: null,
         answer: result.answer,
         sources: result.sources,
+        live: result.live || null,
       });
     }
   } catch (error) {

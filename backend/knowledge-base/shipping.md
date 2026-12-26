@@ -23,4 +23,8 @@ Checkout asks for the recipient's name, phone number and a full address includin
 
 ## Tracking an order
 
-Signed-in shoppers can open the orders page to see their order history and follow each order's status from placed through to delivered. Order statuses are: placed, confirmed, processing, shipped, out for delivery and delivered.
+Signed-in shoppers can open the orders page to see their order history and follow each order's status. Order statuses are: placed, confirmed, processing, packed, shipped, out for delivery and delivered.
+
+When an order has shipped, its card shows the courier, the tracking number, a link to the courier's tracking page when one is available, and the estimated delivery date.
+
+Guests can track an order with the Track Order form using the order number and the email used at checkout. For privacy, an order is only shown when both the order number and the email match.

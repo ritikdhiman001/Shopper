@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, Home, Lock, Mail, Phone, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Home, Lock, Mail, User } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { register } from "../lib/api";
 import { Button } from "../Components/UI/Primitives";
+import PhoneInput from "../Components/UI/PhoneInput";
+import {
+  validateName,
+  validateEmail,
+  validateAddress,
+  validatePhoneE164,
+} from "../lib/validation";
 import { AuthShell } from "./Login";
 import { usePageMeta } from "../hooks/usePageMeta";
 
@@ -13,7 +20,6 @@ const field =
 const FIELDS = [
   { name: "name", label: "Full name", Icon: User, type: "text" },
   { name: "email", label: "Email address", Icon: Mail, type: "email" },
-  { name: "phone", label: "Phone number", Icon: Phone, type: "tel" },
   { name: "address", label: "Address", Icon: Home, type: "text" },
 ];
 
@@ -46,13 +52,14 @@ function Signup() {
 
   const validate = () => {
     const next = {};
-    if (formData.name.trim().length < 2) next.name = "Enter your full name";
-    if (!/^\S+@\S+\.\S+$/.test(formData.email.trim()))
-      next.email = "Enter a valid email";
-    if (!/^\d{10}$/.test(formData.phone.replace(/\s/g, "")))
-      next.phone = "Enter a 10-digit phone";
-    if (formData.address.trim().length < 5)
-      next.address = "Enter a valid delivery address";
+    const nameError = validateName(formData.name);
+    if (nameError) next.name = nameError;
+    const emailError = validateEmail(formData.email);
+    if (emailError) next.email = emailError;
+    const phoneError = validatePhoneE164(formData.phone);
+    if (phoneError) next.phone = phoneError;
+    const addressError = validateAddress(formData.address);
+    if (addressError) next.address = addressError;
     if (formData.password.length < 6)
       next.password = "Use at least 6 characters";
     setFieldErrors(next);
@@ -69,7 +76,7 @@ function Signup() {
         ...formData,
         name: formData.name.trim(),
         email: formData.email.trim().toLowerCase(),
-        phone: formData.phone.replace(/\s/g, ""),
+        phone: formData.phone.trim(),
         address: formData.address.trim(),
       });
       toast.success(res.message || "Account created");
@@ -87,6 +94,42 @@ function Signup() {
       setLoading(false);
     }
   };
+
+  const setValue = (name, value) => {
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+  };
+
+  const renderField = ({ name, label, Icon, type }) => (
+    <div key={name}>
+      <div className="relative">
+        <label htmlFor={`signup-${name}`} className="sr-only">
+          {label}
+        </label>
+        <Icon
+          size={16}
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
+        />
+        <input
+          id={`signup-${name}`}
+          required
+          type={type}
+          name={name}
+          autoComplete={
+            name === "email" ? "email" : name === "name" ? "name" : "street-address"
+          }
+          placeholder={label}
+          aria-invalid={Boolean(fieldErrors[name])}
+          value={formData[name]}
+          onChange={(e) => setValue(name, e.target.value)}
+          className={`${field} ${fieldErrors[name] ? "border-red-400" : "border-line"}`}
+        />
+      </div>
+      {fieldErrors[name] ? (
+        <p className="mt-1 pl-1 text-xs text-red-600">{fieldErrors[name]}</p>
+      ) : null}
+    </div>
+  );
 
   return (
     <AuthShell
@@ -106,47 +149,21 @@ function Signup() {
       }
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        {FIELDS.map(({ name, label, Icon, type }) => (
-          <div key={name}>
-            <div className="relative">
-              <label htmlFor={`signup-${name}`} className="sr-only">
-                {label}
-              </label>
-              <Icon
-                size={16}
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
-              />
-              <input
-                id={`signup-${name}`}
-                required
-                type={type}
-                name={name}
-                autoComplete={
-                  name === "email"
-                    ? "email"
-                    : name === "name"
-                      ? "name"
-                      : name === "phone"
-                        ? "tel"
-                        : "street-address"
-                }
-                placeholder={label}
-                aria-invalid={Boolean(fieldErrors[name])}
-                value={formData[name]}
-                onChange={(e) => {
-                  setFormData((p) => ({ ...p, [name]: e.target.value }));
-                  setFieldErrors((p) => ({ ...p, [name]: "" }));
-                }}
-                className={`${field} ${
-                  fieldErrors[name] ? "border-red-400" : "border-line"
-                }`}
-              />
-            </div>
-            {fieldErrors[name] ? (
-              <p className="mt-1 pl-1 text-xs text-red-600">{fieldErrors[name]}</p>
-            ) : null}
-          </div>
-        ))}
+        {renderField(FIELDS[0])}
+        {renderField(FIELDS[1])}
+
+        <PhoneInput
+          id="signup-phone"
+          label="Phone number"
+          value={formData.phone}
+          onChange={(next) => setValue("phone", next)}
+          error={fieldErrors.phone}
+          required
+          hint="Select your country and enter your number."
+          autoComplete="tel"
+        />
+
+        {renderField(FIELDS[2])}
 
         <div>
           <div className="relative">
@@ -166,10 +183,7 @@ function Signup() {
               placeholder="Password"
               aria-invalid={Boolean(fieldErrors.password)}
               value={formData.password}
-              onChange={(e) => {
-                setFormData((p) => ({ ...p, password: e.target.value }));
-                setFieldErrors((p) => ({ ...p, password: "" }));
-              }}
+              onChange={(e) => setValue("password", e.target.value)}
               className={`${field} pr-12 ${
                 fieldErrors.password ? "border-red-400" : "border-line"
               }`}

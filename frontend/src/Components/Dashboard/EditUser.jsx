@@ -3,6 +3,13 @@ import { X } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useState } from "react";
 import { fieldClass, Spinner } from "../UI/Primitives";
+import PhoneInput from "../UI/PhoneInput";
+import {
+  validateName,
+  validateEmail,
+  validateAddress,
+  validatePhoneE164,
+} from "../../lib/validation";
 
 const labelClass = "text-xs font-semibold uppercase tracking-wide text-muted";
 
@@ -24,13 +31,15 @@ const EditUser = ({ user, onClose, refreshUser }) => {
   };
 
   const validate = () => {
-    const next = {};
-    if (!formData.name.trim()) next.name = "Name is required";
-    if (!/^\S+@\S+\.\S+$/.test(formData.email.trim()))
-      next.email = "Enter a valid email";
-    if (!formData.address.trim()) next.address = "Address is required";
-    if (!/^\d{10}$/.test(formData.phone.replace(/\s/g, "")))
-      next.phone = "Enter a 10-digit phone";
+    const next = {
+      name: validateName(formData.name),
+      email: validateEmail(formData.email),
+      address: validateAddress(formData.address),
+      phone: validatePhoneE164(formData.phone),
+    };
+    Object.keys(next).forEach((key) => {
+      if (!next[key]) delete next[key];
+    });
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -127,21 +136,17 @@ const EditUser = ({ user, onClose, refreshUser }) => {
             ) : null}
           </label>
 
-          <label htmlFor="edit-phone" className="flex flex-col gap-1.5">
-            <span className={labelClass}>Phone Number</span>
-            <input
-              id="edit-phone"
-              type="tel"
-              inputMode="numeric"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-              className={inputClass("phone")}
-            />
-            {errors.phone ? (
-              <p className="text-xs text-red-600">{errors.phone}</p>
-            ) : null}
-          </label>
+          <PhoneInput
+            id="edit-phone"
+            value={formData.phone}
+            onChange={(phone) => {
+              setFormData((prev) => ({ ...prev, phone }));
+              setErrors((prev) => ({ ...prev, phone: "" }));
+            }}
+            label="Phone Number"
+            error={errors.phone}
+            required
+          />
 
           <div className="flex items-center gap-3 pt-2">
             <button

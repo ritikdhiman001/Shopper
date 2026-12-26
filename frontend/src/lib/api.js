@@ -238,6 +238,14 @@ export const updateAdminOrderStatus = (id, status, message) =>
     authHeader(),
   );
 
+/** Saves courier, tracking link and estimated delivery for an order. */
+export const updateAdminOrderShipment = (id, shipment) =>
+  api.put(
+    `/admin/orders/${encodeURIComponent(id)}/shipment`,
+    shipment,
+    authHeader(),
+  );
+
 /** Paginated, filterable admin notification history. */
 export const getNotifications = (params) =>
   api.get(`/admin/notifications${queryString(params)}`, authHeader());

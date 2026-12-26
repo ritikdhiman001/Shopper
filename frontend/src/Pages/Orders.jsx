@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Check, LoaderCircle, Package, XCircle } from "lucide-react";
+import { ChevronDown, LoaderCircle, Package, Truck } from "lucide-react";
 import { useShop } from "../Context/ShopState";
 import {
   currency,
   formatDate,
   ORDER_STATUS,
-  ORDER_TIMELINE,
-  orderStage,
   paymentMethodLabel,
 } from "../lib/format";
 import { getMyOrders } from "../lib/api";
 import { Button, Container, EmptyState } from "../Components/UI/Primitives";
+import OrderTracking from "../Components/Orders/OrderTracking";
 import { optimizeImage } from "../lib/image";
 import { usePageMeta } from "../hooks/usePageMeta";
 
@@ -27,6 +26,7 @@ const Orders = () => {
   const [params] = useSearchParams();
   const placedId = params.get("placed");
   const [expanded, setExpanded] = useState(placedId);
+  const [trackTarget, setTrackTarget] = useState("");
 
   // Orders for a signed-in shopper come from the backend. Guests fall back to
   // the orders kept in this browser, so checkout still works without an
@@ -71,6 +71,18 @@ const Orders = () => {
   useEffect(() => {
     if (placedId) setExpanded(placedId);
   }, [placedId]);
+
+  // Scroll to the tracking panel after a Track order action expands a card.
+  useEffect(() => {
+    if (!trackTarget || expanded !== trackTarget) return undefined;
+    const timer = setTimeout(() => {
+      document
+        .getElementById(`tracking-${trackTarget}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTrackTarget("");
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [trackTarget, expanded]);
 
   const orders = useMemo(() => {
     if (!serverOrders) return localOrders;
@@ -143,75 +155,78 @@ const Orders = () => {
         {orders.map((order) => {
           const status = statusMeta(order.status);
           const open = expanded === order.id;
-          const cancelled = order.status === "CANCELLED";
-          const stage = orderStage(order.status);
           const reference = order.orderNumber || order.id;
+
+          const toggle = () => setExpanded(open ? null : order.id);
+          const track = () => {
+            setExpanded(order.id);
+            setTrackTarget(order.id);
+          };
 
           return (
             <article
               key={order.id}
               className="overflow-hidden rounded-3xl border border-line bg-surface"
             >
-              <button
-                type="button"
-                onClick={() => setExpanded(open ? null : order.id)}
-                className="flex w-full flex-wrap items-center justify-between gap-4 p-5 text-left transition-colors hover:bg-mist/50"
-              >
-                <div>
-                  <p className="font-display text-base font-semibold">
-                    {reference}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Placed {formatDate(order.createdAt)} ·{" "}
-                    {order.items?.length || 0} item
-                    {order.items?.length === 1 ? "" : "s"}
-                  </p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${status.tone}`}
+              <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-expanded={open}
+                  className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 text-left"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-base font-semibold">
+                      {reference}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Placed {formatDate(order.createdAt)} ·{" "}
+                      {order.items?.length || 0} item
+                      {order.items?.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${status.tone}`}
+                    >
+                      {status.label}
+                    </span>
+                    <span className="font-display text-lg font-bold">
+                      {currency(order.total)}
+                    </span>
+                  </div>
+                </button>
+
+                <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+                  {order.status !== "CANCELLED" ? (
+                    <button
+                      type="button"
+                      onClick={track}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-mist"
+                    >
+                      <Truck size={15} className="text-brand-text" /> Track order
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={toggle}
+                    aria-label={open ? "Hide order details" : "Show order details"}
+                    aria-expanded={open}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-muted transition-colors hover:text-ink"
                   >
-                    {status.label}
-                  </span>
-                  <span className="font-display text-lg font-bold">
-                    {currency(order.total)}
-                  </span>
+                    <ChevronDown
+                      size={16}
+                      className={`transition-transform ${open ? "rotate-180" : ""}`}
+                    />
+                  </button>
                 </div>
-              </button>
+              </div>
 
               {open ? (
                 <div className="animate-rise border-t border-line p-5">
-                  {cancelled ? (
-                    <div className="mb-5 flex items-center gap-2 rounded-2xl bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600">
-                      <XCircle size={16} /> This order was cancelled.
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      {ORDER_TIMELINE.map((step, i) => (
-                        <div key={step} className="flex flex-1 items-center gap-2">
-                          <span
-                            className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold transition-colors ${
-                              i <= stage
-                                ? "bg-ink text-on-ink"
-                                : "bg-mist text-faint"
-                            }`}
-                          >
-                            {i <= stage ? <Check size={13} /> : i + 1}
-                          </span>
-                          <span
-                            className={`hidden text-[11px] font-semibold uppercase tracking-wide sm:block ${
-                              i <= stage ? "text-ink" : "text-faint"
-                            }`}
-                          >
-                            {statusMeta(step).label}
-                          </span>
-                          {i < ORDER_TIMELINE.length - 1 ? (
-                            <span className="h-px flex-1 bg-line" />
-                          ) : null}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div id={`tracking-${order.id}`}>
+                    <OrderTracking order={order} />
+                  </div>
 
                   <div className="mt-5 divide-y divide-line rounded-2xl border border-line">
                     {(order.items || []).map((item, index) => (
@@ -234,9 +249,7 @@ const Orders = () => {
                         <span className="flex-1 truncate text-sm font-medium">
                           {item.name}
                         </span>
-                        <span className="text-sm text-muted">
-                          ×{item.qty}
-                        </span>
+                        <span className="text-sm text-muted">×{item.qty}</span>
                         <span className="font-display text-sm font-bold">
                           {currency(
                             item.lineTotal ?? Number(item.price) * item.qty,
@@ -267,29 +280,6 @@ const Orders = () => {
                             : "Payment recorded"}{" "}
                       via {paymentMethodLabel(order.payment)}
                     </p>
-                  ) : null}
-
-                  {Array.isArray(order.events) && order.events.length ? (
-                    <div className="mt-5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                        Timeline
-                      </p>
-                      <ol className="mt-2 space-y-2">
-                        {order.events.map((event) => (
-                          <li
-                            key={event.id}
-                            className="flex items-center justify-between gap-3 text-xs"
-                          >
-                            <span className="font-semibold text-ink">
-                              {statusMeta(event.status).label}
-                            </span>
-                            <span className="text-faint">
-                              {formatDate(event.createdAt)}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
                   ) : null}
 
                   <div className="mt-5 flex flex-wrap gap-2">

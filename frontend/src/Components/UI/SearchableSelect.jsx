@@ -1,0 +1,232 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Search } from "lucide-react";
+
+/**
+ * Accessible, animated searchable dropdown used for country selection and the
+ * phone dial-code picker.
+ *
+ * - Keyboard: Enter/Space/ArrowDown open, ArrowUp/Down move, Home/End jump,
+ *   Enter select, Escape close (focus returns to the trigger), Tab closes.
+ * - ARIA: trigger is a `combobox` with `aria-expanded`/`aria-controls`; the
+ *   popup is a `listbox` of `option`s with `aria-selected` and `aria-activedescendant`.
+ * - Outside click closes. Animates with the shared `animate-pop` token and
+ *   respects the reduced-motion rules defined globally.
+ */
+export default function SearchableSelect({
+  id,
+  options = [],
+  value,
+  onChange,
+  ariaLabel = "Select an option",
+  placeholder = "Select",
+  searchPlaceholder = "Search…",
+  disabled = false,
+  className = "",
+  buttonClassName = "",
+  panelClassName = "",
+  renderValue,
+  renderOption,
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+
+  const containerRef = useRef(null);
+  const buttonRef = useRef(null);
+  const searchRef = useRef(null);
+  const listRef = useRef(null);
+
+  const selected = useMemo(
+    () => options.find((option) => option.value === value) || null,
+    [options, value],
+  );
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return options;
+    return options.filter((option) =>
+      `${option.label} ${option.description || ""} ${option.keywords || ""}`
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [options, query]);
+
+  useEffect(() => {
+    if (!open) return;
+    setActive(0);
+    setQuery("");
+    const frame = requestAnimationFrame(() => searchRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event) => {
+      if (!containerRef.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const node = listRef.current?.querySelector(`[data-index="${active}"]`);
+    node?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
+
+  const commit = (option) => {
+    if (!option) return;
+    onChange?.(option.value, option);
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+
+  const onTriggerKeyDown = (event) => {
+    if (disabled) return;
+    if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key)) {
+      event.preventDefault();
+      setOpen(true);
+    }
+  };
+
+  const onPopupKeyDown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      buttonRef.current?.focus();
+      return;
+    }
+    if (event.key === "Tab") {
+      setOpen(false);
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive((index) => Math.min(index + 1, filtered.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((index) => Math.max(index - 1, 0));
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActive(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setActive(Math.max(filtered.length - 1, 0));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      commit(filtered[active]);
+    }
+  };
+
+  const listId = `${id || "select"}-listbox`;
+
+  return (
+    <div ref={containerRef} className={`relative ${className}`}>
+      <button
+        ref={buttonRef}
+        type="button"
+        id={id}
+        role="combobox"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        disabled={disabled}
+        onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={onTriggerKeyDown}
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-ink outline-none transition-colors hover:border-ink/40 focus-visible:border-ink disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint ${buttonClassName}`}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          {selected
+            ? renderValue
+              ? renderValue(selected)
+              : (
+                <>
+                  {selected.flag ? <span aria-hidden="true">{selected.flag}</span> : null}
+                  <span className="truncate">{selected.label}</span>
+                  {selected.description ? (
+                    <span className="text-faint">{selected.description}</span>
+                  ) : null}
+                </>
+              )
+            : <span className="truncate text-faint">{placeholder}</span>}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 text-faint transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open ? (
+        <div
+          className={`animate-pop absolute left-0 right-0 z-[90] mt-2 origin-top overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl ${panelClassName}`}
+        >
+          <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+            <Search aria-hidden="true" className="h-4 w-4 text-faint" />
+            <input
+              ref={searchRef}
+              type="text"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActive(0);
+              }}
+              onKeyDown={onPopupKeyDown}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              autoComplete="off"
+              className="h-8 w-full bg-transparent text-sm text-ink outline-none placeholder:text-faint"
+            />
+          </div>
+
+          <ul
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-label={ariaLabel}
+            aria-activedescendant={filtered[active] ? `${listId}-${active}` : undefined}
+            className="max-h-64 overflow-y-auto p-1.5"
+          >
+            {filtered.length === 0 ? (
+              <li className="px-3 py-2 text-sm text-faint">No matches</li>
+            ) : (
+              filtered.map((option, index) => {
+                const isSelected = option.value === value;
+                return (
+                  <li
+                    key={option.value}
+                    id={`${listId}-${index}`}
+                    data-index={index}
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setActive(index)}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => commit(option)}
+                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition-colors ${
+                      index === active ? "bg-mist text-ink" : "text-ink-soft"
+                    }`}
+                  >
+                    {renderOption ? (
+                      renderOption(option, isSelected)
+                    ) : (
+                      <span className="flex min-w-0 items-center gap-2">
+                        {option.flag ? <span aria-hidden="true">{option.flag}</span> : null}
+                        <span className="truncate">{option.label}</span>
+                        {option.description ? (
+                          <span className="text-faint">{option.description}</span>
+                        ) : null}
+                      </span>
+                    )}
+                    {isSelected ? (
+                      <Check aria-hidden="true" className="h-4 w-4 text-brand-text" />
+                    ) : null}
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}

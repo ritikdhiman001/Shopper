@@ -182,6 +182,7 @@ enum OrderStatus {
   PLACED
   CONFIRMED
   PROCESSING
+  PACKED
   SHIPPED
   OUT_FOR_DELIVERY
   DELIVERED
@@ -214,6 +215,18 @@ model Order {
 
   status OrderStatus @default(PLACED)
 
+  /// Shipment snapshot. Every field is optional: courier details are entered by
+  /// an admin once the parcel is handed over, so an order can be paid and
+  /// confirmed before it has any tracking information.
+  courierName       String?
+  trackingNumber    String?
+  trackingUrl       String?
+  estimatedDelivery DateTime?
+  /// Set automatically the first time the order reaches SHIPPED.
+  shippedAt         DateTime?
+  /// Set automatically the first time the order reaches DELIVERED.
+  deliveredAt       DateTime?
+
   /// Money breakdown, copied from the authoritative Payment row.
   subtotal Float   @default(0)
   discount Float   @default(0)
@@ -236,6 +249,7 @@ model Order {
   @@index([userId, createdAt])
   @@index([email, createdAt])
   @@index([status, createdAt])
+  @@index([trackingNumber])
   @@index([createdAt])
 }
 
@@ -275,6 +289,29 @@ model OrderEvent {
   createdAt DateTime @default(now())
 
   @@index([orderId, createdAt])
+}
+
+/// One outbox entry for a transactional order email (shipment, delivery).
+///
+/// The worker/provider is intentionally out of scope: this project has no
+/// mail provider configured, so rows are queued here and can be drained by a
+/// future worker. `dedupeKey` makes enqueueing idempotent — retrying a status
+/// change or a webhook can never send the same email twice.
+model EmailLog {
+  id        String    @id @default(uuid())
+  orderId   String?
+  type      String
+  recipient String?
+  subject   String
+  body      String?
+  status    String    @default("QUEUED")
+  /// Unique per logical email, e.g. `order:<id>:SHIPPED`.
+  dedupeKey String?   @unique
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([orderId])
+  @@index([type, createdAt])
 }
 
 /// One review per customer per product. The unique constraint is the

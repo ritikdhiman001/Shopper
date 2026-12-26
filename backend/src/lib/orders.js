@@ -1,4 +1,5 @@
 import prisma from "../../PrismaClient.js";
+import { COUNTRIES } from "./validation.js";
 
 /**
  * Order lifecycle rules and the payment → order conversion.
@@ -21,6 +22,7 @@ export const ORDER_FLOW = [
   "PLACED",
   "CONFIRMED",
   "PROCESSING",
+  "PACKED",
   "SHIPPED",
   "OUT_FOR_DELIVERY",
   "DELIVERED",
@@ -70,10 +72,147 @@ export const ORDER_STATUS_LABELS = {
   PLACED: "Order placed",
   CONFIRMED: "Order confirmed",
   PROCESSING: "Processing",
+  PACKED: "Packed",
   SHIPPED: "Shipped",
   OUT_FOR_DELIVERY: "Out for delivery",
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
+};
+
+/** Statuses after which the order is physically on its way. */
+export const SHIPMENT_STATUSES = ["SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"];
+
+/** The statuses an order may legitimately move to from its current one. */
+export const allowedNextStatuses = (status) => {
+  const current = normaliseStatus(status);
+  if (!ORDER_STATUSES.includes(current) || TERMINAL_ORDER_STATUSES.includes(current)) {
+    return [];
+  }
+  const index = ORDER_FLOW.indexOf(current);
+  const forward = index >= 0 ? ORDER_FLOW.slice(index + 1) : [...ORDER_FLOW];
+  return [...forward, "CANCELLED"];
+};
+
+const SHIPMENT_TEXT_MAX = 80;
+const TRACKING_URL_MAX = 500;
+
+const cleanShipmentText = (value, max = SHIPMENT_TEXT_MAX) =>
+  String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
+/**
+ * Accepts only absolute http(s) URLs (or null/empty). This blocks
+ * `javascript:`/`data:` links from ever reaching the customer's browser.
+ */
+export const normaliseTrackingUrl = (value) => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return { url: null };
+  if (raw.length > TRACKING_URL_MAX) return { error: "Tracking URL is too long" };
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return { error: "Tracking URL must be a valid link" };
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return { error: "Tracking URL must start with http:// or https://" };
+  }
+  return { url: parsed.toString().slice(0, TRACKING_URL_MAX) };
+};
+
+const normaliseDeliveryDate = (value) => {
+  if (value === null || value === undefined || value === "") return { date: null };
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return { error: "Estimated delivery must be a valid date" };
+  }
+  return { date };
+};
+
+/**
+ * Validates and normalises the admin shipment form.
+ *
+ * @returns {{ data?: object, error?: string }}
+ */
+export const normaliseShipmentInput = (input = {}) => {
+  const courierName = cleanShipmentText(input.courierName);
+  const trackingNumber = cleanShipmentText(input.trackingNumber);
+  const tracking = normaliseTrackingUrl(input.trackingUrl);
+  if (tracking.error) return { error: tracking.error };
+
+  const delivery = normaliseDeliveryDate(input.estimatedDelivery);
+  if (delivery.error) return { error: delivery.error };
+
+  // A tracking number without a courier (or vice versa) is almost always a
+  // half-filled form; keep the data coherent.
+  if (Boolean(courierName) !== Boolean(trackingNumber)) {
+    return { error: "Courier name and tracking number must be provided together" };
+  }
+
+  return {
+    data: {
+      courierName: courierName || null,
+      trackingNumber: trackingNumber || null,
+      trackingUrl: tracking.url,
+      estimatedDelivery: delivery.date,
+    },
+  };
+};
+
+const sameDate = (a, b) => {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return new Date(a).getTime() === new Date(b).getTime();
+};
+
+/** True when the normalised shipment matches what is already stored. */
+export const shipmentUnchanged = (existing = {}, next = {}) =>
+  (existing.courierName || null) === (next.courierName || null) &&
+  (existing.trackingNumber || null) === (next.trackingNumber || null) &&
+  (existing.trackingUrl || null) === (next.trackingUrl || null) &&
+  sameDate(existing.estimatedDelivery, next.estimatedDelivery);
+
+/** A meaningful timeline description for a status change. */
+export const describeOrderEvent = (status, shipment = {}) => {
+  const courier = cleanShipmentText(shipment.courierName);
+  const tracking = cleanShipmentText(shipment.trackingNumber);
+  switch (status) {
+    case "CONFIRMED":
+      return "Payment confirmed. We're preparing your order.";
+    case "PROCESSING":
+      return "Your order is being picked and processed.";
+    case "PACKED":
+      return "Your order has been packed and is ready to ship.";
+    case "SHIPPED":
+      if (courier && tracking) return `Shipped via ${courier} · ${tracking}.`;
+      if (courier) return `Shipped via ${courier}.`;
+      return "Your order has been shipped.";
+    case "OUT_FOR_DELIVERY":
+      return "Your parcel is out for delivery today.";
+    case "DELIVERED":
+      return "Delivered. We hope you love it.";
+    case "CANCELLED":
+      return "Order cancelled.";
+    default:
+      return ORDER_STATUS_LABELS[status] || "Status updated";
+  }
+};
+
+/**
+ * Timestamp fields to stamp when an order reaches a given status. Only sets a
+ * field once, so replaying a transition never overwrites the real timestamp.
+ */
+export const shipmentTimestampPatch = (next, existing = {}, now = new Date()) => {
+  const patch = {};
+  if (SHIPMENT_STATUSES.includes(next) && !existing.shippedAt) {
+    patch.shippedAt = now;
+  }
+  if (next === "DELIVERED" && !existing.deliveredAt) {
+    patch.deliveredAt = now;
+  }
+  return patch;
 };
 
 /**
@@ -121,6 +260,7 @@ const orderFieldsFromPayment = (payment, { paymentStatus } = {}) => ({
   city: payment.city || null,
   state: payment.state || null,
   zip: payment.zip || null,
+  country: payment.country || null,
   subtotal: toNumber(payment.subtotal),
   discount: toNumber(payment.discount),
   shipping: toNumber(payment.shipping),
@@ -210,7 +350,13 @@ export const findOrderByCheckoutId = async (checkoutId) => {
 /** Joins the stored delivery fields into the single line customers expect. */
 export const formatOrderAddress = (order = {}) => {
   const locality = [order.state, order.zip].filter(Boolean).join(" ");
-  return [order.address, order.city, locality].filter(Boolean).join(", ") || null;
+  const country = order.country
+    ? COUNTRIES[String(order.country).toUpperCase()]?.name || order.country
+    : null;
+  return (
+    [order.address, order.city, locality, country].filter(Boolean).join(", ") ||
+    null
+  );
 };
 
 /** Shapes an Order row (with items and events) for the API clients. */
@@ -244,6 +390,14 @@ export const serialiseOrder = (order = {}) => ({
     phone: order.phone ?? null,
     email: order.email ?? null,
   },
+  shipment: {
+    courierName: order.courierName ?? null,
+    trackingNumber: order.trackingNumber ?? null,
+    trackingUrl: order.trackingUrl ?? null,
+    estimatedDelivery: order.estimatedDelivery ?? null,
+    shippedAt: order.shippedAt ?? null,
+    deliveredAt: order.deliveredAt ?? null,
+  },
   events: (order.events || [])
     .slice()
     .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
@@ -251,6 +405,9 @@ export const serialiseOrder = (order = {}) => ({
       id: event.id,
       status: event.status,
       message: event.message ?? null,
+      // `description` is the same human text as `message`, exposed under the
+      // name the tracking UI uses.
+      description: event.message ?? null,
       actor: event.actor ?? "SYSTEM",
       createdAt: event.createdAt,
     })),

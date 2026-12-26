@@ -21,10 +21,38 @@ export const SHIPPING_FEE = 79;
 
 /** Coupons the server is willing to honour. */
 export const COUPONS = {
-  SHOPPER10: { type: "percent", value: 10, label: "10% off" },
-  FLAT200: { type: "flat", value: 200, label: "₹200 off" },
-  FREESHIP: { type: "shipping", value: 0, label: "Free shipping" },
+  SHOPPER10: {
+    type: "percent",
+    value: 10,
+    label: "10% off",
+    description: "10% off the order subtotal.",
+  },
+  FLAT200: {
+    type: "flat",
+    value: 200,
+    label: "₹200 off",
+    description: "₹200 off, capped at the subtotal.",
+  },
+  FREESHIP: {
+    type: "shipping",
+    value: 0,
+    label: "Free shipping",
+    description: "Free shipping regardless of order value.",
+  },
 };
+
+/**
+ * Public view of the coupons the server actually honours. Used by the AI
+ * assistant so it quotes the real, current codes rather than inventing them.
+ */
+export const listActiveCoupons = () =>
+  Object.entries(COUPONS).map(([code, rule]) => ({
+    code,
+    type: rule.type,
+    value: rule.value,
+    label: rule.label,
+    description: rule.description || rule.label,
+  }));
 
 /**
  * Computes the money breakdown for an order from authoritative product

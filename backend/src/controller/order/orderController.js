@@ -1,11 +1,17 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
 import {
+  describeOrderEvent,
   isOrderStatus,
+  normaliseShipmentInput,
   ORDER_STATUS_LABELS,
   resolveOrderTransition,
   serialiseOrder,
+  shipmentTimestampPatch,
+  shipmentUnchanged,
+  SHIPMENT_STATUSES,
 } from "../../lib/orders.js";
+import { queueOrderStatusEmail } from "../../lib/emailOutbox.js";
 
 /** Relations every order response needs. */
 const ORDER_INCLUDE = {
@@ -134,6 +140,8 @@ export const buildAdminOrderQuery = (query = {}) => {
       { email: { contains: q, mode: "insensitive" } },
       { phone: { contains: q } },
       { razorpayPaymentId: { contains: q, mode: "insensitive" } },
+      { trackingNumber: { contains: q, mode: "insensitive" } },
+      { courierName: { contains: q, mode: "insensitive" } },
     ];
   }
 
@@ -215,7 +223,19 @@ export const updateOrderStatus = async (req, res) => {
 
     const order = await prisma.order.findUnique({
       where: { id: req.params.id },
-      select: { id: true, status: true },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+        email: true,
+        customerName: true,
+        courierName: true,
+        trackingNumber: true,
+        trackingUrl: true,
+        estimatedDelivery: true,
+        shippedAt: true,
+        deliveredAt: true,
+      },
     });
     if (!order) {
       return res.status(404).json({ success: false, message: "Order not found" });
@@ -231,13 +251,17 @@ export const updateOrderStatus = async (req, res) => {
 
     const message =
       cleanText(req.body?.message, 200) ||
+      describeOrderEvent(next, order) ||
       ORDER_STATUS_LABELS[next] ||
       "Status updated";
+
+    const timestamps = shipmentTimestampPatch(next, order);
 
     const updated = await prisma.order.update({
       where: { id: order.id },
       data: {
         status: next,
+        ...timestamps,
         events: {
           create: { status: next, actor: "ADMIN", message },
         },
@@ -245,9 +269,104 @@ export const updateOrderStatus = async (req, res) => {
       include: ORDER_INCLUDE,
     });
 
+    // Shipment and delivery emails are deduped by order + status.
+    if (updated) await queueOrderStatusEmail(updated, next);
+
     return res.status(200).json({
       success: true,
       message: "Order updated",
+      data: serialiseOrder(updated),
+    });
+  } catch (error) {
+    return sendServerError(res, error);
+  }
+};
+
+/**
+ * PUT /api/admin/orders/:id/shipment
+ *
+ * Adds or edits the courier, tracking number, tracking link and estimated
+ * delivery date. No courier API is called — the admin enters real details.
+ * A no-op update does not append a duplicate timeline event.
+ */
+export const updateOrderShipment = async (req, res) => {
+  try {
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+        email: true,
+        customerName: true,
+        courierName: true,
+        trackingNumber: true,
+        trackingUrl: true,
+        estimatedDelivery: true,
+        shippedAt: true,
+        deliveredAt: true,
+      },
+    });
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    if (order.status === "CANCELLED") {
+      return res.status(409).json({
+        success: false,
+        message: "Shipment details cannot be added to a cancelled order",
+      });
+    }
+
+    const parsed = normaliseShipmentInput(req.body);
+    if (parsed.error) {
+      return res.status(400).json({ success: false, message: parsed.error });
+    }
+
+    if (shipmentUnchanged(order, parsed.data)) {
+      return res.status(200).json({
+        success: true,
+        message: "Shipment already up to date",
+        data: serialiseOrder({ ...order, events: [] }),
+      });
+    }
+
+    const data = { ...parsed.data };
+    // A shipped order must have a hand-off timestamp even if it predates this
+    // feature.
+    if (SHIPMENT_STATUSES.includes(order.status) && !order.shippedAt) {
+      data.shippedAt = new Date();
+    }
+    if (order.status === "DELIVERED" && !order.deliveredAt) {
+      data.deliveredAt = new Date();
+    }
+
+    const label = [parsed.data.courierName, parsed.data.trackingNumber]
+      .filter(Boolean)
+      .join(" · ");
+    const message = label
+      ? `Shipment details updated · ${label}`
+      : "Shipment details updated";
+
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        ...data,
+        events: {
+          create: { status: order.status, actor: "ADMIN", message },
+        },
+      },
+      include: ORDER_INCLUDE,
+    });
+
+    // If the parcel is already in transit, keep the shipment email in sync.
+    if (SHIPMENT_STATUSES.includes(order.status)) {
+      await queueOrderStatusEmail(updated, order.status);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Shipment details saved",
       data: serialiseOrder(updated),
     });
   } catch (error) {
