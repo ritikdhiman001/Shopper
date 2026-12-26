@@ -21,6 +21,10 @@ export default function SearchableSelect({
   placeholder = "Select",
   searchPlaceholder = "Search…",
   disabled = false,
+  loading = false,
+  allowCustom = false,
+  customOptionLabel,
+  emptyText = "No matches",
   className = "",
   buttonClassName = "",
   panelClassName = "",
@@ -37,7 +41,9 @@ export default function SearchableSelect({
   const listRef = useRef(null);
 
   const selected = useMemo(
-    () => options.find((option) => option.value === value) || null,
+    () =>
+      options.find((option) => option.value === value) ||
+      (value ? { value, label: value, custom: true } : null),
     [options, value],
   );
 
@@ -50,6 +56,18 @@ export default function SearchableSelect({
         .includes(term),
     );
   }, [options, query]);
+
+  // A typed value that is not an existing option can be committed manually, so
+  // the field always works even when live location data is unavailable.
+  const displayed = useMemo(() => {
+    const term = query.trim();
+    if (!allowCustom || !term) return filtered;
+    const exists = options.some(
+      (option) => option.label.toLowerCase() === term.toLowerCase(),
+    );
+    if (exists) return filtered;
+    return [...filtered, { value: term, label: term, custom: true }];
+  }, [allowCustom, filtered, options, query]);
 
   useEffect(() => {
     if (!open) return;
@@ -102,7 +120,7 @@ export default function SearchableSelect({
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((index) => Math.min(index + 1, filtered.length - 1));
+      setActive((index) => Math.min(index + 1, displayed.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActive((index) => Math.max(index - 1, 0));
@@ -111,10 +129,10 @@ export default function SearchableSelect({
       setActive(0);
     } else if (event.key === "End") {
       event.preventDefault();
-      setActive(Math.max(filtered.length - 1, 0));
+      setActive(Math.max(displayed.length - 1, 0));
     } else if (event.key === "Enter") {
       event.preventDefault();
-      commit(filtered[active]);
+      commit(displayed[active]);
     }
   };
 
@@ -134,7 +152,7 @@ export default function SearchableSelect({
         disabled={disabled}
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={onTriggerKeyDown}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-ink outline-none transition-colors hover:border-ink/40 focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint ${buttonClassName}`}
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-ink outline-none transition-colors hover:border-ink/40 focus-visible:ring-2 focus-visible:ring-brand/60 disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint ${buttonClassName}`}
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected
@@ -175,7 +193,7 @@ export default function SearchableSelect({
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               autoComplete="off"
-              className="h-8 w-full bg-transparent text-sm text-ink outline-none placeholder:text-faint"
+              className="h-8 w-full rounded-md bg-transparent text-sm text-ink outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-brand/40"
             />
           </div>
 
@@ -184,17 +202,21 @@ export default function SearchableSelect({
             id={listId}
             role="listbox"
             aria-label={ariaLabel}
-            aria-activedescendant={filtered[active] ? `${listId}-${active}` : undefined}
+            aria-busy={loading}
+            aria-activedescendant={displayed[active] ? `${listId}-${active}` : undefined}
             className="max-h-64 overflow-y-auto p-1.5"
           >
-            {filtered.length === 0 ? (
-              <li className="px-3 py-2 text-sm text-faint">No matches</li>
+            {loading ? (
+              <li className="px-3 py-2 text-sm text-faint">Loading…</li>
+            ) : displayed.length === 0 ? (
+              <li className="px-3 py-2 text-sm text-faint">{emptyText}</li>
             ) : (
-              filtered.map((option, index) => {
+              displayed.map((option, index) => {
                 const isSelected = option.value === value;
+                const isCustom = option.custom;
                 return (
                   <li
-                    key={option.value}
+                    key={isCustom ? `custom-${option.value}` : option.value}
                     id={`${listId}-${index}`}
                     data-index={index}
                     role="option"
@@ -206,7 +228,15 @@ export default function SearchableSelect({
                       index === active ? "bg-mist text-ink" : "text-ink-soft"
                     }`}
                   >
-                    {renderOption ? (
+                    {isCustom ? (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate">
+                          {customOptionLabel
+                            ? customOptionLabel(option.value)
+                            : `Use “${option.value}”`}
+                        </span>
+                      </span>
+                    ) : renderOption ? (
                       renderOption(option, isSelected)
                     ) : (
                       <span className="flex min-w-0 items-center gap-2">

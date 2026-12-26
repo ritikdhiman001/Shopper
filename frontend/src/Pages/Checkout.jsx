@@ -19,8 +19,9 @@ import {
 } from "../lib/format";
 import { Button, Container, Spinner } from "../Components/UI/Primitives";
 import PhoneInput from "../Components/UI/PhoneInput";
-import CountrySelect from "../Components/UI/CountrySelect";
+import AddressFields from "../Components/UI/AddressFields";
 import { optimizeImage } from "../lib/image";
+import { composeAddress } from "../lib/locations";
 import {
   validateName,
   validateEmail,
@@ -56,6 +57,8 @@ const EMPTY_FORM = {
   email: "",
   phone: "",
   address: "",
+  area: "",
+  landmark: "",
   city: "",
   state: "",
   zip: "",
@@ -128,6 +131,19 @@ export const Checkout = () => {
     setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
+  // AddressFields sends a patch (already including any dependent resets), so
+  // merge it and clear the matching errors in one update.
+  const applyAddress = (patch) => {
+    setForm((prev) => ({ ...prev, ...patch }));
+    setErrors((prev) => {
+      const next = { ...prev };
+      Object.keys(patch).forEach((key) => {
+        next[key] = "";
+      });
+      return next;
+    });
+  };
+
   const validateDelivery = () => {
     const next = {};
     const nameError = validateName(form.fullName, { label: "Full name" });
@@ -165,7 +181,9 @@ export const Checkout = () => {
       const deliveryDetails = {
         name: form.fullName,
         phone: form.phone,
-        address: form.address,
+        // Area and landmark are folded into the stored address line so the
+        // existing API contract is preserved.
+        address: composeAddress(form),
         city: form.city,
         state: form.state,
         zip: form.zip,
@@ -244,7 +262,7 @@ export const Checkout = () => {
       payment: "cod",
       paymentLabel: paymentMethodLabel("cod"),
       paymentStatus: paymentResult ? "RECORDED" : "UNRECORDED",
-      address: `${form.address}, ${form.city}, ${form.state} ${form.zip}, ${findCountry(form.country)?.name || "India"}`,
+      address: [composeAddress(form), form.city, `${form.state} ${form.zip}`.trim(), findCountry(form.country)?.name || "India"].filter(Boolean).join(", "),
       // Store the server-calculated total so the receipt matches what was
       // actually charged.
       total:
@@ -330,7 +348,7 @@ export const Checkout = () => {
           payment,
           paymentLabel: paymentMethodLabel(payment),
           paymentStatus: settled ? "PAID" : "PENDING",
-          address: `${form.address}, ${form.city}, ${form.state} ${form.zip}, ${findCountry(form.country)?.name || "India"}`,
+          address: [composeAddress(form), form.city, `${form.state} ${form.zip}`.trim(), findCountry(form.country)?.name || "India"].filter(Boolean).join(", "),
           total:
             verified?.data?.total != null ? verified.data.total : total,
         });
@@ -362,7 +380,7 @@ export const Checkout = () => {
   }
 
   const field =
-    "h-12 w-full rounded-2xl border border-line px-4 text-sm outline-none transition-colors focus:border-ink bg-surface focus-visible:ring-2 focus-visible:ring-brand/25";
+    "h-12 w-full rounded-2xl border border-line px-4 text-sm outline-none transition-colors bg-surface focus-visible:ring-2 focus-visible:ring-brand/60";
 
   return (
     <Container className="py-10 sm:py-14">
@@ -464,79 +482,13 @@ export const Checkout = () => {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="co-address" className="sr-only">
-                    Address
-                  </label>
-                  <input
-                    id="co-address"
-                    className={field}
-                    placeholder="Address"
-                    autoComplete="street-address"
-                    value={form.address}
-                    onChange={set("address")}
+                  <AddressFields
+                    value={form}
+                    onChange={applyAddress}
+                    errors={errors}
+                    fieldClass={field}
+                    idPrefix="co"
                   />
-                  {errors.address ? (
-                    <p className="mt-1 text-xs text-red-600">{errors.address}</p>
-                  ) : null}
-                </div>
-                <div>
-                  <label htmlFor="co-city" className="sr-only">
-                    City
-                  </label>
-                  <input
-                    id="co-city"
-                    className={field}
-                    placeholder="City"
-                    autoComplete="address-level2"
-                    value={form.city}
-                    onChange={set("city")}
-                  />
-                  {errors.city ? (
-                    <p className="mt-1 text-xs text-red-600">{errors.city}</p>
-                  ) : null}
-                </div>
-                <div>
-                  <label htmlFor="co-state" className="sr-only">
-                    State
-                  </label>
-                  <input
-                    id="co-state"
-                    className={field}
-                    placeholder="State"
-                    autoComplete="address-level1"
-                    value={form.state}
-                    onChange={set("state")}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
-                    Country
-                  </label>
-                  <CountrySelect
-                    id="co-country"
-                    value={form.country}
-                    onChange={(code) => {
-                      setForm((prev) => ({ ...prev, country: code }));
-                      setErrors((prev) => ({ ...prev, zip: "" }));
-                    }}
-                    ariaLabel="Delivery country"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="co-zip" className="sr-only">
-                    Postal code
-                  </label>
-                  <input
-                    id="co-zip"
-                    className={field}
-                    placeholder="Postal code"
-                    autoComplete="postal-code"
-                    value={form.zip}
-                    onChange={set("zip")}
-                  />
-                  {errors.zip ? (
-                    <p className="mt-1 text-xs text-red-600">{errors.zip}</p>
-                  ) : null}
                 </div>
               </div>
             </div>
@@ -611,8 +563,14 @@ export const Checkout = () => {
                   {form.fullName} · {form.phone}
                 </p>
                 <p className="text-sm text-muted">
-                  {form.address}, {form.city}, {form.state} {form.zip},{" "}
-                  {findCountry(form.country)?.name || "India"}
+                  {[
+                    composeAddress(form),
+                    form.city,
+                    `${form.state} ${form.zip}`.trim(),
+                    findCountry(form.country)?.name || "India",
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                 </p>
               </div>
 
