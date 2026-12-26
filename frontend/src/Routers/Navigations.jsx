@@ -12,6 +12,7 @@ import Orders from "../Pages/Orders";
 import Wishlist from "../Pages/Wishlist";
 import Compare from "../Pages/Compare";
 import CompareTray from "../Components/Compare/CompareTray";
+import ChatWidget from "../Components/Chat/ChatWidget";
 import Footer from "../Components/Footer/Footer";
 import Signup from "../Pages/Signup";
 import Login from "../Pages/Login";
@@ -62,6 +63,7 @@ const UserLayout = () => {
       </main>
       <CompareTray />
       <Footer />
+      <ChatWidget />
     </div>
   );
 };
