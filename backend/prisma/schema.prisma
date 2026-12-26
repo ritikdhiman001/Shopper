@@ -22,9 +22,6 @@ model User {
   updatedAt DateTime @updatedAt
 
   reviews Review[]
-
-  emailPreference     EmailPreference?
-  passwordResetTokens PasswordResetToken[]
 }
 
 enum Role {
@@ -60,31 +57,31 @@ enum ReviewStatus {
 }
 
 model Payment {
-  id                String    @id @default(uuid())
-  orderId           String    @unique
-  userId            String?
-  amount            Float
-  method            String
-  email             String?
-  items             Json
-  status            String    @default("PAID")
+  id        String   @id @default(uuid())
+  orderId   String   @unique
+  userId    String?
+  amount    Float
+  method    String
+  email     String?
+  items     Json
+  status    String   @default("PAID")
   /// Server-computed money breakdown — the authoritative record of the order.
-  subtotal          Float     @default(0)
-  discount          Float     @default(0)
-  shipping          Float     @default(0)
-  coupon            String?
+  subtotal  Float    @default(0)
+  discount  Float    @default(0)
+  shipping  Float    @default(0)
+  coupon    String?
   /// Delivery details captured at checkout so an order can be fulfilled.
-  name              String?
-  phone             String?
-  address           String?
-  city              String?
-  state             String?
-  zip               String?
+  name      String?
+  phone     String?
+  address   String?
+  city      String?
+  state     String?
+  zip       String?
   /// Payment processor that handles this order ("razorpay" | "cod" | null).
-  provider          String?
+  provider  String?
   /// The Razorpay payment id that settled this order. It is unique, so the
   /// same provider payment can never settle two different orders.
-  razorpayPaymentId String?   @unique
+  razorpayPaymentId String? @unique
   /// The signature Checkout returned, kept for audit.
   razorpaySignature String?
   /// The method Razorpay actually used (upi, card, netbanking, wallet, ...).
@@ -93,7 +90,7 @@ model Payment {
   failureReason     String?
   /// When the payment was captured by the provider.
   capturedAt        DateTime?
-  createdAt         DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   /// Every Razorpay checkout attempt made for this payment.
   attempts PaymentAttempt[]
@@ -124,21 +121,21 @@ model WebhookEvent {
 /// provider order and the local payment, so a webhook for any attempt — even
 /// an older one — still settles the right payment.
 model PaymentAttempt {
-  id              String   @id @default(uuid())
+  id        String   @id @default(uuid())
   /// The local payment this attempt belongs to.
-  paymentId       String
-  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentId String
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   /// Client generated key for this attempt — it makes the create request
   /// idempotent, so a network retry reuses the same provider order.
-  attemptKey      String   @unique
+  attemptKey      String  @unique
   /// The Razorpay order id for this attempt.
-  razorpayOrderId String   @unique
+  razorpayOrderId String  @unique
   /// The amount this attempt asked Razorpay to collect, in paise.
   amountPaise     Int
   /// What the attempt is doing: CREATED, AUTHORIZED, CAPTURED or FAILED.
-  status          String   @default("CREATED")
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  status    String   @default("CREATED")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([paymentId])
 }
@@ -218,16 +215,16 @@ model Order {
   status OrderStatus @default(PLACED)
 
   /// Money breakdown, copied from the authoritative Payment row.
-  subtotal Float   @default(0)
-  discount Float   @default(0)
-  shipping Float   @default(0)
-  total    Float   @default(0)
+  subtotal Float @default(0)
+  discount Float @default(0)
+  shipping Float @default(0)
+  total    Float @default(0)
   coupon   String?
 
   /// Payment outcome, kept as plain strings so it mirrors the Payment model.
-  paymentMethod     String?
-  paymentStatus     String?
-  paymentProvider   String?
+  paymentMethod   String?
+  paymentStatus   String?
+  paymentProvider String?
   razorpayPaymentId String?
 
   createdAt DateTime @default(now())
@@ -256,7 +253,7 @@ model OrderItem {
   name          String
   image         String?
   price         Float
-  originalPrice Float   @default(0)
+  originalPrice Float @default(0)
   qty           Int
   lineTotal     Float
 
@@ -273,7 +270,7 @@ model OrderEvent {
   status  OrderStatus
   message String?
   /// Who caused the change: SYSTEM, ADMIN or CUSTOMER.
-  actor   String      @default("SYSTEM")
+  actor   String @default("SYSTEM")
 
   createdAt DateTime @default(now())
 
@@ -283,13 +280,13 @@ model OrderEvent {
 /// One review per customer per product. The unique constraint is the
 /// authority; the controller still returns a friendly message on a clash.
 model Review {
-  id      String       @id @default(uuid())
-  rating  Int
-  title   String?
-  comment String
+  id        String       @id @default(uuid())
+  rating    Int
+  title     String?
+  comment   String
   /// Cloudinary URLs for photos uploaded with the review.
-  images  String[]     @default([])
-  status  ReviewStatus @default(APPROVED)
+  images    String[]     @default([])
+  status    ReviewStatus @default(APPROVED)
 
   userId    String
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -302,78 +299,4 @@ model Review {
   @@unique([userId, productId])
   @@index([productId, status])
   @@index([status, createdAt])
-}
-
-/// Per-customer email preferences.
-///
-/// Marketing email is opt-in. Transactional mail (order confirmations,
-/// payment outcomes, password resets) is always delivered because the customer
-/// needs it to use the account. Order status updates can be switched off.
-model EmailPreference {
-  id           String   @id @default(uuid())
-  userId       String   @unique
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Marketing / newsletter style mail. Off unless the customer opts in.
-  marketing    Boolean  @default(false)
-  /// Shipping and status notifications. Transactional essentials are exempt.
-  orderUpdates Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-}
-
-/// An opaque, single-use password reset token.
-///
-/// Only a SHA-256 hash of the token is stored, so a database leak cannot be
-/// used to reset an account. Tokens expire and are consumed atomically.
-model PasswordResetToken {
-  id        String    @id @default(uuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-
-  @@index([userId])
-  @@index([expiresAt])
-}
-
-/// The durable outbox behind the email worker.
-///
-/// A row is written inside the same request that triggers the email, then the
-/// background worker sends it. `dedupeKey` is unique so a webhook redelivery or
-/// a retried checkout can never queue the same email twice.
-model EmailLog {
-  id          String    @id @default(uuid())
-  /// Stable idempotency key (per recipient), e.g. "order-confirmation:X:user@example.com".
-  dedupeKey   String?   @unique
-  /// Logical kind: welcome, order_confirmation, payment_success, ...
-  type        String
-  recipient   String
-  subject     String
-  /// QUEUED, SENDING, SENT, FAILED or SKIPPED.
-  status      String    @default("QUEUED")
-  attempts    Int       @default(0)
-  maxAttempts Int       @default(5)
-  lastError   String?
-  provider    String?
-  providerId  String?
-  /// Rendered body and metadata needed to send / audit the message.
-  payload     Json?
-  scheduledAt DateTime  @default(now())
-  sentAt      DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  @@index([status, scheduledAt])
-  @@index([type, createdAt])
-  @@index([recipient, createdAt])
-}
-
-/// Small key/value store for runtime configuration such as admin email
-/// preferences (recipients and per-event toggles).
-model AppSetting {
-  key       String   @id
-  value     Json
-  updatedAt DateTime @updatedAt
 }

@@ -195,40 +195,6 @@ export const moderateReview = (id, status) =>
 export const login = (credentials) => api.post("/login", credentials);
 export const register = (payload) => api.post("/register", payload);
 
-/** Requests a password reset link. The response is intentionally generic. */
-export const forgotPassword = (email) => api.post("/forgot-password", { email });
-
-/** Consumes a single-use reset token. */
-export const resetPassword = (token, password) =>
-  api.post("/reset-password", { token, password });
-
-/** Email preferences for the signed-in customer. */
-export const getEmailPreferences = () =>
-  api.get("/email/preferences", authHeader());
-
-export const updateEmailPreferences = (patch) =>
-  api.put("/email/preferences", patch, authHeader());
-
-/** Preference links clicked from an email are authorised by a signed token. */
-export const getEmailPreferencesByToken = (token) =>
-  api.get(`/email/preferences/token${queryString({ token })}`);
-
-export const updateEmailPreferencesByToken = (token, patch) =>
-  api.put("/email/preferences/token", { token, ...patch });
-
-/** Admin: alert recipients/toggles and the delivery log. */
-export const getAdminEmailSettings = () =>
-  api.get("/admin/email-settings", authHeader());
-
-export const updateAdminEmailSettings = (patch) =>
-  api.put("/admin/email-settings", patch, authHeader());
-
-export const getAdminEmails = (params) =>
-  api.get(`/admin/emails${queryString(params)}`, authHeader());
-
-export const retryAdminEmail = (id) =>
-  api.post(`/admin/emails/${encodeURIComponent(id)}/retry`, {}, authHeader());
-
 export const createPayment = (payload) =>
   api.post("/payments", payload, authHeader());
 

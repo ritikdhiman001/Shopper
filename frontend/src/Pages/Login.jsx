@@ -176,15 +176,6 @@ function Login() {
           </p>
         ) : null}
 
-        <div className="flex justify-end">
-          <Link
-            to="/forgot-password"
-            className="text-xs font-semibold text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
-          >
-            Forgot password?
-          </Link>
-        </div>
-
         <Button type="submit" size="lg" className="mt-2 w-full" disabled={loading}>
           {loading ? "Logging in…" : "Login"}
           {!loading ? <ArrowRight size={16} /> : null}

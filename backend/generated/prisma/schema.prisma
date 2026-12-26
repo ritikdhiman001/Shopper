@@ -22,9 +22,6 @@ model User {
   updatedAt DateTime @updatedAt
 
   reviews Review[]
-
-  emailPreference     EmailPreference?
-  passwordResetTokens PasswordResetToken[]
 }
 
 enum Role {
@@ -302,78 +299,4 @@ model Review {
   @@unique([userId, productId])
   @@index([productId, status])
   @@index([status, createdAt])
-}
-
-/// Per-customer email preferences.
-///
-/// Marketing email is opt-in. Transactional mail (order confirmations,
-/// payment outcomes, password resets) is always delivered because the customer
-/// needs it to use the account. Order status updates can be switched off.
-model EmailPreference {
-  id           String   @id @default(uuid())
-  userId       String   @unique
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Marketing / newsletter style mail. Off unless the customer opts in.
-  marketing    Boolean  @default(false)
-  /// Shipping and status notifications. Transactional essentials are exempt.
-  orderUpdates Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-}
-
-/// An opaque, single-use password reset token.
-///
-/// Only a SHA-256 hash of the token is stored, so a database leak cannot be
-/// used to reset an account. Tokens expire and are consumed atomically.
-model PasswordResetToken {
-  id        String    @id @default(uuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-
-  @@index([userId])
-  @@index([expiresAt])
-}
-
-/// The durable outbox behind the email worker.
-///
-/// A row is written inside the same request that triggers the email, then the
-/// background worker sends it. `dedupeKey` is unique so a webhook redelivery or
-/// a retried checkout can never queue the same email twice.
-model EmailLog {
-  id          String    @id @default(uuid())
-  /// Stable idempotency key (per recipient), e.g. "order-confirmation:X:user@example.com".
-  dedupeKey   String?   @unique
-  /// Logical kind: welcome, order_confirmation, payment_success, ...
-  type        String
-  recipient   String
-  subject     String
-  /// QUEUED, SENDING, SENT, FAILED or SKIPPED.
-  status      String    @default("QUEUED")
-  attempts    Int       @default(0)
-  maxAttempts Int       @default(5)
-  lastError   String?
-  provider    String?
-  providerId  String?
-  /// Rendered body and metadata needed to send / audit the message.
-  payload     Json?
-  scheduledAt DateTime  @default(now())
-  sentAt      DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  @@index([status, scheduledAt])
-  @@index([type, createdAt])
-  @@index([recipient, createdAt])
-}
-
-/// Small key/value store for runtime configuration such as admin email
-/// preferences (recipients and per-event toggles).
-model AppSetting {
-  key       String   @id
-  value     Json
-  updatedAt DateTime @updatedAt
 }

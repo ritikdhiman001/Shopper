@@ -15,9 +15,6 @@ import CompareTray from "../Components/Compare/CompareTray";
 import Footer from "../Components/Footer/Footer";
 import Signup from "../Pages/Signup";
 import Login from "../Pages/Login";
-import ForgotPassword from "../Pages/ForgotPassword";
-import ResetPassword from "../Pages/ResetPassword";
-import EmailPreferences from "../Pages/EmailPreferences";
 import CategoryPage from "../Pages/CategoryPage";
 import NotFound from "../Pages/NotFound";
 import ScrollToTop from "./ScrollToTop";
@@ -39,7 +36,6 @@ const Reviews = lazy(() => import("../Components/Dashboard/Reviews"));
 const Notifications = lazy(
   () => import("../Components/Dashboard/Notifications"),
 );
-const AdminEmails = lazy(() => import("../Components/Dashboard/AdminEmails"));
 
 const RouteFallback = () => (
   <div className="flex min-h-[60vh] items-center justify-center text-muted">
@@ -101,10 +97,6 @@ function Navigations() {
 
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/email-preferences" element={<EmailPreferences />} />
-          <Route path="/unsubscribe" element={<EmailPreferences />} />
           <Route path="/adminlogin" element={<AdminLogin />} />
 
           {/* Admin */}
@@ -121,7 +113,6 @@ function Navigations() {
             <Route path="users" element={<Users />} />
             <Route path="products" element={<AdminProduct />} />
             <Route path="sales" element={<Sales />} />
-            <Route path="emails" element={<AdminEmails />} />
             <Route path="reviews" element={<Reviews />} />
             <Route path="notifications" element={<Notifications />} />
           </Route>

@@ -7,21 +7,6 @@ import {
   updateUser,
 } from "../controller/user/userController.js";
 import {
-  forgotPassword,
-  resetPassword,
-} from "../controller/user/passwordController.js";
-import {
-  getAdminEmailSettingsHandler,
-  getMyEmailPreferences,
-  getPreferencesByToken,
-  listEmailLogsHandler,
-  retryEmailLogHandler,
-  unsubscribe,
-  updateAdminEmailSettingsHandler,
-  updateMyEmailPreferences,
-  updatePreferencesByToken,
-} from "../controller/email/emailController.js";
-import {
   addClothes,
   getClothes,
   getClothesById,
@@ -90,27 +75,6 @@ routes.post(
   rateLimit({ key: "login", windowMs: 15 * 60_000, max: 10 }),
   loginUser,
 );
-
-// Password reset — public but tightly rate limited. The response never
-// reveals whether an account exists for the submitted address.
-routes.post(
-  "/forgot-password",
-  rateLimit({ key: "forgot-password", windowMs: 15 * 60_000, max: 5 }),
-  forgotPassword,
-);
-routes.post(
-  "/reset-password",
-  rateLimit({ key: "reset-password", windowMs: 15 * 60_000, max: 10 }),
-  resetPassword,
-);
-
-// Email preferences. Signed-in customers manage them directly; links from an
-// email carry a signed token so they work without a session.
-routes.get("/email/preferences", authMiddleware, getMyEmailPreferences);
-routes.put("/email/preferences", authMiddleware, updateMyEmailPreferences);
-routes.get("/email/preferences/token", getPreferencesByToken);
-routes.put("/email/preferences/token", updatePreferencesByToken);
-routes.get("/email/unsubscribe", unsubscribe);
 
 // Public read
 routes.get("/clothes", getClothes);
@@ -181,32 +145,6 @@ routes.delete("/clothes/:id", authMiddleware, adminMiddleware, deleteClothes);
 routes.get("/admin/users", authMiddleware, adminMiddleware, getUser);
 routes.delete("/admin/user/:id", authMiddleware, adminMiddleware, deleteUser);
 routes.put("/admin/user/:id", authMiddleware, adminMiddleware, updateUser);
-
-// Email delivery controls: alert recipients/toggles plus the delivery log.
-routes.get(
-  "/admin/email-settings",
-  authMiddleware,
-  adminMiddleware,
-  getAdminEmailSettingsHandler,
-);
-routes.put(
-  "/admin/email-settings",
-  authMiddleware,
-  adminMiddleware,
-  updateAdminEmailSettingsHandler,
-);
-routes.get(
-  "/admin/emails",
-  authMiddleware,
-  adminMiddleware,
-  listEmailLogsHandler,
-);
-routes.post(
-  "/admin/emails/:id/retry",
-  authMiddleware,
-  adminMiddleware,
-  retryEmailLogHandler,
-);
 
 // Admin notification centre.
 routes.get(

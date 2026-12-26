@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   LayoutDashboard,
   LogOut,
-  Mail,
   Menu,
   MessageSquare,
   Package,
@@ -49,12 +48,6 @@ const NAV = [
     label: "Sales",
     hint: "Analytics & revenue",
     Icon: ReceiptIndianRupee,
-  },
-  {
-    to: "/admin/emails",
-    label: "Email",
-    hint: "Alerts & delivery",
-    Icon: Mail,
   },
 ];
 
