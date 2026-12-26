@@ -5,10 +5,8 @@ import { toast } from "react-hot-toast";
 import { login, hasExpiredSession, clearSession } from "../lib/api";
 import { Button } from "../Components/UI/Primitives";
 import { AuthShell } from "../Components/Auth/AuthShell";
+import { AuthField } from "../Components/Auth/AuthField";
 import { usePageMeta } from "../hooks/usePageMeta";
-
-const field =
-  "h-12 w-full rounded-2xl border border-line bg-surface pl-11 pr-4 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/60";
 
 function Login() {
   usePageMeta({
@@ -78,64 +76,53 @@ function Login() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {from.startsWith("/checkout") ? (
           <p className="rounded-xl bg-mist px-4 py-2.5 text-xs font-medium text-muted">
             Sign in to continue to checkout. Your cart is saved.
           </p>
         ) : null}
-        <div className="relative">
-          <label htmlFor="login-email" className="sr-only">
-            Email address
-          </label>
-          <Mail
-            size={16}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
-          />
-          <input
-            id="login-email"
-            type="email"
-            required
-            name="email"
-            autoComplete="email"
-            placeholder="Email address"
-            value={credentials.email}
-            onChange={(e) =>
-              setCredentials((p) => ({ ...p, email: e.target.value }))
-            }
-            className={field}
-          />
-        </div>
-        <div className="relative">
-          <label htmlFor="login-password" className="sr-only">
-            Password
-          </label>
-          <Lock
-            size={16}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
-          />
-          <input
-            id="login-password"
-            type={showPassword ? "text" : "password"}
-            required
-            name="password"
-            autoComplete="current-password"
-            placeholder="Password"
-            value={credentials.password}
-            onChange={(e) =>
-              setCredentials((p) => ({ ...p, password: e.target.value }))
-            }
-            className={`${field} pr-12`}
-          />
-          <button
-            type="button"
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-faint transition-colors hover:text-ink"
-          >
-            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        </div>
+
+        <AuthField
+          id="login-email"
+          label="Email address"
+          Icon={Mail}
+          type="email"
+          required
+          name="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={credentials.email}
+          onChange={(e) =>
+            setCredentials((p) => ({ ...p, email: e.target.value }))
+          }
+        />
+
+        <AuthField
+          id="login-password"
+          label="Password"
+          Icon={Lock}
+          type={showPassword ? "text" : "password"}
+          required
+          name="password"
+          autoComplete="current-password"
+          placeholder="Enter your password"
+          value={credentials.password}
+          onChange={(e) =>
+            setCredentials((p) => ({ ...p, password: e.target.value }))
+          }
+          inputClassName="pr-12"
+          rightSlot={
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-faint transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/60"
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          }
+        />
 
         {error ? (
           <p className="rounded-xl bg-red-500/10 px-4 py-2.5 text-xs font-medium text-red-600 dark:text-red-400">
@@ -143,7 +130,12 @@ function Login() {
           </p>
         ) : null}
 
-        <Button type="submit" size="lg" className="mt-2 w-full" disabled={loading}>
+        <Button
+          type="submit"
+          size="lg"
+          className="mt-1 w-full shadow-lg shadow-ink/10"
+          disabled={loading}
+        >
           {loading ? "Logging in…" : "Login"}
           {!loading ? <ArrowRight size={16} /> : null}
         </Button>

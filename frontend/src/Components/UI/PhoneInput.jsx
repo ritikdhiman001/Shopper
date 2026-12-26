@@ -64,7 +64,7 @@ export default function PhoneInput({
       {label ? (
         <label
           htmlFor={id}
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted"
+          className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted"
         >
           {label}
           {required ? <span className="text-brand-text"> *</span> : null}
@@ -80,6 +80,7 @@ export default function PhoneInput({
           ariaLabel="Country calling code"
           searchPlaceholder="Search countries…"
           className="w-28 shrink-0"
+          buttonClassName="h-12"
           panelClassName="w-72"
           renderValue={(option) => (
             <span className="flex items-center gap-1.5">
@@ -109,7 +110,7 @@ export default function PhoneInput({
           placeholder={meta.nationalLengths ? `${meta.nationalLengths[0]} digits` : "Phone number"}
           aria-invalid={shownError ? true : undefined}
           aria-describedby={shownError || hint ? describedBy : undefined}
-          className={`h-11 w-full rounded-xl border bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint focus-visible:ring-2 focus-visible:ring-brand/60 ${
+          className={`h-12 w-full rounded-xl border bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint focus-visible:ring-2 focus-visible:ring-brand/60 ${
             shownError ? "border-red-400" : "border-line"
           }`}
         />

@@ -12,15 +12,34 @@ import {
   validatePhoneE164,
 } from "../lib/validation";
 import { AuthShell } from "../Components/Auth/AuthShell";
+import { AuthField } from "../Components/Auth/AuthField";
 import { usePageMeta } from "../hooks/usePageMeta";
 
-const field =
-  "h-12 w-full rounded-2xl border bg-surface pl-11 pr-4 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/60";
-
 const FIELDS = [
-  { name: "name", label: "Full name", Icon: User, type: "text" },
-  { name: "email", label: "Email address", Icon: Mail, type: "email" },
-  { name: "address", label: "Address", Icon: Home, type: "text" },
+  {
+    name: "name",
+    label: "Full name",
+    Icon: User,
+    type: "text",
+    autoComplete: "name",
+    placeholder: "e.g. Aarav Sharma",
+  },
+  {
+    name: "email",
+    label: "Email address",
+    Icon: Mail,
+    type: "email",
+    autoComplete: "email",
+    placeholder: "you@example.com",
+  },
+  {
+    name: "address",
+    label: "Address",
+    Icon: Home,
+    type: "text",
+    autoComplete: "street-address",
+    placeholder: "House no., street, area",
+  },
 ];
 
 function Signup() {
@@ -100,35 +119,21 @@ function Signup() {
     setFieldErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const renderField = ({ name, label, Icon, type }) => (
-    <div key={name}>
-      <div className="relative">
-        <label htmlFor={`signup-${name}`} className="sr-only">
-          {label}
-        </label>
-        <Icon
-          size={16}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
-        />
-        <input
-          id={`signup-${name}`}
-          required
-          type={type}
-          name={name}
-          autoComplete={
-            name === "email" ? "email" : name === "name" ? "name" : "street-address"
-          }
-          placeholder={label}
-          aria-invalid={Boolean(fieldErrors[name])}
-          value={formData[name]}
-          onChange={(e) => setValue(name, e.target.value)}
-          className={`${field} ${fieldErrors[name] ? "border-red-400" : "border-line"}`}
-        />
-      </div>
-      {fieldErrors[name] ? (
-        <p className="mt-1 pl-1 text-xs text-red-600">{fieldErrors[name]}</p>
-      ) : null}
-    </div>
+  const renderField = ({ name, label, Icon, type, autoComplete, placeholder }) => (
+    <AuthField
+      key={name}
+      id={`signup-${name}`}
+      label={label}
+      Icon={Icon}
+      type={type}
+      name={name}
+      required
+      autoComplete={autoComplete}
+      placeholder={placeholder}
+      value={formData[name]}
+      onChange={(e) => setValue(name, e.target.value)}
+      error={fieldErrors[name]}
+    />
   );
 
   return (
@@ -148,7 +153,7 @@ function Signup() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {renderField(FIELDS[0])}
         {renderField(FIELDS[1])}
 
@@ -165,44 +170,30 @@ function Signup() {
 
         {renderField(FIELDS[2])}
 
-        <div>
-          <div className="relative">
-            <label htmlFor="signup-password" className="sr-only">
-              Password
-            </label>
-            <Lock
-              size={16}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
-            />
-            <input
-              id="signup-password"
-              required
-              type={showPassword ? "text" : "password"}
-              name="password"
-              autoComplete="new-password"
-              placeholder="Password"
-              aria-invalid={Boolean(fieldErrors.password)}
-              value={formData.password}
-              onChange={(e) => setValue("password", e.target.value)}
-              className={`${field} pr-12 ${
-                fieldErrors.password ? "border-red-400" : "border-line"
-              }`}
-            />
+        <AuthField
+          id="signup-password"
+          label="Password"
+          Icon={Lock}
+          type={showPassword ? "text" : "password"}
+          name="password"
+          required
+          autoComplete="new-password"
+          placeholder="At least 6 characters"
+          value={formData.password}
+          onChange={(e) => setValue("password", e.target.value)}
+          error={fieldErrors.password}
+          inputClassName="pr-12"
+          rightSlot={
             <button
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-faint transition-colors hover:text-ink"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-faint transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/60"
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
-          </div>
-          {fieldErrors.password ? (
-            <p className="mt-1 pl-1 text-xs text-red-600">
-              {fieldErrors.password}
-            </p>
-          ) : null}
-        </div>
+          }
+        />
 
         {error ? (
           <p className="rounded-xl bg-red-500/10 px-4 py-2.5 text-xs font-medium text-red-600 dark:text-red-400">
@@ -210,7 +201,12 @@ function Signup() {
           </p>
         ) : null}
 
-        <Button type="submit" size="lg" className="mt-2 w-full" disabled={loading}>
+        <Button
+          type="submit"
+          size="lg"
+          className="mt-1 w-full shadow-lg shadow-ink/10"
+          disabled={loading}
+        >
           {loading ? "Creating account…" : "Create account"}
           {!loading ? <ArrowRight size={16} /> : null}
         </Button>
