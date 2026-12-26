@@ -1,3 +1,4 @@
+import { FIELD_FOCUS_RING } from "../../lib/fieldStyles";
 import { useEffect, useState } from "react";
 import {
   Check,
@@ -190,7 +191,7 @@ const Reviews = () => {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search reviews, products, customers"
             aria-label="Search reviews"
-            className="h-10 w-full rounded-xl border border-line bg-surface pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-faint focus-visible:ring-2 focus-visible:ring-brand/60"
+            className={`h-10 w-full rounded-xl border border-line bg-surface pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-faint ${FIELD_FOCUS_RING}`}
           />
         </div>
       </div>

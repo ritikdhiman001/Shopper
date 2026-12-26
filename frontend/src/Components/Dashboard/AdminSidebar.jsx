@@ -215,7 +215,7 @@ const AdminSidebar = () => {
             onClick={() => setOpen(false)}
             className="absolute inset-0 h-full w-full animate-fade cursor-default bg-overlay backdrop-blur-sm"
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[86%] max-w-xs animate-rise flex-col bg-surface p-5 shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 flex w-[86%] max-w-xs animate-slide-left flex-col bg-surface p-5 shadow-2xl motion-reduce:animate-none">
             <div className="flex items-center justify-between">
               {brand}
               <button

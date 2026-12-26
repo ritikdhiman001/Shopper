@@ -1,3 +1,4 @@
+import { FIELD_FOCUS_RING } from "../../lib/fieldStyles";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -161,7 +162,7 @@ export const CartItems = () => {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="SHOPPER10"
-                className="h-11 w-full rounded-full border border-line px-4 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/60"
+                className={`h-11 w-full rounded-full border border-line px-4 text-sm outline-none transition-colors ${FIELD_FOCUS_RING}`}
               />
               <Button type="submit" variant="outline" className="shrink-0">
                 Apply

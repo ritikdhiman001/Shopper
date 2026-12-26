@@ -4,6 +4,7 @@ import { Check, ChevronDown } from "lucide-react";
 import useDropdown from "../../hooks/useDropdown";
 import {
   DROPDOWN_PANEL_BASE,
+  DROPDOWN_TRIGGER_CLASS,
   dropdownChevronState,
   dropdownOptionClass,
   dropdownPanelState,
@@ -142,7 +143,7 @@ export default function Select({
         disabled={disabled}
         onClick={toggleDropdown}
         onKeyDown={open ? onPanelKeyDown : onTriggerKeyDown}
-        className={`flex ${height} w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-ink outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-brand/60 disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint ${buttonClassName}`}
+        className={`flex ${height} w-full ${DROPDOWN_TRIGGER_CLASS} ${buttonClassName}`}
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected

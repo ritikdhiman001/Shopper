@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import ProductCard from "../ProductCard/ProductCard";
 import { Container, EmptyState, Skeleton } from "../UI/Primitives";
+import Collapse from "../UI/Collapse";
 import Select from "../UI/Select";
 import { useReveal } from "../../hooks/useReveal";
 import { CATEGORY_LABELS } from "../../lib/format";
@@ -152,10 +153,18 @@ const ProductGrid = ({
               <button
                 type="button"
                 onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-ink lg:hidden"
               >
                 <SlidersHorizontal size={15} />
                 Filters
+                <ChevronDown
+                  size={15}
+                  aria-hidden="true"
+                  className={`transition-transform duration-200 motion-reduce:transition-none ${
+                    filtersOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
               <Select
                 value={sort}
@@ -171,68 +180,72 @@ const ProductGrid = ({
         </div>
 
         {showFilters ? (
-          <div
-            className={`mt-5 flex flex-col gap-4 rounded-2xl border border-line bg-mist/60 p-4 lg:flex-row lg:items-center ${
-              filtersOpen ? "block" : "hidden lg:flex"
-            }`}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              {!locked ? (
-                <button
-                  type="button"
-                  onClick={() => setCategory("ALL")}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
-                    selected === "ALL"
-                      ? "bg-ink text-on-ink"
-                      : "bg-surface text-ink border border-line hover:border-ink"
-                  }`}
-                >
-                  All
-                </button>
-              ) : null}
-              {categories.filter((c) => c !== "ALL").map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCategory(c)}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
-                    selected === c || locked === c
-                      ? "bg-ink text-on-ink"
-                      : "bg-surface text-ink border border-line hover:border-ink"
-                  }`}
-                >
-                  {CATEGORY_LABELS[c] || c}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-3 lg:ml-auto">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-                Max {effectiveMaxPrice}
-              </span>
-              <input
-                type="range"
-                min={priceFloor}
-                max={priceCeiling}
-                step={Math.max(1, Math.round((priceCeiling - priceFloor) / 50))}
-                value={effectiveMaxPrice}
-                onChange={(e) => setMaxPrice(Number(e.target.value))}
-                aria-label="Maximum price"
-                className="w-40 accent-[var(--color-brand)]"
-              />
-              {(selected !== "ALL" || effectiveMaxPrice !== priceCeiling) &&
-              !locked ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCategory("ALL");
-                    setMaxPrice(priceCeiling);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text"
-                >
-                  <X size={12} /> Reset
-                </button>
-              ) : null}
-            </div>
+          <div className="mt-5">
+            <Collapse
+              open={filtersOpen}
+              className="lg:grid-rows-[1fr]"
+              innerClassName="lg:overflow-visible"
+            >
+              <div className="flex flex-col gap-4 rounded-2xl border border-line bg-mist/60 p-4 lg:flex-row lg:items-center">
+                <div className="flex flex-wrap items-center gap-2">
+                  {!locked ? (
+                    <button
+                      type="button"
+                      onClick={() => setCategory("ALL")}
+                      className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
+                        selected === "ALL"
+                          ? "bg-ink text-on-ink"
+                          : "bg-surface text-ink border border-line hover:border-ink"
+                      }`}
+                    >
+                      All
+                    </button>
+                  ) : null}
+                  {categories.filter((c) => c !== "ALL").map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setCategory(c)}
+                      className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-all ${
+                        selected === c || locked === c
+                          ? "bg-ink text-on-ink"
+                          : "bg-surface text-ink border border-line hover:border-ink"
+                      }`}
+                    >
+                      {CATEGORY_LABELS[c] || c}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-3 lg:ml-auto">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Max {effectiveMaxPrice}
+                  </span>
+                  <input
+                    type="range"
+                    min={priceFloor}
+                    max={priceCeiling}
+                    step={Math.max(1, Math.round((priceCeiling - priceFloor) / 50))}
+                    value={effectiveMaxPrice}
+                    onChange={(e) => setMaxPrice(Number(e.target.value))}
+                    aria-label="Maximum price"
+                    className="w-40 accent-[var(--color-brand)]"
+                  />
+                  {(selected !== "ALL" || effectiveMaxPrice !== priceCeiling) &&
+                  !locked ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCategory("ALL");
+                        setMaxPrice(priceCeiling);
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text"
+                    >
+                      <X size={12} /> Reset
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </Collapse>
           </div>
         ) : null}
       </div>

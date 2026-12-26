@@ -12,7 +12,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  COLLAPSE_CONTENT_CLASS,
+  COLLAPSE_WRAPPER_CLASS,
+  DROPDOWN_MENU_DANGER_CLASS,
+  DROPDOWN_MENU_ITEM_CLASS,
   DROPDOWN_PANEL_BASE,
+  DROPDOWN_TRIGGER_CLASS,
+  collapseRowsClass,
   dropdownChevronState,
   dropdownOptionClass,
   dropdownPanelState,
@@ -62,6 +68,42 @@ describe("dropdown options", () => {
 
   it("respects reduced motion", () => {
     assert.match(dropdownOptionClass(false), /motion-reduce:transition-none/);
+  });
+});
+
+describe("dropdown trigger", () => {
+  it("keeps one border colour and shows focus as a ring", () => {
+    assert.match(DROPDOWN_TRIGGER_CLASS, /border border-line/);
+    assert.doesNotMatch(DROPDOWN_TRIGGER_CLASS, /focus:border-/);
+    assert.match(DROPDOWN_TRIGGER_CLASS, /focus-visible:ring-2/);
+  });
+
+  it("respects reduced motion", () => {
+    assert.match(DROPDOWN_TRIGGER_CLASS, /motion-reduce:transition-none/);
+  });
+});
+
+describe("menu rows", () => {
+  it("smooths the hover of a row", () => {
+    assert.match(DROPDOWN_MENU_ITEM_CLASS, /hover:bg-mist/);
+    assert.match(
+      DROPDOWN_MENU_ITEM_CLASS,
+      /transition-\[background-color,color\]/,
+    );
+  });
+
+  it("gives the destructive row its own treatment", () => {
+    assert.match(DROPDOWN_MENU_DANGER_CLASS, /text-red-600/);
+    assert.match(DROPDOWN_MENU_DANGER_CLASS, /hover:bg-red-500\/10/);
+  });
+});
+
+describe("collapsible regions", () => {
+  it("grows and shrinks the rows smoothly", () => {
+    assert.equal(collapseRowsClass(true), "grid-rows-[1fr]");
+    assert.equal(collapseRowsClass(false), "grid-rows-[0fr]");
+    assert.match(COLLAPSE_WRAPPER_CLASS, /transition-\[grid-template-rows\]/);
+    assert.match(COLLAPSE_CONTENT_CLASS, /overflow-hidden/);
   });
 });
 

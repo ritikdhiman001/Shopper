@@ -21,6 +21,7 @@ import { Button, Container, Spinner } from "../Components/UI/Primitives";
 import PhoneInput from "../Components/UI/PhoneInput";
 import AddressFields from "../Components/UI/AddressFields";
 import { optimizeImage } from "../lib/image";
+import { FIELD_FOCUS_RING } from "../lib/fieldStyles";
 import { composeAddress } from "../lib/locations";
 import {
   validateName,
@@ -380,7 +381,7 @@ export const Checkout = () => {
   }
 
   const field =
-    "h-12 w-full rounded-2xl border border-line px-4 text-sm outline-none transition-colors bg-surface focus-visible:ring-2 focus-visible:ring-brand/60";
+    `h-12 w-full rounded-2xl border border-line px-4 text-sm outline-none transition-colors bg-surface ${FIELD_FOCUS_RING}`;
 
   return (
     <Container className="py-10 sm:py-14">

@@ -1,3 +1,4 @@
+import { FIELD_FOCUS_RING } from "../../lib/fieldStyles";
 import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
@@ -298,7 +299,7 @@ const AdminOrders = () => {
             onChange={(event) => setTerm(event.target.value)}
             placeholder="Search order, name, email, tracking…"
             aria-label="Search orders"
-            className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
+            className={`h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm text-ink outline-none ${FIELD_FOCUS_RING}`}
           />
         </form>
 

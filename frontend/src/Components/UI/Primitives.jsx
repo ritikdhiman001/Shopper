@@ -223,7 +223,7 @@ export const Modal = ({
       <div
         role="dialog"
         aria-modal="true"
-        className={`relative w-full ${maxWidth} animate-pop overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl`}
+        className={`relative w-full ${maxWidth} animate-panel-in overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl motion-reduce:animate-none`}
       >
         {title ? (
           <div className="flex items-center justify-between border-b border-line px-5 py-4">

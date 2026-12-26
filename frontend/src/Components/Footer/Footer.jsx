@@ -8,6 +8,7 @@ import {
   Truck,
 } from "lucide-react";
 import { Container } from "../UI/Primitives";
+import Collapse from "../UI/Collapse";
 import { currency, FREE_SHIPPING_THRESHOLD } from "../../lib/format";
 
 const COLUMNS = [
@@ -87,22 +88,24 @@ const Footer = () => {
                   }`}
                 />
               </button>
-              <ul
-                className={`mt-4 flex-col gap-2.5 text-sm text-white/55 ${
-                  open === col.title ? "flex" : "hidden md:flex"
-                }`}
+              <Collapse
+                open={open === col.title}
+                className="mt-4 md:grid-rows-[1fr]"
+                innerClassName="md:overflow-visible"
               >
-                {col.links.map((link) => (
-                  <li key={link.label}>
-                    <Link
-                      to={link.to}
-                      className="transition-colors hover:text-brand"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+                <ul className="flex flex-col gap-2.5 text-sm text-white/55">
+                  {col.links.map((link) => (
+                    <li key={link.label}>
+                      <Link
+                        to={link.to}
+                        className="transition-colors hover:text-brand"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Collapse>
             </div>
           ))}
         </div>

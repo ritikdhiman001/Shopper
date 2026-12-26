@@ -491,7 +491,7 @@ const ChatWidget = () => {
             onSubmit={submit}
             className="border-t border-line bg-surface px-3 pb-3 pt-2.5"
           >
-            <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface px-3 py-1.5 transition-colors focus-within:border-ink">
+            <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface px-3 py-1.5 transition-shadow duration-200 ease-out focus-within:ring-2 focus-within:ring-brand/60 motion-reduce:transition-none">
               <textarea
                 ref={inputRef}
                 value={input}

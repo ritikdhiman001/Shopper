@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Bell, CheckCheck, LoaderCircle } from "lucide-react";
+import Popover from "../UI/Popover";
 import {
   deleteNotification,
   getNotifications,
@@ -26,25 +27,12 @@ const NotificationBell = ({ count = 0, onChanged }) => {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [markingAll, setMarkingAll] = useState(false);
-  const panelRef = useRef(null);
   const location = useLocation();
 
   // Close when navigating (the related page takes over).
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    document.addEventListener("mousedown", (event) => {
-      if (panelRef.current && !panelRef.current.contains(event.target)) {
-        setOpen(false);
-      }
-    });
-    const onKey = (event) => event.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   const load = async () => {
     setIsLoading(true);
@@ -131,32 +119,34 @@ const NotificationBell = ({ count = 0, onChanged }) => {
   const badge = count > 99 ? "99+" : count;
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={toggleOpen}
-        aria-label={
-          count ? `Notifications, ${count} unread` : "Notifications"
-        }
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        className="relative grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-mist"
-      >
-        <Bell size={17} />
-        {count > 0 ? (
-          <span className="absolute -right-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-brand-solid px-1 text-[10px] font-bold leading-[18px] text-white">
-            {badge}
-          </span>
-        ) : null}
-      </button>
-
-      {open ? (
-        <div
-          ref={panelRef}
-          role="dialog"
-          aria-label="Notifications"
-          className="fixed inset-x-3 top-16 z-[75] overflow-hidden rounded-2xl border border-line bg-surface text-left shadow-2xl animate-pop sm:inset-x-auto sm:right-6 sm:top-20 sm:w-[380px]"
+    <Popover
+      open={open}
+      onClose={() => setOpen(false)}
+      label="Notifications"
+      placement="top"
+      panelClassName="inset-x-3 top-16 sm:inset-x-auto sm:right-6 sm:top-20 sm:w-[380px]"
+      trigger={() => (
+        <button
+          type="button"
+          onClick={toggleOpen}
+          aria-label={
+            count ? `Notifications, ${count} unread` : "Notifications"
+          }
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className="relative grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-mist"
         >
+          <Bell size={17} />
+          {count > 0 ? (
+            <span className="absolute -right-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-brand-solid px-1 text-[10px] font-bold leading-[18px] text-white">
+              {badge}
+            </span>
+          ) : null}
+        </button>
+      )}
+    >
+      {({ close }) => (
+        <>
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <div className="flex items-center gap-2">
               <h2 className="font-display text-sm font-bold text-ink">
@@ -226,15 +216,15 @@ const NotificationBell = ({ count = 0, onChanged }) => {
           <div className="border-t border-line px-4 py-2.5">
             <Link
               to="/admin/notifications"
-              onClick={() => setOpen(false)}
+              onClick={close}
               className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-mist"
             >
               View all notifications
             </Link>
           </div>
-        </div>
-      ) : null}
-    </div>
+        </>
+      )}
+    </Popover>
   );
 };
 

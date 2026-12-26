@@ -1,3 +1,4 @@
+import { FIELD_FOCUS_RING } from "../../lib/fieldStyles";
 import { useState } from "react";
 import { Check, LoaderCircle, Mail } from "lucide-react";
 import { Container } from "../UI/Primitives";
@@ -71,7 +72,7 @@ export const Newsletter = () => {
               placeholder="you@example.com"
               aria-label="Email address"
               aria-invalid={Boolean(error)}
-              className="h-12 w-full rounded-full border border-line bg-surface px-5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/60"
+              className={`h-12 w-full rounded-full border border-line bg-surface px-5 text-sm outline-none transition-colors ${FIELD_FOCUS_RING}`}
             />
             <button
               type="submit"

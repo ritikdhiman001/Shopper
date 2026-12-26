@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -23,9 +23,14 @@ import {
   MAX_QUANTITY,
 } from "../../lib/format";
 import { Button } from "../UI/Primitives";
+import DropdownMenu from "../UI/Menu";
 import ThemeToggle from "../UI/ThemeToggle";
 import Highlight from "../Search/Highlight";
 import { optimizeImage } from "../../lib/image";
+import {
+  DROPDOWN_MENU_DANGER_CLASS,
+  DROPDOWN_MENU_ITEM_CLASS,
+} from "../../lib/dropdownStyles";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { getSearchSuggestions } from "../../lib/api";
 import {
@@ -76,9 +81,6 @@ const Navbar = () => {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const accountButtonRef = useRef(null);
-  const accountMenuRef = useRef(null);
   const [recentSearches, setRecentSearches] = useState([]);
   const [popularSearches, setPopularSearches] = useState([]);
   const [suggestProducts, setSuggestProducts] = useState([]);
@@ -182,27 +184,6 @@ const Navbar = () => {
     submitSearch();
   };
 
-  useEffect(() => {
-    if (!accountOpen) return;
-    const onPointer = (e) => {
-      if (!e.target.closest("[data-account-menu]")) setAccountOpen(false);
-    };
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setAccountOpen(false);
-        accountButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener("click", onPointer);
-    document.addEventListener("keydown", onKeyDown);
-    // Move focus into the menu once it opens so keyboard users can navigate it.
-    accountMenuRef.current?.querySelector("a, button")?.focus();
-    return () => {
-      document.removeEventListener("click", onPointer);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [accountOpen]);
-
   const token = Boolean(user);
 
   const go = (path) => {
@@ -214,7 +195,6 @@ const Navbar = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     window.dispatchEvent(new Event("auth-change"));
-    setAccountOpen(false);
     setMenuOpen(false);
     navigate("/login");
   };
@@ -313,59 +293,66 @@ const Navbar = () => {
               <Package size={19} />
             </Link>
 
-            <div className="relative" data-account-menu>
-              <button
-                ref={accountButtonRef}
-                type="button"
-                id="account-menu-button"
-                aria-label="Account"
-                aria-haspopup="menu"
-                aria-controls="account-menu"
-                aria-expanded={accountOpen}
-                onClick={() => setAccountOpen((v) => !v)}
-                className="grid h-9 w-9 place-items-center rounded-full text-ink transition-colors hover:bg-mist"
-              >
-                <User size={19} />
-              </button>
-              {accountOpen ? (
-                <div
-                  ref={accountMenuRef}
-                  id="account-menu"
-                  role="menu"
-                  aria-labelledby="account-menu-button"
-                  className="absolute right-0 top-11 z-50 w-48 animate-pop overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-xl"
+            <DropdownMenu
+              align="right"
+              label="Account"
+              minPanelWidth={192}
+              trigger={({ open, toggle, triggerRef, triggerProps }) => (
+                <button
+                  ref={triggerRef}
+                  type="button"
+                  id="account-menu-button"
+                  aria-label="Account"
+                  {...triggerProps}
+                  onClick={toggle}
+                  className={`grid h-9 w-9 place-items-center rounded-full text-ink transition-colors hover:bg-mist ${
+                    open ? "bg-mist" : ""
+                  }`}
                 >
+                  <User size={19} />
+                </button>
+              )}
+            >
+              {({ close }) => (
+                <div className="p-1.5">
                   {token ? (
                     <>
                       <Link
                         to="/profile"
                         role="menuitem"
-                        onClick={() => setAccountOpen(false)}
-                        className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
+                        data-menu-item
+                        onClick={close}
+                        className={DROPDOWN_MENU_ITEM_CLASS}
                       >
                         My Profile
                       </Link>
                       <Link
                         to="/orders"
                         role="menuitem"
-                        onClick={() => setAccountOpen(false)}
-                        className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
+                        data-menu-item
+                        onClick={close}
+                        className={DROPDOWN_MENU_ITEM_CLASS}
                       >
                         My Orders
                       </Link>
                       <Link
                         to="/wishlist"
                         role="menuitem"
-                        onClick={() => setAccountOpen(false)}
-                        className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
+                        data-menu-item
+                        onClick={close}
+                        className={DROPDOWN_MENU_ITEM_CLASS}
                       >
                         Wishlist
                       </Link>
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={logout}
-                        className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10"
+                        data-menu-item
+                        onClick={() => {
+                          close();
+                          logout();
+                        }}
+                        className={DROPDOWN_MENU_DANGER_CLASS}
                       >
                         Logout
                       </button>
@@ -375,24 +362,26 @@ const Navbar = () => {
                       <Link
                         to="/login"
                         role="menuitem"
-                        onClick={() => setAccountOpen(false)}
-                        className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
+                        data-menu-item
+                        onClick={close}
+                        className={DROPDOWN_MENU_ITEM_CLASS}
                       >
                         Login
                       </Link>
                       <Link
                         to="/signup"
                         role="menuitem"
-                        onClick={() => setAccountOpen(false)}
-                        className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
+                        data-menu-item
+                        onClick={close}
+                        className={DROPDOWN_MENU_ITEM_CLASS}
                       >
                         Create account
                       </Link>
                     </>
                   )}
                 </div>
-              ) : null}
-            </div>
+              )}
+            </DropdownMenu>
 
             <button
               type="button"
@@ -417,7 +406,7 @@ const Navbar = () => {
             className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
             onClick={() => setMenuOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[82%] max-w-sm flex-col bg-surface p-5 shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 flex w-[82%] max-w-sm animate-slide-left flex-col bg-surface p-5 shadow-2xl motion-reduce:animate-none">
             <div className="flex items-center justify-between">
               <Logo />
               <button
@@ -490,7 +479,7 @@ const Navbar = () => {
             className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
             onClick={() => setSearchOpen(false)}
           />
-          <div className="relative flex max-h-[80vh] w-full max-w-xl animate-pop flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
+          <div className="relative flex max-h-[80vh] w-full max-w-xl animate-panel-in flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl motion-reduce:animate-none">
             <form
               onSubmit={handleSearchSubmit}
               className="flex items-center gap-3 border-b border-line px-5"
@@ -546,7 +535,7 @@ const Navbar = () => {
                           key={term}
                           type="button"
                           onClick={() => submitSearch(term)}
-                          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-mist"
+                          className={`${DROPDOWN_MENU_ITEM_CLASS} gap-3 py-2.5`}
                         >
                           <Clock size={15} className="shrink-0 text-faint" />
                           <span className="flex-1 truncate">{term}</span>
@@ -597,7 +586,7 @@ const Navbar = () => {
                           key={term}
                           type="button"
                           onClick={() => submitSearch(term)}
-                          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-mist"
+                          className={`${DROPDOWN_MENU_ITEM_CLASS} gap-3`}
                         >
                           <Search size={14} className="shrink-0 text-faint" />
                           <Highlight
@@ -682,7 +671,7 @@ const Navbar = () => {
             className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
             onClick={() => setCartOpen(false)}
           />
-          <aside className="relative flex h-full w-[92%] max-w-md animate-rise flex-col bg-surface shadow-2xl">
+          <aside className="relative flex h-full w-[92%] max-w-md animate-slide-right flex-col bg-surface shadow-2xl motion-reduce:animate-none">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <h2 className="font-display text-lg font-semibold">
                 Your Bag{" "}

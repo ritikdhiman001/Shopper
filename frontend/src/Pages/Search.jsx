@@ -1,6 +1,8 @@
+import { FIELD_FOCUS_RING } from "../lib/fieldStyles";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
+  ChevronDown,
   LoaderCircle,
   Search as SearchIcon,
   SlidersHorizontal,
@@ -17,6 +19,7 @@ import {
   fieldClass,
   Skeleton,
 } from "../Components/UI/Primitives";
+import Collapse from "../Components/UI/Collapse";
 import Select from "../Components/UI/Select";
 import { searchProducts } from "../lib/api";
 import { addRecentSearch } from "../lib/recentSearches";
@@ -350,6 +353,13 @@ const Search = () => {
               >
                 <SlidersHorizontal size={15} />
                 Filters
+                <ChevronDown
+                  size={15}
+                  aria-hidden="true"
+                  className={`transition-transform duration-200 motion-reduce:transition-none ${
+                    filtersOpen ? "rotate-180" : ""
+                  }`}
+                />
                 {activeFilters.length ? (
                   <span className="rounded-full bg-brand-solid px-1.5 text-[11px] font-bold text-white">
                     {activeFilters.length}
@@ -357,127 +367,129 @@ const Search = () => {
                 ) : null}
               </button>
 
-              <div
-                className={`${
-                  filtersOpen ? "block" : "hidden"
-                } mt-4 space-y-6 rounded-2xl border border-line bg-surface p-4 lg:sticky lg:top-24 lg:mt-0 lg:block`}
+              <Collapse
+                open={filtersOpen}
+                className="mt-4 lg:mt-0 lg:grid-rows-[1fr]"
+                innerClassName="lg:overflow-visible"
               >
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-semibold uppercase tracking-wide text-faint">
-                    Filters
-                  </h2>
-                  {activeFilters.length ? (
-                    <button
-                      type="button"
-                      onClick={resetFilters}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
-                    >
-                      <X size={12} /> Reset
-                    </button>
-                  ) : null}
-                </div>
-
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-                    Sort
-                  </p>
-                  <Select
-                    value={sort}
-                    onChange={(next) => setParam("sort", next)}
-                    options={SORTS}
-                    ariaLabel="Sort results"
-                    className="w-full"
-                    height="h-10"
-                    buttonClassName="font-medium"
-                  />
-                </div>
-
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-                    Category
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    <FilterChip
-                      active={!category}
-                      onClick={() => setParam("category", "")}
-                    >
-                      All
-                    </FilterChip>
-                    {CATEGORIES.map((value) => (
-                      <FilterChip
-                        key={value}
-                        active={category === value}
-                        onClick={() => setParam("category", value)}
+                <div className="space-y-6 rounded-2xl border border-line bg-surface p-4 lg:sticky lg:top-24">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-semibold uppercase tracking-wide text-faint">
+                      Filters
+                    </h2>
+                    {activeFilters.length ? (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
                       >
-                        {CATEGORY_LABELS[value]}
-                      </FilterChip>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-                    Price (₹)
-                  </p>
-                  <form onSubmit={applyPrice} className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min="0"
-                        value={minDraft}
-                        onChange={(e) => setMinDraft(e.target.value)}
-                        placeholder="Min"
-                        aria-label="Minimum price"
-                        className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
-                      />
-                      <span className="text-faint">–</span>
-                      <input
-                        type="number"
-                        min="0"
-                        value={maxDraft}
-                        onChange={(e) => setMaxDraft(e.target.value)}
-                        placeholder="Max"
-                        aria-label="Maximum price"
-                        className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
-                      />
-                    </div>
-                    {priceError ? (
-                      <p className="text-xs font-medium text-red-600">
-                        {priceError}
-                      </p>
+                        <X size={12} /> Reset
+                      </button>
                     ) : null}
-                    <Button type="submit" size="sm" variant="subtle">
-                      Apply price
-                    </Button>
-                  </form>
-                </div>
+                  </div>
 
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-                    Rating
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    <FilterChip
-                      active={rating == null}
-                      onClick={() => setParam("rating", "")}
-                    >
-                      Any
-                    </FilterChip>
-                    {RATINGS.map((value) => (
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                      Sort
+                    </p>
+                    <Select
+                      value={sort}
+                      onChange={(next) => setParam("sort", next)}
+                      options={SORTS}
+                      ariaLabel="Sort results"
+                      className="w-full"
+                      height="h-10"
+                      buttonClassName="font-medium"
+                    />
+                  </div>
+
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                      Category
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
                       <FilterChip
-                        key={value}
-                        active={rating === value}
-                        onClick={() => setParam("rating", value)}
+                        active={!category}
+                        onClick={() => setParam("category", "")}
                       >
-                        <span className="inline-flex items-center gap-1">
-                          {value}
-                          <Star size={11} className="fill-current" /> up
-                        </span>
+                        All
                       </FilterChip>
-                    ))}
+                      {CATEGORIES.map((value) => (
+                        <FilterChip
+                          key={value}
+                          active={category === value}
+                          onClick={() => setParam("category", value)}
+                        >
+                          {CATEGORY_LABELS[value]}
+                        </FilterChip>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                      Price (₹)
+                    </p>
+                    <form onSubmit={applyPrice} className="flex flex-col gap-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min="0"
+                          value={minDraft}
+                          onChange={(e) => setMinDraft(e.target.value)}
+                          placeholder="Min"
+                          aria-label="Minimum price"
+                          className={`h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none ${FIELD_FOCUS_RING}`}
+                        />
+                        <span className="text-faint">–</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={maxDraft}
+                          onChange={(e) => setMaxDraft(e.target.value)}
+                          placeholder="Max"
+                          aria-label="Maximum price"
+                          className={`h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none ${FIELD_FOCUS_RING}`}
+                        />
+                      </div>
+                      {priceError ? (
+                        <p className="text-xs font-medium text-red-600">
+                          {priceError}
+                        </p>
+                      ) : null}
+                      <Button type="submit" size="sm" variant="subtle">
+                        Apply price
+                      </Button>
+                    </form>
+                  </div>
+
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                      Rating
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <FilterChip
+                        active={rating == null}
+                        onClick={() => setParam("rating", "")}
+                      >
+                        Any
+                      </FilterChip>
+                      {RATINGS.map((value) => (
+                        <FilterChip
+                          key={value}
+                          active={rating === value}
+                          onClick={() => setParam("rating", value)}
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            {value}
+                            <Star size={11} className="fill-current" /> up
+                          </span>
+                        </FilterChip>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
+              </Collapse>
             </aside>
 
             <div className="min-w-0 flex-1">

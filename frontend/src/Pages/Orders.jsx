@@ -10,6 +10,7 @@ import {
 } from "../lib/format";
 import { getMyOrders } from "../lib/api";
 import { Button, Container, EmptyState } from "../Components/UI/Primitives";
+import Collapse from "../Components/UI/Collapse";
 import OrderTracking from "../Components/Orders/OrderTracking";
 import { optimizeImage } from "../lib/image";
 import { usePageMeta } from "../hooks/usePageMeta";
@@ -216,14 +217,16 @@ const Orders = () => {
                   >
                     <ChevronDown
                       size={16}
-                      className={`transition-transform ${open ? "rotate-180" : ""}`}
+                      className={`transition-transform duration-200 motion-reduce:transition-none ${
+                        open ? "rotate-180" : ""
+                      }`}
                     />
                   </button>
                 </div>
               </div>
 
-              {open ? (
-                <div className="animate-rise border-t border-line p-5">
+              <Collapse open={open}>
+                <div className="border-t border-line p-5">
                   <div id={`tracking-${order.id}`}>
                     <OrderTracking order={order} />
                   </div>
@@ -290,7 +293,7 @@ const Orders = () => {
                     </Link>
                   </div>
                 </div>
-              ) : null}
+                </Collapse>
             </article>
           );
         })}

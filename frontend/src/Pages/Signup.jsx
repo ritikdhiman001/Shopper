@@ -1,3 +1,4 @@
+import { FIELD_FOCUS_RING } from "../lib/fieldStyles";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, Home, Lock, Mail, User } from "lucide-react";
@@ -188,7 +189,7 @@ function Signup() {
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-faint transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/60"
+              className={`absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-faint transition-colors hover:text-ink ${FIELD_FOCUS_RING}`}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
