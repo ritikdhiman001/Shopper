@@ -1,6 +1,7 @@
 import { Toaster } from "react-hot-toast";
 import Navigations from "./Routers/Navigations";
 import ErrorBoundary from "./Components/UI/ErrorBoundary";
+import TawkToWidget from "./Components/TawkTo/TawkToWidget";
 import { useTheme } from "./Context/themeStore";
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
       <ErrorBoundary>
         <Navigations />
       </ErrorBoundary>
+      <TawkToWidget />
     </>
   );
 }
