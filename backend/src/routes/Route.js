@@ -61,6 +61,14 @@ import {
   trackOrder,
   updateOrderStatus,
 } from "../controller/order/orderController.js";
+import {
+  createKnowledgeDocument,
+  deleteKnowledgeDocument,
+  getKnowledgeDocument,
+  listKnowledgeDocuments,
+  searchKnowledgeDocuments,
+  updateKnowledgeDocument,
+} from "../controller/knowledge/knowledgeController.js";
 
 const routes = express.Router();
 
@@ -273,5 +281,48 @@ routes.post(
   verifyRazorpayPayment,
 );
 routes.post("/payments/razorpay/webhook", razorpayWebhook);
+
+// Knowledge base — admin only. Documents are static Markdown files; live
+// products and private orders are never stored here. The search route is
+// registered before `/:id` so "search" is not treated as a document id.
+routes.get(
+  "/admin/knowledge/search",
+  authMiddleware,
+  adminMiddleware,
+  searchKnowledgeDocuments,
+);
+routes.get(
+  "/admin/knowledge",
+  authMiddleware,
+  adminMiddleware,
+  listKnowledgeDocuments,
+);
+routes.get(
+  "/admin/knowledge/:id",
+  authMiddleware,
+  adminMiddleware,
+  getKnowledgeDocument,
+);
+routes.post(
+  "/admin/knowledge",
+  authMiddleware,
+  adminMiddleware,
+  rateLimit({ key: "knowledge-write", windowMs: 60_000, max: 30 }),
+  createKnowledgeDocument,
+);
+routes.put(
+  "/admin/knowledge/:id",
+  authMiddleware,
+  adminMiddleware,
+  rateLimit({ key: "knowledge-write", windowMs: 60_000, max: 30 }),
+  updateKnowledgeDocument,
+);
+routes.delete(
+  "/admin/knowledge/:id",
+  authMiddleware,
+  adminMiddleware,
+  rateLimit({ key: "knowledge-write", windowMs: 60_000, max: 30 }),
+  deleteKnowledgeDocument,
+);
 
 export default routes;
