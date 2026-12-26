@@ -1,6 +1,7 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
 import { notify } from "../../lib/notifications.js";
+import { queueAdminNewReview } from "../../lib/email/events.js";
 import { summariseRatings } from "../../lib/ratings.js";
 import cloudinary from "../../config/cloudinary.js";
 
@@ -247,6 +248,8 @@ export const createReview = async (req, res) => {
       data: { reviewId: review.id, productId, rating: review.rating },
       dedupeKey: `review:${review.id}`,
     });
+
+    await queueAdminNewReview(review, product);
 
     res.status(201).json({
       success: true,

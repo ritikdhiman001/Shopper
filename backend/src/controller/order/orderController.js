@@ -6,6 +6,7 @@ import {
   resolveOrderTransition,
   serialiseOrder,
 } from "../../lib/orders.js";
+import { queueOrderStatusUpdate } from "../../lib/email/events.js";
 
 /** Relations every order response needs. */
 const ORDER_INCLUDE = {
@@ -244,6 +245,10 @@ export const updateOrderStatus = async (req, res) => {
       },
       include: ORDER_INCLUDE,
     });
+
+    // Tell the customer their order moved. Respects their preference and is
+    // idempotent per order + status, so a repeated admin call cannot spam.
+    await queueOrderStatusUpdate(updated, next, message);
 
     return res.status(200).json({
       success: true,

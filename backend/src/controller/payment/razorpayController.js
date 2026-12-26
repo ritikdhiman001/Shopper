@@ -13,6 +13,13 @@ import {
 } from "../../lib/paymentStatus.js";
 import { notify } from "../../lib/notifications.js";
 import {
+  queueAdminNewOrder,
+  queueAdminPaymentFailed,
+  queueOrderConfirmation,
+  queuePaymentFailed,
+  queuePaymentSuccess,
+} from "../../lib/email/events.js";
+import {
   ensureOrderFromPayment,
   findOrderByCheckoutId,
 } from "../../lib/orders.js";
@@ -470,9 +477,27 @@ export const applyPaymentOutcome = async ({
     order = await ensureOrderFromPayment(updated, {
       paymentStatus: PAYMENT_STATUS.PAID,
     });
+
+    const confirmedOrder =
+      order ||
+      (await findOrderByCheckoutId(updated.orderId)) || {
+        ...updated,
+        orderNumber: updated.orderId,
+        checkoutId: updated.orderId,
+      };
+
+    // Customer receipt + confirmation, and the admin's new-order alert.
+    // Every helper is idempotent per order/payment, so webhook retries and a
+    // racing verify call can never send the same message twice.
+    await queueOrderConfirmation(confirmedOrder);
+    await queuePaymentSuccess(updated, confirmedOrder);
+    if (order) await queueAdminNewOrder(order);
   }
 
   if (next === PAYMENT_STATUS.FAILED) {
+    await queuePaymentFailed(updated, updated.failureReason);
+    await queueAdminPaymentFailed(updated, updated.failureReason);
+
     // Keyed by the provider payment id when we have one, so a verify call and
     // a webhook redelivery for the same failure collapse into one notice.
     await notify({

@@ -3,6 +3,10 @@ import { sendServerError } from "../../lib/errors.js";
 import { notify } from "../../lib/notifications.js";
 import { ensureOrderFromPayment } from "../../lib/orders.js";
 import {
+  queueAdminNewOrder,
+  queueOrderConfirmation,
+} from "../../lib/email/events.js";
+import {
   calculateOrder,
   MAX_LINE_ITEMS,
   MAX_QUANTITY,
@@ -82,6 +86,25 @@ const cleanDelivery = (delivery = {}) => {
 };
 
 /**
+ * The address a confirmation should go to. Checkout normally sends one; when
+ * it does not, the signed-in account's email is the right fallback.
+ */
+const resolveCustomerEmail = async (req, email) => {
+  const provided = email ? String(email).trim().toLowerCase() : null;
+  if (provided) return provided;
+  try {
+    if (!prisma.user?.findUnique) return null;
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { email: true },
+    });
+    return user?.email ? String(user.email).toLowerCase() : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
  * Records a payment for an order placed on the storefront.
  *
  * Security notes:
@@ -144,6 +167,10 @@ export const createPayment = async (req, res) => {
       const order = await ensureOrderFromPayment(existing, {
         paymentStatus: existing.status,
       });
+      if (order) {
+        await queueOrderConfirmation(order);
+        await queueAdminNewOrder(order);
+      }
       return res.status(200).json({
         success: true,
         message: "Payment already recorded",
@@ -183,11 +210,12 @@ export const createPayment = async (req, res) => {
     }
 
     const deliveryDetails = cleanDelivery(delivery);
+    const customerEmail = await resolveCustomerEmail(req, email);
 
     const record = {
       amount: order.total,
       method: methodKey,
-      email: email ? String(email).trim().toLowerCase() : null,
+      email: customerEmail,
       items: order.items,
       // Cash on delivery is not a settled payment.
       status: "PENDING",
@@ -244,6 +272,12 @@ export const createPayment = async (req, res) => {
       },
       dedupeKey: `order:${payment.orderId}`,
     });
+
+    // Customer confirmation and the admin alert. Both are idempotent per order.
+    if (orderRecord) {
+      await queueOrderConfirmation(orderRecord);
+      await queueAdminNewOrder(orderRecord);
+    }
 
     return res.status(201).json({
       success: true,
