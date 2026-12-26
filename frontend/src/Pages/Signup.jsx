@@ -11,11 +11,11 @@ import {
   validateAddress,
   validatePhoneE164,
 } from "../lib/validation";
-import { AuthShell } from "./Login";
+import { AuthShell } from "../Components/Auth/AuthShell";
 import { usePageMeta } from "../hooks/usePageMeta";
 
 const field =
-  "h-12 w-full rounded-2xl border bg-surface pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink focus-visible:ring-2 focus-visible:ring-brand/25";
+  "h-12 w-full rounded-2xl border bg-surface pl-11 pr-4 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/60";
 
 const FIELDS = [
   { name: "name", label: "Full name", Icon: User, type: "text" },
