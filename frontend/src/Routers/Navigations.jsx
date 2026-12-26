@@ -10,6 +10,7 @@ import { Cart } from "../Pages/Cart";
 import { Checkout } from "../Pages/Checkout";
 import Orders from "../Pages/Orders";
 import Wishlist from "../Pages/Wishlist";
+import Profile from "../Pages/Profile";
 import Compare from "../Pages/Compare";
 import CompareTray from "../Components/Compare/CompareTray";
 import ChatWidget from "../Components/Chat/ChatWidget";
@@ -92,6 +93,14 @@ function Navigations() {
             />
             <Route path="/orders" element={<Orders />} />
             <Route path="/wishlist" element={<Wishlist />} />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/compare" element={<Compare />} />
             {/* Catch-all inside the storefront layout so it keeps the nav */}
             <Route path="*" element={<NotFound />} />

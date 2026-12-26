@@ -338,6 +338,14 @@ const Navbar = () => {
                   {token ? (
                     <>
                       <Link
+                        to="/profile"
+                        role="menuitem"
+                        onClick={() => setAccountOpen(false)}
+                        className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
+                      >
+                        My Profile
+                      </Link>
+                      <Link
                         to="/orders"
                         role="menuitem"
                         onClick={() => setAccountOpen(false)}
@@ -452,11 +460,18 @@ const Navbar = () => {
                 </Button>
               </Link>
               {token ? (
-                <button type="button" onClick={logout} className="w-full">
-                  <Button variant="subtle" className="w-full">
-                    <User size={16} /> Logout
-                  </Button>
-                </button>
+                <>
+                  <Link to="/profile" onClick={() => setMenuOpen(false)}>
+                    <Button variant="outline" className="w-full">
+                      <User size={16} /> My Profile
+                    </Button>
+                  </Link>
+                  <button type="button" onClick={logout} className="w-full">
+                    <Button variant="subtle" className="w-full">
+                      <User size={16} /> Logout
+                    </Button>
+                  </button>
+                </>
               ) : (
                 <Link to="/login" onClick={() => setMenuOpen(false)}>
                   <Button className="w-full">
