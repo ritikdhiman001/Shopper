@@ -52,12 +52,31 @@ export const toSources = (matches = []) =>
     score: match.score,
   }));
 
+/** Prior turns sent by the client are untrusted text; keep them short and role-safe. */
+const sanitiseHistory = (history, maxMessages = 8, maxChars = 800) =>
+  (Array.isArray(history) ? history : [])
+    .filter(
+      (entry) =>
+        entry &&
+        (entry.role === "user" || entry.role === "assistant") &&
+        typeof entry.content === "string" &&
+        entry.content.trim(),
+    )
+    .slice(-maxMessages)
+    .map((entry) => ({
+      role: entry.role,
+      content: entry.content.trim().slice(0, maxChars),
+    }));
+
 /**
- * Builds the provider-neutral chat messages for a grounded answer.
+ * Builds the provider-neutral chat messages for a grounded answer. Prior
+ * conversation turns are placed between the system prompt and the grounded
+ * question so follow-up questions keep their context.
  */
-export const buildRagPrompt = (question, matches = []) => ({
+export const buildRagPrompt = (question, matches = [], history = []) => ({
   messages: [
     { role: "system", content: RAG_SYSTEM_PROMPT },
+    ...sanitiseHistory(history),
     {
       role: "user",
       content: `Help-centre excerpts:\n\n${formatContext(matches)}\n\nCustomer question: ${String(question).trim()}`,
@@ -66,51 +85,60 @@ export const buildRagPrompt = (question, matches = []) => ({
   sources: toSources(matches),
 });
 
+const noAnswer = (retrieval) => ({
+  answered: false,
+  reason: retrieval.reason || "no-knowledge",
+  answer: MISSING_ANSWER,
+  sources: [],
+  matches: [],
+});
+
 /**
- * Creates a RAG service around an injected provider function.
+ * Creates a RAG service around injected provider functions.
+ *
+ * Provider contract (both optional):
+ *   generate({ messages, temperature, maxTokens, signal }) => Promise<string>
+ *   generateStream({ messages, temperature, maxTokens, onToken, signal }) => Promise<string>
+ *
+ * The provider never receives the API key or the knowledge files — only the
+ * assembled, grounded messages.
  *
  * @param {{
- *   generate?: (request: {
- *     messages: Array<{ role: string, content: string }>,
- *     temperature: number,
- *     maxTokens: number
- *   }) => Promise<string>,
+ *   generate?: Function,
+ *   generateStream?: Function,
  *   search?: typeof searchKnowledge,
  *   limit?: number
  * }} [options]
  */
 export const createRagService = ({
   generate,
+  generateStream,
   search = searchKnowledge,
   limit = 4,
 } = {}) => {
+  const retrieve = (question) => search(question, { limit });
+
+  const providerConfigured = () =>
+    typeof generate === "function" || typeof generateStream === "function";
+
   return {
     /**
      * @param {string} question
-     * @returns {Promise<{
-     *   answered: boolean,
-     *   reason: string|null,
-     *   answer: string|null,
-     *   sources: Array<{ docId: string, title: string, section: string, score: number }>,
-     *   matches: Array<object>
-     * }>}
+     * @param {{ history?: Array<{role: string, content: string}>, throwOnProviderError?: boolean }} [options]
      */
-    async answer(question) {
-      const retrieval = await search(question, { limit });
+    async answer(question, options = {}) {
+      const { history = [], throwOnProviderError = false } = options;
+      const retrieval = await retrieve(question);
 
-      if (!retrieval.hasAnswer) {
-        return {
-          answered: false,
-          reason: retrieval.reason || "no-knowledge",
-          answer: MISSING_ANSWER,
-          sources: [],
-          matches: [],
-        };
-      }
+      if (!retrieval.hasAnswer) return noAnswer(retrieval);
 
-      const { messages, sources } = buildRagPrompt(question, retrieval.matches);
+      const { messages, sources } = buildRagPrompt(
+        question,
+        retrieval.matches,
+        history,
+      );
 
-      if (typeof generate !== "function") {
+      if (!providerConfigured()) {
         return {
           answered: false,
           reason: "provider-not-configured",
@@ -121,11 +149,15 @@ export const createRagService = ({
       }
 
       try {
-        const raw = await generate({
-          messages,
-          temperature: 0.2,
-          maxTokens: 600,
-        });
+        const raw =
+          typeof generate === "function"
+            ? await generate({ messages, temperature: 0.2, maxTokens: 600 })
+            : await generateStream({
+                messages,
+                temperature: 0.2,
+                maxTokens: 600,
+              });
+
         const answer = String(raw ?? "").trim();
         if (!answer) {
           return {
@@ -143,7 +175,94 @@ export const createRagService = ({
           sources,
           matches: retrieval.matches,
         };
-      } catch {
+      } catch (error) {
+        if (throwOnProviderError) throw error;
+        return {
+          answered: false,
+          reason: "provider-error",
+          answer: MISSING_ANSWER,
+          sources,
+          matches: retrieval.matches,
+        };
+      }
+    },
+
+    /**
+     * Streams a grounded answer token by token. `onSources` runs before the
+     * provider call so callers can emit citations early.
+     */
+    async answerStream(question, options = {}) {
+      const {
+        history = [],
+        onToken,
+        onSources,
+        throwOnProviderError = false,
+        signal,
+      } = options;
+
+      const retrieval = await retrieve(question);
+      if (!retrieval.hasAnswer) {
+        onSources?.([]);
+        return noAnswer(retrieval);
+      }
+
+      const { messages, sources } = buildRagPrompt(
+        question,
+        retrieval.matches,
+        history,
+      );
+      onSources?.(sources);
+
+      if (!providerConfigured()) {
+        return {
+          answered: false,
+          reason: "provider-not-configured",
+          answer: null,
+          sources,
+          matches: retrieval.matches,
+        };
+      }
+
+      try {
+        const request = {
+          messages,
+          temperature: 0.2,
+          maxTokens: 600,
+          signal,
+        };
+
+        let full = "";
+        if (typeof generateStream === "function") {
+          full = await generateStream({
+            ...request,
+            onToken: (token) => {
+              if (typeof onToken === "function") onToken(token);
+            },
+          });
+        } else {
+          full = await generate(request);
+          if (full && typeof onToken === "function") onToken(full);
+        }
+
+        const answer = String(full ?? "").trim();
+        if (!answer) {
+          return {
+            answered: false,
+            reason: "empty-provider-response",
+            answer: MISSING_ANSWER,
+            sources,
+            matches: retrieval.matches,
+          };
+        }
+        return {
+          answered: true,
+          reason: null,
+          answer,
+          sources,
+          matches: retrieval.matches,
+        };
+      } catch (error) {
+        if (throwOnProviderError) throw error;
         return {
           answered: false,
           reason: "provider-error",

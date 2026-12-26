@@ -13,7 +13,11 @@ import {
   updateClothes,
   deleteClothes,
 } from "../controller/clothes/clotheController.js";
-import { adminMiddleware, authMiddleware } from "../middleware/authMiddleware.js";
+import {
+  adminMiddleware,
+  authMiddleware,
+  optionalAuthMiddleware,
+} from "../middleware/authMiddleware.js";
 import upload from "../middleware/upload.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { overviewData } from "../controller/overview/overview.js";
@@ -61,6 +65,11 @@ import {
   trackOrder,
   updateOrderStatus,
 } from "../controller/order/orderController.js";
+import {
+  chat,
+  chatHealth,
+  chatStream,
+} from "../controller/ai/chatController.js";
 import {
   createKnowledgeDocument,
   deleteKnowledgeDocument,
@@ -281,6 +290,27 @@ routes.post(
   verifyRazorpayPayment,
 );
 routes.post("/payments/razorpay/webhook", razorpayWebhook);
+
+// AI shopping assistant — guests and signed-in shoppers, rate limited per IP.
+// Answers are grounded in the knowledge base only; no product, order or
+// customer data is sent to the provider.
+routes.get(
+  "/chat/health",
+  rateLimit({ key: "ai-health", windowMs: 60_000, max: 60 }),
+  chatHealth,
+);
+routes.post(
+  "/chat",
+  rateLimit({ key: "ai-chat", windowMs: 60_000, max: 20 }),
+  optionalAuthMiddleware,
+  chat,
+);
+routes.post(
+  "/chat/stream",
+  rateLimit({ key: "ai-chat-stream", windowMs: 60_000, max: 10 }),
+  optionalAuthMiddleware,
+  chatStream,
+);
 
 // Knowledge base — admin only. Documents are static Markdown files; live
 // products and private orders are never stored here. The search route is
