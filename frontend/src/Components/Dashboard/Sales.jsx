@@ -307,7 +307,7 @@ const Sales = () => {
                     setPreset("custom");
                     setDraft((prev) => ({ ...prev, from: e.target.value }));
                   }}
-                  className="h-10 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-ink"
+                  className="h-10 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -322,7 +322,7 @@ const Sales = () => {
                     setPreset("custom");
                     setDraft((prev) => ({ ...prev, to: e.target.value }));
                   }}
-                  className="h-10 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-ink"
+                  className="h-10 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
                 />
               </label>
               <Button type="submit" size="sm" variant="subtle">

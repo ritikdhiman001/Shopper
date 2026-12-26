@@ -26,7 +26,7 @@ export default function CountrySelect({
         placeholder="Select country"
         searchPlaceholder="Search countries…"
         disabled={disabled}
-        buttonClassName={error ? "border-red-400 focus-visible:border-red-500" : ""}
+        buttonClassName={error ? "border-red-400" : ""}
         panelClassName="min-w-[16rem]"
         renderValue={(option) => (
           <span className="flex min-w-0 items-center gap-2">

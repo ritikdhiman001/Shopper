@@ -430,7 +430,7 @@ const Search = () => {
                         onChange={(e) => setMinDraft(e.target.value)}
                         placeholder="Min"
                         aria-label="Minimum price"
-                        className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-ink"
+                        className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
                       />
                       <span className="text-faint">–</span>
                       <input
@@ -440,7 +440,7 @@ const Search = () => {
                         onChange={(e) => setMaxDraft(e.target.value)}
                         placeholder="Max"
                         aria-label="Maximum price"
-                        className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-ink"
+                        className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
                       />
                     </div>
                     {priceError ? (

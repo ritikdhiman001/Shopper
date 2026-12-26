@@ -218,7 +218,7 @@ const Notifications = () => {
             value={type}
             onChange={(event) => changeType(event.target.value)}
             aria-label="Filter by notification type"
-            className="h-10 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink outline-none focus:border-ink"
+            className="h-10 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
           >
             {NOTIFICATION_TYPE_FILTERS.map((option) => (
               <option key={option.value || "all"} value={option.value}>

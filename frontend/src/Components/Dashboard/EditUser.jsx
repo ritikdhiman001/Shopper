@@ -62,7 +62,7 @@ const EditUser = ({ user, onClose, refreshUser }) => {
   };
 
   const inputClass = (key) =>
-    `${fieldClass} ${errors[key] ? "border-red-400 focus:border-red-500" : ""}`;
+    `${fieldClass} ${errors[key] ? "border-red-400" : ""}`;
 
   return (
     <div

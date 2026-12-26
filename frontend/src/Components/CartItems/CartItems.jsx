@@ -161,7 +161,7 @@ export const CartItems = () => {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="SHOPPER10"
-                className="h-11 w-full rounded-full border border-line px-4 text-sm outline-none transition-colors focus:border-ink focus-visible:ring-2 focus-visible:ring-brand/25"
+                className="h-11 w-full rounded-full border border-line px-4 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/60"
               />
               <Button type="submit" variant="outline" className="shrink-0">
                 Apply

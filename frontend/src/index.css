@@ -265,3 +265,10 @@
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* Form fields keep a constant border and show an accessible focus ring
+   instead of a border colour change or outline, so focus never shifts the
+   layout or doubles up on the border. Links and buttons keep the outline. */
+:where(input, select, textarea, [role="combobox"]):focus-visible {
+  outline: none;
+}

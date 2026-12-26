@@ -109,8 +109,8 @@ export default function PhoneInput({
           placeholder={meta.nationalLengths ? `${meta.nationalLengths[0]} digits` : "Phone number"}
           aria-invalid={shownError ? true : undefined}
           aria-describedby={shownError || hint ? describedBy : undefined}
-          className={`h-11 w-full rounded-xl border bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-ink ${
-            shownError ? "border-red-400 focus:border-red-500" : "border-line"
+          className={`h-11 w-full rounded-xl border bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-faint focus-visible:ring-2 focus-visible:ring-brand/60 ${
+            shownError ? "border-red-400" : "border-line"
           }`}
         />
       </div>

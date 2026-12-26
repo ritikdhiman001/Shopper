@@ -468,7 +468,7 @@ export default function ProductReviews({ productId, onSummaryChange }) {
                   id="review-sort"
                   value={sort}
                   onChange={(event) => changeSort(event.target.value)}
-                  className="h-10 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink outline-none transition-colors focus:border-ink"
+                  className="h-10 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/60"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>

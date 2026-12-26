@@ -297,7 +297,7 @@ const AdminOrders = () => {
             onChange={(event) => setTerm(event.target.value)}
             placeholder="Search order, name, email, tracking…"
             aria-label="Search orders"
-            className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm text-ink outline-none focus:border-ink"
+            className="h-10 w-full rounded-xl border border-line bg-surface pl-9 pr-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
           />
         </form>
 
@@ -491,7 +491,7 @@ const FragmentRow = ({
             disabled={busy}
             onChange={(event) => onChange(event.target.value)}
             aria-label={`Update status for ${order.orderNumber || order.id}`}
-            className="h-9 rounded-xl border border-line bg-surface px-2 text-sm font-semibold text-ink outline-none focus:border-ink disabled:opacity-50"
+            className="h-9 rounded-xl border border-line bg-surface px-2 text-sm font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:opacity-50"
           >
             <option value="">{busy ? "Updating…" : "Move to…"}</option>
             {options.map((option) => (
