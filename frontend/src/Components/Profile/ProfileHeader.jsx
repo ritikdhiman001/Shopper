@@ -13,12 +13,17 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
  * and returns the permanent URL. Only image files are accepted, and the file
  * size is checked before anything is sent.
  */
-export default function ProfileHeader({ profile = {}, onUpdated }) {
+export default function ProfileHeader({ profile, onUpdated }) {
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
 
-  const name = profile.name || "Shopper";
+  // The profile may be incomplete — a shopper with no name yet, or a record
+  // the API returned with missing fields — so every value has a fallback.
+  const source =
+    profile && typeof profile === "object" ? profile : {};
+  const name = source.name || "Shopper";
   const initials = profileInitials(name);
+  const avatarUrl = source.avatarUrl || "";
 
   const pick = () => inputRef.current?.click();
 
@@ -54,9 +59,9 @@ export default function ProfileHeader({ profile = {}, onUpdated }) {
       <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-r from-brand-solid/90 via-brand/70 to-transparent" />
       <div className="relative flex flex-col items-center gap-5 px-6 pb-6 pt-16 text-center sm:flex-row sm:items-end sm:gap-6 sm:px-8 sm:pb-8 sm:text-left">
         <div className="relative shrink-0">
-          {profile.avatarUrl ? (
+          {avatarUrl ? (
             <img
-              src={profile.avatarUrl}
+              src={avatarUrl}
               alt={name}
               className="h-24 w-24 rounded-full border-4 border-surface object-cover shadow-lg"
             />
@@ -92,15 +97,17 @@ export default function ProfileHeader({ profile = {}, onUpdated }) {
           <h1 className="truncate font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {name}
           </h1>
-          <p className="mt-1 truncate text-sm text-muted">{profile.email}</p>
+          <p className="mt-1 truncate text-sm text-muted">
+            {source.email || "No email on file"}
+          </p>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-            {profile.phone ? (
+            {source.phone ? (
               <span className="rounded-full bg-mist px-3 py-1 text-xs font-semibold text-ink">
-                {profile.phone}
+                {source.phone}
               </span>
             ) : null}
             <span className="rounded-full bg-mist px-3 py-1 text-xs font-semibold text-muted">
-              Member since {memberSince(profile.createdAt) || "today"}
+              Member since {memberSince(source.createdAt) || "today"}
             </span>
           </div>
         </div>

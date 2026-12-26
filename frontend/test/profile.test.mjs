@@ -11,10 +11,13 @@ import {
   addressToForm,
   addressToPayload,
   accountSummary,
+  asRecord,
+  asRecordList,
   EMPTY_ADDRESS,
   formatAddressLine,
   isProfileDirty,
   memberSince,
+  normaliseProfileResponse,
   profileInitials,
   validateAddressForm,
   validatePasswordForm,
@@ -151,6 +154,96 @@ describe("address mapping", () => {
       formatAddressLine(validAddress),
       "12 MG Road, Indiranagar, Near Metro, Bengaluru, Karnataka, 560001",
     );
+  });
+});
+
+describe("null-safe profile data", () => {
+  it("builds a blank form from a null address", () => {
+    // The address modal is mounted before any address exists, so it is handed
+    // a null address. Reading its label must not throw.
+    const form = addressToForm(null);
+    assert.equal(form.label, "Home");
+    assert.equal(form.country, EMPTY_ADDRESS.country);
+    assert.equal(form.isDefault, false);
+  });
+
+  it("builds a blank form from an undefined address", () => {
+    assert.equal(addressToForm(undefined).label, "Home");
+  });
+
+  it("fills in the fields a partial address is missing", () => {
+    const form = addressToForm({ name: "Aarav", city: "Bengaluru" });
+    assert.equal(form.label, "Home");
+    assert.equal(form.address, "");
+    assert.equal(form.state, "");
+    assert.equal(form.area, "");
+    assert.equal(form.landmark, "");
+    assert.equal(form.zip, "");
+    assert.equal(form.country, EMPTY_ADDRESS.country);
+    assert.equal(form.name, "Aarav");
+    assert.equal(form.city, "Bengaluru");
+  });
+
+  it("never throws on a null form or profile", () => {
+    assert.deepEqual(validateAddressForm(null), validateAddressForm({}));
+    assert.deepEqual(validateProfileForm(null), validateProfileForm({}));
+    assert.ok(validatePasswordForm(null).currentPassword);
+    assert.equal(isProfileDirty(null, null), false);
+    assert.equal(formatAddressLine(null), "");
+    assert.equal(accountSummary(null).length, 4);
+  });
+
+  it("builds a payload from a null form", () => {
+    const payload = addressToPayload(null);
+    assert.equal(payload.label, "Home");
+    assert.equal(payload.country, EMPTY_ADDRESS.country);
+    assert.equal(payload.name, "");
+  });
+
+  it("normalises anything into a plain object", () => {
+    assert.deepEqual(asRecord(null), {});
+    assert.deepEqual(asRecord(undefined), {});
+    assert.deepEqual(asRecord("nope"), {});
+    assert.deepEqual(asRecord([1, 2]), {});
+    assert.deepEqual(asRecord({ a: 1 }), { a: 1 });
+  });
+
+  it("drops unusable entries from an address list", () => {
+    assert.deepEqual(asRecordList(null), []);
+    assert.deepEqual(asRecordList(undefined), []);
+    assert.deepEqual(asRecordList([null, "x", { id: "a" }]), [{ id: "a" }]);
+  });
+
+  it("keeps the initials and dates safe for an empty profile", () => {
+    assert.equal(profileInitials(null), "?");
+    assert.equal(profileInitials(undefined), "?");
+    assert.equal(memberSince(null), "");
+  });
+});
+
+describe("profile response", () => {
+  it("normalises a complete response", () => {
+    const result = normaliseProfileResponse({
+      profile: { id: "u1", name: "Aarav" },
+      addresses: [{ id: "a1" }],
+    });
+    assert.equal(result.profile.id, "u1");
+    assert.equal(result.addresses.length, 1);
+  });
+
+  it("falls back to an empty profile and address list", () => {
+    const result = normaliseProfileResponse(null);
+    assert.deepEqual(result.profile, {});
+    assert.deepEqual(result.addresses, []);
+  });
+
+  it("drops null entries from the address list", () => {
+    const result = normaliseProfileResponse({
+      profile: { id: "u1" },
+      addresses: [null, { id: "a1" }, undefined],
+    });
+    assert.equal(result.addresses.length, 1);
+    assert.equal(result.addresses[0].id, "a1");
   });
 });
 

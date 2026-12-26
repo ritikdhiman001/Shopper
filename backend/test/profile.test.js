@@ -121,6 +121,7 @@ let baseUrl;
 let users = [];
 let tokenA;
 let tokenB;
+let sparseUserId = "";
 
 const apiFetch = (path, { method = "GET", body, token, headers = {} } = {}) =>
   fetch(`${baseUrl}/api${path}`, {
@@ -167,6 +168,10 @@ after(async () => {
     await prisma.address.deleteMany({ where: { userId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
   }
+  if (sparseUserId) {
+    await prisma.address.deleteMany({ where: { userId: sparseUserId } });
+    await prisma.user.deleteMany({ where: { id: sparseUserId } });
+  }
   if (server) await new Promise((resolve) => server.close(resolve));
   await prisma.$disconnect();
 });
@@ -185,6 +190,46 @@ describe("profile API authorization", { skip: !hasDatabase && "no DATABASE_URL" 
     assert.equal(body.data.profile.email, emails[0]);
     assert.equal(body.data.profile.password, undefined);
     assert.deepEqual(body.data.addresses, []);
+  });
+
+  it("returns an empty address list for a customer with no addresses", async () => {
+    const res = await apiFetch("/profile/addresses", { token: tokenA });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(body.data, []);
+  });
+
+  it("serves a profile whose optional fields are missing", async () => {
+    // A customer created before the profile fields existed has no phone and no
+    // avatar. The API must still answer with a complete, null-safe shape.
+    const email = `${RUN_ID}-sparse@example.com`;
+    const sparse = await prisma.user.create({
+      data: {
+        name: "Sparse Shopper",
+        email,
+        phone: "",
+        address: "",
+        password: await bcrypt.hash("Password1", 10),
+        role: "USER",
+      },
+    });
+    sparseUserId = sparse.id;
+    const sparseToken = jwt.sign(
+      { id: sparse.id, role: "USER" },
+      process.env.USERSECRETKEY,
+    );
+
+    const res = await apiFetch("/profile", { token: sparseToken });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.data.profile.id, sparse.id);
+    assert.equal(body.data.profile.avatarUrl, null);
+    assert.equal(body.data.profile.phone, "");
+    assert.deepEqual(body.data.addresses, []);
+
+    const list = await apiFetch("/profile/addresses", { token: sparseToken });
+    assert.equal(list.status, 200);
+    assert.deepEqual((await list.json()).data, []);
   });
 
   it("updates editable fields but ignores role and id", async () => {

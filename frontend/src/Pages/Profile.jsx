@@ -30,6 +30,7 @@ import SecurityPanel from "../Components/Profile/SecurityPanel";
 import AccountDetails from "../Components/Profile/AccountDetails";
 import OrdersPanel from "../Components/Profile/OrdersPanel";
 import { usePageMeta } from "../hooks/usePageMeta";
+import { asRecord, normaliseProfileResponse } from "../lib/profile";
 
 /**
  * Keeps the cached session copy in step with the saved profile so the header
@@ -92,8 +93,12 @@ export default function Profile() {
     setError("");
     try {
       const res = await getMyProfile();
-      setProfile(res?.data?.profile || null);
-      setAddresses(Array.isArray(res?.data?.addresses) ? res.data.addresses : []);
+      // The profile and the address list both come straight from the API, so
+      // anything missing or malformed is normalised before it is rendered.
+      const { profile: nextProfile, addresses: nextAddresses } =
+        normaliseProfileResponse(res?.data);
+      setProfile(nextProfile);
+      setAddresses(nextAddresses);
     } catch (err) {
       setError(
         err?.message || "We could not load your profile. Please try again.",
@@ -110,12 +115,11 @@ export default function Profile() {
   const saveProfile = async (payload) => {
     try {
       const res = await updateMyProfile(payload);
-      if (res?.data) {
-        setProfile(res.data);
-        syncStoredUser(res.data);
-      }
+      const updated = asRecord(res?.data);
+      setProfile(updated);
+      syncStoredUser(updated);
       toast.success("Profile updated");
-      return res?.data;
+      return updated;
     } catch (err) {
       toast.error(err?.message || "We could not save your profile.");
       throw err;
@@ -123,7 +127,7 @@ export default function Profile() {
   };
 
   const saveAvatar = (updated) => {
-    if (updated) setProfile((prev) => ({ ...prev, ...updated }));
+    if (updated) setProfile((prev) => ({ ...prev, ...asRecord(updated) }));
   };
 
   const savePassword = async (payload) => {
@@ -207,7 +211,7 @@ export default function Profile() {
     );
   }
 
-  if (error || !profile) {
+  if (error) {
     return (
       <Container className="py-20 text-center">
         <h1 className="font-display text-2xl font-semibold text-ink">
@@ -278,7 +282,9 @@ export default function Profile() {
             <div className="mt-2 border-t border-line px-4 py-3">
               <p className="text-xs text-faint">
                 Signed in as{" "}
-                <span className="font-semibold text-muted">{profile.email}</span>
+                <span className="font-semibold text-muted">
+                  {profile.email || "Signed in"}
+                </span>
               </p>
             </div>
           </nav>
@@ -334,12 +340,17 @@ export default function Profile() {
                     Default shipping address
                   </h3>
                   <p className="mt-2 text-sm text-muted">
-                    {defaultAddress.name} · {defaultAddress.phone}
+                    {defaultAddress.name || "Recipient"} ·{" "}
+                    {defaultAddress.phone || "No phone on file"}
                   </p>
                   <p className="mt-1 text-sm text-muted">
-                    {[defaultAddress.address, defaultAddress.city, defaultAddress.zip]
+                    {[
+                      defaultAddress.address,
+                      defaultAddress.city,
+                      defaultAddress.zip,
+                    ]
                       .filter(Boolean)
-                      .join(", ")}
+                      .join(", ") || "No address details saved"}
                   </p>
                   <button
                     type="button"

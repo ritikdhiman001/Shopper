@@ -39,15 +39,55 @@ export const ADDRESS_LABEL_MAX = 40;
 /** The maximum length of the optional area and landmark fields. */
 export const ADDRESS_OPTIONAL_MAX = 120;
 
-/** Turns a saved address into the shape the address form expects. */
-export const addressToForm = (address = {}) => ({
-  ...EMPTY_ADDRESS,
-  ...address,
-  label: address.label || "Home",
-  area: address.area || "",
-  landmark: address.landmark || "",
-  isDefault: Boolean(address.isDefault),
+/**
+ * Normalises anything the API or a caller may hand us into a plain object.
+ *
+ * `null` is a legal value in several places — an empty address list, a
+ * missing profile, an address the server returned as null — and a default
+ * parameter only covers `undefined`. This helper is the single place where
+ * that difference is handled, so no helper below has to guard twice.
+ */
+export const asRecord = (value) =>
+  value && typeof value === "object" && !Array.isArray(value) ? value : {};
+
+/** Keeps only the usable objects from a list the API returned. */
+export const asRecordList = (value) =>
+  Array.isArray(value)
+    ? value.filter((item) => item && typeof item === "object")
+    : [];
+
+/**
+ * Normalises the payload of `GET /api/profile`.
+ *
+ * The response carries the shopper's profile and their address book. Either
+ * may be missing or malformed, so both are normalised here — the page then
+ * works with a complete profile object and a list of address objects, and
+ * never has to guard a field that the API did not send.
+ */
+export const normaliseProfileResponse = (payload) => ({
+  profile: asRecord(payload?.profile),
+  addresses: asRecordList(payload?.addresses),
 });
+
+/** Turns a saved address into the shape the address form expects. */
+export const addressToForm = (address) => {
+  const source = asRecord(address);
+  return {
+    ...EMPTY_ADDRESS,
+    ...source,
+    label: source.label || "Home",
+    name: source.name || "",
+    phone: source.phone || "",
+    address: source.address || "",
+    country: source.country || DEFAULT_COUNTRY,
+    state: source.state || "",
+    city: source.city || "",
+    area: source.area || "",
+    landmark: source.landmark || "",
+    zip: source.zip || "",
+    isDefault: Boolean(source.isDefault),
+  };
+};
 
 /**
  * Builds the payload the API expects from the address form.
@@ -55,86 +95,92 @@ export const addressToForm = (address = {}) => ({
  * Only the fields the server accepts are sent; the form's own flags (such as
  * `isDefault`) are handled separately by the caller.
  */
-export const addressToPayload = (form = {}) => ({
-  label: String(form.label || "").trim() || "Home",
-  name: String(form.name || "").trim(),
-  phone: String(form.phone || "").trim(),
-  address: String(form.address || "").trim(),
-  country: String(form.country || DEFAULT_COUNTRY).toUpperCase(),
-  state: String(form.state || "").trim(),
-  city: String(form.city || "").trim(),
-  area: String(form.area || "").trim(),
-  landmark: String(form.landmark || "").trim(),
-  zip: String(form.zip || "").trim(),
-});
+export const addressToPayload = (form) => {
+  const source = asRecord(form);
+  return {
+    label: String(source.label || "").trim() || "Home",
+    name: String(source.name || "").trim(),
+    phone: String(source.phone || "").trim(),
+    address: String(source.address || "").trim(),
+    country: String(source.country || DEFAULT_COUNTRY).toUpperCase(),
+    state: String(source.state || "").trim(),
+    city: String(source.city || "").trim(),
+    area: String(source.area || "").trim(),
+    landmark: String(source.landmark || "").trim(),
+    zip: String(source.zip || "").trim(),
+  };
+};
 
 /** Validates the address form and returns a map of field → error message. */
-export const validateAddressForm = (form = {}) => {
+export const validateAddressForm = (form) => {
+  const source = asRecord(form);
   const errors = {};
-  const label = String(form.label || "").trim();
+  const label = String(source.label || "").trim();
   if (label.length > ADDRESS_LABEL_MAX) errors.label = "Label is too long";
 
-  const nameError = validateName(form.name, { label: "Recipient name" });
+  const nameError = validateName(source.name, { label: "Recipient name" });
   if (nameError) errors.name = nameError;
 
-  const phoneError = validatePhoneE164(form.phone);
+  const phoneError = validatePhoneE164(source.phone);
   if (phoneError) errors.phone = phoneError;
 
-  const addressError = validateAddress(form.address);
+  const addressError = validateAddress(source.address);
   if (addressError) errors.address = addressError;
 
-  const countryError = validateCountry(form.country);
+  const countryError = validateCountry(source.country);
   if (countryError) errors.country = countryError;
 
-  const stateError = validateRegion(form.state, "State");
+  const stateError = validateRegion(source.state, "State");
   if (stateError) errors.state = stateError;
 
-  const cityError = validateRegion(form.city, "City");
+  const cityError = validateRegion(source.city, "City");
   if (cityError) errors.city = cityError;
 
-  if (String(form.area || "").length > ADDRESS_OPTIONAL_MAX) {
+  if (String(source.area || "").length > ADDRESS_OPTIONAL_MAX) {
     errors.area = "Area is too long";
   }
-  if (String(form.landmark || "").length > ADDRESS_OPTIONAL_MAX) {
+  if (String(source.landmark || "").length > ADDRESS_OPTIONAL_MAX) {
     errors.landmark = "Landmark is too long";
   }
 
-  const zipError = validatePostal(form.zip, form.country);
+  const zipError = validatePostal(source.zip, source.country);
   if (zipError) errors.zip = zipError;
 
   return errors;
 };
 
 /** Validates the personal-information form and returns field → error. */
-export const validateProfileForm = (form = {}) => {
+export const validateProfileForm = (form) => {
+  const source = asRecord(form);
   const errors = {};
-  const nameError = validateName(form.name, { label: "Full name" });
+  const nameError = validateName(source.name, { label: "Full name" });
   if (nameError) errors.name = nameError;
 
-  const emailError = validateEmail(form.email);
+  const emailError = validateEmail(source.email);
   if (emailError) errors.email = emailError;
 
-  const phoneError = validatePhoneE164(form.phone);
+  const phoneError = validatePhoneE164(source.phone);
   if (phoneError) errors.phone = phoneError;
 
   return errors;
 };
 
 /** Validates the change-password form and returns field → error. */
-export const validatePasswordForm = (form = {}) => {
+export const validatePasswordForm = (form) => {
+  const source = asRecord(form);
   const errors = {};
-  if (!form.currentPassword) {
+  if (!source.currentPassword) {
     errors.currentPassword = "Enter your current password";
   }
-  if (!form.newPassword) {
+  if (!source.newPassword) {
     errors.newPassword = "Enter a new password";
-  } else if (form.newPassword.length < 6) {
+  } else if (source.newPassword.length < 6) {
     errors.newPassword = "New password must be at least 6 characters";
   }
-  if (form.newPassword && form.newPassword === form.currentPassword) {
+  if (source.newPassword && source.newPassword === source.currentPassword) {
     errors.newPassword = "The new password must be different";
   }
-  if (form.confirmPassword !== form.newPassword) {
+  if (source.confirmPassword !== source.newPassword) {
     errors.confirmPassword = "Passwords do not match";
   }
   return errors;
@@ -174,25 +220,29 @@ export const formatFullDate = (value) => {
 };
 
 /** Joins the saved address into the single line shown on the address card. */
-export const formatAddressLine = (address = {}) =>
-  [
-    address.address,
-    address.area,
-    address.landmark,
-    address.city,
-    address.state,
-    address.zip,
+export const formatAddressLine = (address) => {
+  const source = asRecord(address);
+  return [
+    source.address,
+    source.area,
+    source.landmark,
+    source.city,
+    source.state,
+    source.zip,
   ]
     .filter(Boolean)
     .join(", ");
+};
 
 /** True when the personal-information form differs from the saved profile. */
-export const isProfileDirty = (form = {}, profile = {}) => {
+export const isProfileDirty = (form, profile) => {
+  const source = asRecord(form);
+  const saved = asRecord(profile);
   const same = (a, b) => String(a || "").trim() === String(b || "").trim();
   return (
-    !same(form.name, profile.name) ||
-    !same(form.email, profile.email) ||
-    !same(form.phone, profile.phone)
+    !same(source.name, saved.name) ||
+    !same(source.email, saved.email) ||
+    !same(source.phone, saved.phone)
   );
 };
 
@@ -202,9 +252,15 @@ export const isProfileDirty = (form = {}, profile = {}) => {
  * These are never editable by the shopper — the id, the role and the join date
  * are decided by the server.
  */
-export const accountSummary = (profile = {}) => [
-  { label: "Account ID", value: profile.id || "—" },
-  { label: "Account type", value: profile.role === "ADMIN" ? "Admin" : "Customer" },
-  { label: "Member since", value: memberSince(profile.createdAt) || "—" },
-  { label: "Last updated", value: formatFullDate(profile.updatedAt) || "—" },
-];
+export const accountSummary = (profile) => {
+  const source = asRecord(profile);
+  return [
+    { label: "Account ID", value: source.id || "—" },
+    {
+      label: "Account type",
+      value: source.role === "ADMIN" ? "Admin" : "Customer",
+    },
+    { label: "Member since", value: memberSince(source.createdAt) || "—" },
+    { label: "Last updated", value: formatFullDate(source.updatedAt) || "—" },
+  ];
+};

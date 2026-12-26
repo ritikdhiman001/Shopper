@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
+import { fallbackLabel, normaliseOptions } from "../../lib/options.js";
 
 /**
  * Accessible, animated searchable dropdown used for country selection and the
@@ -11,6 +12,15 @@ import { Check, ChevronDown, Search } from "lucide-react";
  *   popup is a `listbox` of `option`s with `aria-selected` and `aria-activedescendant`.
  * - Outside click closes. Animates with the shared `animate-pop` token and
  *   respects the reduced-motion rules defined globally.
+ */
+/**
+ * Normalises the option list.
+ *
+ * A dropdown may be handed a value that is missing, null, or not an object at
+ * all — an API response that lost a row, a location service that returned a
+ * hole in its list. Those entries are dropped rather than allowed to throw
+ * when their `label` is read, and every option is guaranteed to have a usable
+ * label and value.
  */
 export default function SearchableSelect({
   id,
@@ -40,34 +50,38 @@ export default function SearchableSelect({
   const searchRef = useRef(null);
   const listRef = useRef(null);
 
-  const selected = useMemo(
-    () =>
-      options.find((option) => option.value === value) ||
-      (value ? { value, label: value, custom: true } : null),
-    [options, value],
-  );
+  const safeOptions = useMemo(() => normaliseOptions(options), [options]);
+
+  const selected = useMemo(() => {
+    const match = safeOptions.find((option) => option.value === value);
+    if (match) return match;
+    // A value that is not one of the options (a manually typed state or a
+    // country the bundle does not know) is still shown as its own label.
+    const label = fallbackLabel(value);
+    return label ? { value, label, custom: true } : null;
+  }, [safeOptions, value]);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return options;
-    return options.filter((option) =>
+    if (!term) return safeOptions;
+    return safeOptions.filter((option) =>
       `${option.label} ${option.description || ""} ${option.keywords || ""}`
         .toLowerCase()
         .includes(term),
     );
-  }, [options, query]);
+  }, [safeOptions, query]);
 
   // A typed value that is not an existing option can be committed manually, so
   // the field always works even when live location data is unavailable.
   const displayed = useMemo(() => {
     const term = query.trim();
     if (!allowCustom || !term) return filtered;
-    const exists = options.some(
+    const exists = safeOptions.some(
       (option) => option.label.toLowerCase() === term.toLowerCase(),
     );
     if (exists) return filtered;
     return [...filtered, { value: term, label: term, custom: true }];
-  }, [allowCustom, filtered, options, query]);
+  }, [allowCustom, filtered, safeOptions, query]);
 
   useEffect(() => {
     if (!open) return;
@@ -216,7 +230,11 @@ export default function SearchableSelect({
                 const isCustom = option.custom;
                 return (
                   <li
-                    key={isCustom ? `custom-${option.value}` : option.value}
+                    key={
+                      isCustom
+                        ? `custom-${option.value}`
+                        : `${option.value}-${index}`
+                    }
                     id={`${listId}-${index}`}
                     data-index={index}
                     role="option"

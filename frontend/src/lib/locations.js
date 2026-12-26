@@ -67,9 +67,17 @@ export const mapCities = (payload) => {
   );
 };
 
-/** Turns location names into options for the searchable dropdown. */
+/**
+ * Turns location names into options for the searchable dropdown.
+ *
+ * Blank or missing names are skipped so a hole in the location service's
+ * response can never reach a dropdown option.
+ */
 export const toLocationOptions = (names = []) =>
-  names.map((name) => ({ value: name, label: name }));
+  (Array.isArray(names) ? names : [])
+    .map((name) => (typeof name === "string" ? name.trim() : ""))
+    .filter(Boolean)
+    .map((name) => ({ value: name, label: name }));
 
 /** Loads (and caches) the states for a country name. Returns [] on failure. */
 export const loadStates = async (countryName) => {

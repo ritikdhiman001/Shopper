@@ -7,7 +7,7 @@ import { countryOptions, findCountry, DEFAULT_COUNTRY } from "../../lib/countrie
  */
 export default function CountrySelect({
   id,
-  value = DEFAULT_COUNTRY,
+  value,
   onChange,
   ariaLabel = "Country",
   error = "",
@@ -15,12 +15,16 @@ export default function CountrySelect({
   className = "",
 }) {
   const options = useMemo(() => countryOptions(), []);
+  // A country that is missing or not one of the bundled codes falls back to
+  // the default, so the dropdown always has a valid selection.
+  const selected = findCountry(value) ? value : DEFAULT_COUNTRY;
+
   return (
     <div className={className}>
       <SearchableSelect
         id={id}
         options={options}
-        value={findCountry(value) ? value : DEFAULT_COUNTRY}
+        value={selected}
         onChange={(code) => onChange?.(code)}
         ariaLabel={ariaLabel}
         placeholder="Select country"

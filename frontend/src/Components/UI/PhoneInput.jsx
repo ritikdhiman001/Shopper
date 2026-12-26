@@ -28,7 +28,12 @@ export default function PhoneInput({
   required = false,
   autoComplete = "tel",
 }) {
-  const initial = splitPhone(value, defaultCountry);
+  // The stored number may be missing, null or not a string at all, so it is
+  // normalised before it is split into a country and a national number.
+  const initial = splitPhone(
+    typeof value === "string" ? value : String(value ?? ""),
+    defaultCountry,
+  );
   const [country, setCountry] = useState(initial.country);
   const [national, setNational] = useState(initial.national);
   const [touched, setTouched] = useState(false);

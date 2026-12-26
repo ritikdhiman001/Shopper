@@ -1,4 +1,4 @@
-import { findCountry } from "../../lib/countries";
+import { findCountry, DEFAULT_COUNTRY } from "../../lib/countries";
 import {
   applyLocationChange,
   toLocationOptions,
@@ -20,22 +20,30 @@ const ErrorText = ({ children }) =>
  * cleared when its parent changes, so a stale value can never be submitted.
  * The searchable dropdowns accept a typed value and fall back to a plain text
  * input when the service is unavailable, so manual entry always works.
+ *
+ * The value may come from the API with missing fields, or be absent entirely
+ * before an address exists, so it is read defensively throughout.
  */
 export default function AddressFields({
   value,
   onChange,
   errors = {},
-  fieldClass,
+  fieldClass = "",
   idPrefix = "addr",
 }) {
-  const countryName = findCountry(value.country)?.name || "";
+  const source =
+    value && typeof value === "object" ? value : { country: DEFAULT_COUNTRY };
+  const countryName = findCountry(source.country)?.name || "";
   const { states, loading: statesLoading } = useStates(countryName);
-  const { cities, loading: citiesLoading } = useCities(countryName, value.state);
+  const { cities, loading: citiesLoading } = useCities(
+    countryName,
+    source.state,
+  );
 
   const stateOptions = toLocationOptions(states);
   const cityOptions = toLocationOptions(cities);
   const inputClass = (key) =>
-    `${fieldClass} ${errors[key] ? "border-red-400" : ""}`;
+    `${fieldClass} ${errors[key] ? "border-red-400" : ""}`.trim();
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -48,8 +56,8 @@ export default function AddressFields({
           className={inputClass("address")}
           placeholder="House no., building, street"
           autoComplete="address-line1"
-          value={value.address || ""}
-          onChange={(event) => onChange({ address: event.target.value })}
+          value={source.address || ""}
+          onChange={(event) => onChange?.({ address: event.target.value })}
         />
         <ErrorText>{errors.address}</ErrorText>
       </div>
@@ -60,8 +68,8 @@ export default function AddressFields({
         </label>
         <CountrySelect
           id={`${idPrefix}-country`}
-          value={value.country}
-          onChange={(code) => onChange(applyLocationChange("country", code))}
+          value={source.country}
+          onChange={(code) => onChange?.(applyLocationChange("country", code))}
           ariaLabel="Country"
           error={errors.country}
         />
@@ -83,8 +91,8 @@ export default function AddressFields({
           <SearchableSelect
             id={`${idPrefix}-state`}
             options={stateOptions}
-            value={value.state || ""}
-            onChange={(name) => onChange(applyLocationChange("state", name))}
+            value={source.state || ""}
+            onChange={(name) => onChange?.(applyLocationChange("state", name))}
             ariaLabel="State or province"
             placeholder="Select state"
             searchPlaceholder="Search states…"
@@ -98,9 +106,9 @@ export default function AddressFields({
             className={inputClass("state")}
             placeholder="Enter state / province"
             autoComplete="address-level1"
-            value={value.state || ""}
+            value={source.state || ""}
             onChange={(event) =>
-              onChange(applyLocationChange("state", event.target.value))
+              onChange?.(applyLocationChange("state", event.target.value))
             }
           />
         )}
@@ -122,10 +130,10 @@ export default function AddressFields({
           <SearchableSelect
             id={`${idPrefix}-city`}
             options={cityOptions}
-            value={value.city || ""}
-            onChange={(name) => onChange(applyLocationChange("city", name))}
+            value={source.city || ""}
+            onChange={(name) => onChange?.(applyLocationChange("city", name))}
             ariaLabel="City"
-            placeholder={value.state ? "Select city" : "Select a state first"}
+            placeholder={source.state ? "Select city" : "Select a state first"}
             searchPlaceholder="Search cities…"
             allowCustom
             emptyText="Type to enter your city"
@@ -137,9 +145,9 @@ export default function AddressFields({
             className={inputClass("city")}
             placeholder="Enter city"
             autoComplete="address-level2"
-            value={value.city || ""}
+            value={source.city || ""}
             onChange={(event) =>
-              onChange(applyLocationChange("city", event.target.value))
+              onChange?.(applyLocationChange("city", event.target.value))
             }
           />
         )}
@@ -155,8 +163,8 @@ export default function AddressFields({
           className={inputClass("area")}
           placeholder="Hometown or locality"
           autoComplete="address-line2"
-          value={value.area || ""}
-          onChange={(event) => onChange({ area: event.target.value })}
+          value={source.area || ""}
+          onChange={(event) => onChange?.({ area: event.target.value })}
         />
         <ErrorText>{errors.area}</ErrorText>
       </div>
@@ -169,8 +177,8 @@ export default function AddressFields({
           id={`${idPrefix}-landmark`}
           className={inputClass("landmark")}
           placeholder="Nearby landmark (optional)"
-          value={value.landmark || ""}
-          onChange={(event) => onChange({ landmark: event.target.value })}
+          value={source.landmark || ""}
+          onChange={(event) => onChange?.({ landmark: event.target.value })}
         />
         <ErrorText>{errors.landmark}</ErrorText>
       </div>
@@ -184,8 +192,8 @@ export default function AddressFields({
           className={inputClass("zip")}
           placeholder="Postal / ZIP code"
           autoComplete="postal-code"
-          value={value.zip || ""}
-          onChange={(event) => onChange({ zip: event.target.value })}
+          value={source.zip || ""}
+          onChange={(event) => onChange?.({ zip: event.target.value })}
         />
         <ErrorText>{errors.zip}</ErrorText>
       </div>

@@ -8,7 +8,7 @@ import { accountSummary } from "../../lib/profile";
  * The account id, account type and join date are shown for reference only —
  * they are decided by the server and are never editable by the shopper.
  */
-export default function AccountDetails({ profile = {}, onLogout }) {
+export default function AccountDetails({ profile, onLogout }) {
   const summary = accountSummary(profile);
 
   return (

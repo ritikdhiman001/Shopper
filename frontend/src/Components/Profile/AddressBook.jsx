@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { Button, EmptyState } from "../UI/Primitives";
-import { formatAddressLine } from "../../lib/profile";
+import { asRecordList, formatAddressLine } from "../../lib/profile";
 import { findCountry } from "../../lib/countries";
 
 /**
@@ -12,7 +12,7 @@ import { findCountry } from "../../lib/countries";
  * address on the server.
  */
 export default function AddressBook({
-  addresses = [],
+  addresses,
   onAdd,
   onEdit,
   onDelete,
@@ -21,7 +21,11 @@ export default function AddressBook({
 }) {
   const [confirmId, setConfirmId] = useState("");
 
-  if (!addresses.length) {
+  // The list comes from the API, so entries that are missing or not objects
+  // are dropped before they are read.
+  const list = asRecordList(addresses);
+
+  if (!list.length) {
     return (
       <EmptyState
         icon={<MapPin size={34} className="text-faint" />}
@@ -38,13 +42,14 @@ export default function AddressBook({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {addresses.map((address) => {
+      {list.map((address, index) => {
         const country = findCountry(address.country);
         const confirming = confirmId === address.id;
+        const key = address.id || `address-${index}`;
 
         return (
           <article
-            key={address.id}
+            key={key}
             className={`flex flex-col rounded-3xl border bg-surface p-5 transition-colors ${
               address.isDefault ? "border-brand-solid/50" : "border-line"
             }`}
@@ -65,10 +70,12 @@ export default function AddressBook({
               </span>
             </div>
 
-            <p className="mt-3 text-sm font-semibold text-ink">{address.name}</p>
-            <p className="text-xs text-muted">{address.phone}</p>
+            <p className="mt-3 text-sm font-semibold text-ink">
+              {address.name || "Recipient"}
+            </p>
+            <p className="text-xs text-muted">{address.phone || "No phone"}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              {formatAddressLine(address)}
+              {formatAddressLine(address) || "No address details saved"}
             </p>
             {country?.name ? (
               <p className="mt-1 text-xs text-faint">{country.name}</p>

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, Heart, Package, Truck } from "lucide-react";
 import { getMyOrders } from "../../lib/api";
 import { currency, formatDate, ORDER_STATUS } from "../../lib/format";
+import { asRecordList } from "../../lib/profile";
 import { Button, EmptyState, Skeleton } from "../UI/Primitives";
 
 const statusMeta = (status) => ORDER_STATUS[status] || ORDER_STATUS.PLACED;
@@ -25,7 +26,7 @@ export default function OrdersPanel({ limit = 5 }) {
     getMyOrders({ limit: 50 })
       .then((res) => {
         if (!active) return;
-        setOrders(Array.isArray(res?.data) ? res.data : []);
+        setOrders(asRecordList(res?.data));
       })
       .catch((err) => {
         if (!active) return;
@@ -40,6 +41,12 @@ export default function OrdersPanel({ limit = 5 }) {
     };
   }, []);
 
+  // Only the rows that actually carry an order are shown.
+  const list = useMemo(
+    () => (orders || []).filter((order) => order.id || order.orderNumber),
+    [orders],
+  );
+
   if (loading) {
     return (
       <div className="grid gap-3">
@@ -50,7 +57,7 @@ export default function OrdersPanel({ limit = 5 }) {
     );
   }
 
-  if (!orders.length) {
+  if (!list.length) {
     return (
       <EmptyState
         icon={<Package size={34} className="text-faint" />}
@@ -65,7 +72,7 @@ export default function OrdersPanel({ limit = 5 }) {
     );
   }
 
-  const visible = orders.slice(0, limit);
+  const visible = list.slice(0, limit);
 
   return (
     <div className="grid gap-3">

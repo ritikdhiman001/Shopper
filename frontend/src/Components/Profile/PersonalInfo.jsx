@@ -12,12 +12,17 @@ import { isProfileDirty, validateProfileForm } from "../../lib/profile";
  * are editable — the role, the account id and the photo are handled elsewhere
  * and are rejected by the API anyway.
  */
-export default function PersonalInfo({ profile = {}, onSave }) {
+export default function PersonalInfo({ profile, onSave }) {
+  // The profile may be missing or incomplete, so it is normalised once here
+  // and every field below reads from that safe copy.
+  const saved =
+    profile && typeof profile === "object" ? profile : {};
+
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
-    name: profile.name || "",
-    email: profile.email || "",
-    phone: profile.phone || "",
+    name: saved.name || "",
+    email: saved.email || "",
+    phone: saved.phone || "",
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -26,13 +31,13 @@ export default function PersonalInfo({ profile = {}, onSave }) {
   // page is reloaded with newer data).
   useEffect(() => {
     setForm({
-      name: profile.name || "",
-      email: profile.email || "",
-      phone: profile.phone || "",
+      name: saved.name || "",
+      email: saved.email || "",
+      phone: saved.phone || "",
     });
     setErrors({});
     setEditing(false);
-  }, [profile.name, profile.email, profile.phone]);
+  }, [saved.name, saved.email, saved.phone]);
 
   const set = (key) => (event) => {
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
@@ -41,9 +46,9 @@ export default function PersonalInfo({ profile = {}, onSave }) {
 
   const cancel = () => {
     setForm({
-      name: profile.name || "",
-      email: profile.email || "",
-      phone: profile.phone || "",
+      name: saved.name || "",
+      email: saved.email || "",
+      phone: saved.phone || "",
     });
     setErrors({});
     setEditing(false);
@@ -67,7 +72,7 @@ export default function PersonalInfo({ profile = {}, onSave }) {
     }
   };
 
-  const dirty = isProfileDirty(form, profile);
+  const dirty = isProfileDirty(form, saved);
 
   const rows = [
     { label: "Full name", value: form.name || "—" },
