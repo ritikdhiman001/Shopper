@@ -71,7 +71,7 @@ export const Newsletter = () => {
               placeholder="you@example.com"
               aria-label="Email address"
               aria-invalid={Boolean(error)}
-              className="h-12 w-full rounded-full border border-line bg-surface px-5 text-sm outline-none transition-colors focus:border-ink"
+              className="h-12 w-full rounded-full border border-line bg-surface px-5 text-sm outline-none transition-colors focus:border-ink focus-visible:ring-2 focus-visible:ring-brand/25"
             />
             <button
               type="submit"

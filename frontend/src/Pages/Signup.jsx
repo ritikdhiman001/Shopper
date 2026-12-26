@@ -15,7 +15,7 @@ import { AuthShell } from "./Login";
 import { usePageMeta } from "../hooks/usePageMeta";
 
 const field =
-  "h-12 w-full rounded-2xl border bg-surface pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink";
+  "h-12 w-full rounded-2xl border bg-surface pl-11 pr-4 text-sm outline-none transition-colors focus:border-ink focus-visible:ring-2 focus-visible:ring-brand/25";
 
 const FIELDS = [
   { name: "name", label: "Full name", Icon: User, type: "text" },

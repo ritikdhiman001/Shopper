@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -77,6 +77,8 @@ const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const accountButtonRef = useRef(null);
+  const accountMenuRef = useRef(null);
   const [recentSearches, setRecentSearches] = useState([]);
   const [popularSearches, setPopularSearches] = useState([]);
   const [suggestProducts, setSuggestProducts] = useState([]);
@@ -185,8 +187,20 @@ const Navbar = () => {
     const onPointer = (e) => {
       if (!e.target.closest("[data-account-menu]")) setAccountOpen(false);
     };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setAccountOpen(false);
+        accountButtonRef.current?.focus();
+      }
+    };
     document.addEventListener("click", onPointer);
-    return () => document.removeEventListener("click", onPointer);
+    document.addEventListener("keydown", onKeyDown);
+    // Move focus into the menu once it opens so keyboard users can navigate it.
+    accountMenuRef.current?.querySelector("a, button")?.focus();
+    return () => {
+      document.removeEventListener("click", onPointer);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [accountOpen]);
 
   const token = Boolean(user);
@@ -301,8 +315,12 @@ const Navbar = () => {
 
             <div className="relative" data-account-menu>
               <button
+                ref={accountButtonRef}
                 type="button"
+                id="account-menu-button"
                 aria-label="Account"
+                aria-haspopup="menu"
+                aria-controls="account-menu"
                 aria-expanded={accountOpen}
                 onClick={() => setAccountOpen((v) => !v)}
                 className="grid h-9 w-9 place-items-center rounded-full text-ink transition-colors hover:bg-mist"
@@ -310,11 +328,18 @@ const Navbar = () => {
                 <User size={19} />
               </button>
               {accountOpen ? (
-                <div className="absolute right-0 top-11 z-50 w-48 animate-pop overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-xl">
+                <div
+                  ref={accountMenuRef}
+                  id="account-menu"
+                  role="menu"
+                  aria-labelledby="account-menu-button"
+                  className="absolute right-0 top-11 z-50 w-48 animate-pop overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-xl"
+                >
                   {token ? (
                     <>
                       <Link
                         to="/orders"
+                        role="menuitem"
                         onClick={() => setAccountOpen(false)}
                         className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
                       >
@@ -322,6 +347,7 @@ const Navbar = () => {
                       </Link>
                       <Link
                         to="/wishlist"
+                        role="menuitem"
                         onClick={() => setAccountOpen(false)}
                         className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
                       >
@@ -329,6 +355,7 @@ const Navbar = () => {
                       </Link>
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={logout}
                         className="block w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10"
                       >
@@ -339,6 +366,7 @@ const Navbar = () => {
                     <>
                       <Link
                         to="/login"
+                        role="menuitem"
                         onClick={() => setAccountOpen(false)}
                         className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
                       >
@@ -346,6 +374,7 @@ const Navbar = () => {
                       </Link>
                       <Link
                         to="/signup"
+                        role="menuitem"
                         onClick={() => setAccountOpen(false)}
                         className="block rounded-xl px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-mist"
                       >

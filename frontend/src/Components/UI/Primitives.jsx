@@ -147,7 +147,7 @@ export const Spinner = ({ className = "" }) => (
 );
 
 export const fieldClass =
-  "h-11 w-full rounded-xl border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors placeholder:text-faint focus:border-ink disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint";
+  "h-11 w-full rounded-xl border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors placeholder:text-faint hover:border-ink/25 focus:border-ink focus-visible:ring-2 focus-visible:ring-brand/25 disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint";
 
 export const Input = ({ className = "", ...props }) => (
   <input className={`${fieldClass} ${className}`} {...props} />

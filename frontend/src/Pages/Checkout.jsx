@@ -362,7 +362,7 @@ export const Checkout = () => {
   }
 
   const field =
-    "h-12 w-full rounded-2xl border border-line px-4 text-sm outline-none transition-colors focus:border-ink bg-surface";
+    "h-12 w-full rounded-2xl border border-line px-4 text-sm outline-none transition-colors focus:border-ink bg-surface focus-visible:ring-2 focus-visible:ring-brand/25";
 
   return (
     <Container className="py-10 sm:py-14">
