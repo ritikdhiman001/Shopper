@@ -49,23 +49,9 @@ const EditUser = ({ user, onClose, refreshUser }) => {
     if (!validate()) return;
 
     try {
-<<<<<<< HEAD
-      const token = localStorage.getItem("token");
-      await axios.put(
-        import.meta.env.VITE_API_URL + `/admin/user/${user.id}`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-      toast.success("User Update Successfully");
-=======
       setSaving(true);
       await api.put(`/admin/user/${user.id}`, formData, authHeader());
       toast.success("User updated successfully");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
       refreshUser();
       onClose();
     } catch (error) {
@@ -83,7 +69,7 @@ const EditUser = ({ user, onClose, refreshUser }) => {
       role="dialog"
       aria-modal="true"
       aria-label="Edit user profile"
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4"
+      className="fixed inset-0 z-80 flex items-center justify-center p-4"
     >
       <div
         className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
