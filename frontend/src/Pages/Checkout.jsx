@@ -105,7 +105,7 @@ export const Checkout = () => {
         const configured = res?.data?.configured;
         if (configured === false) {
           setOnlineReady(false);
-          setPayment((current) => (current === "cod" ? current : "cod"));
+          setPayment("cod");
         }
       })
       .catch(() => {

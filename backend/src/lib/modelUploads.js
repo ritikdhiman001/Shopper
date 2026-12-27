@@ -172,6 +172,76 @@ export const validateUploadedModel = (req, { maxBytes } = {}) => {
 };
 
 /**
+ * True for an address that only exists inside the deployment itself.
+ *
+ * The API fetches a model URL server-side, so a URL pointing at a loopback,
+ * a private network or the cloud metadata service would let the server be
+ * used to probe its own network. Those hosts are never a legitimate place
+ * for a product model.
+ *
+ * @param {string} hostname a lower-cased host name or IP literal
+ * @returns {boolean}
+ */
+export const isPrivateHost = (hostname) => {
+  const host = String(hostname || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
+
+  if (!host) return true;
+  if (host === "localhost" || host.endsWith(".localhost")) return true;
+  if (host.endsWith(".local") || host.endsWith(".internal")) return true;
+
+  // IPv4 literals, including the shorthand loopback and the cloud metadata
+  // address (169.254.169.254).
+  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const octets = v4.slice(1).map(Number);
+    // An address with an octet above 255 is not a real IP; it is treated as
+    // private so a malformed literal can never become an escape hatch.
+    if (octets.some((part) => part > 255)) return true;
+    const [a, b] = octets;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
+  }
+
+  // IPv6 loopback, unique-local and link-local ranges.
+  const v6 = host.replace(/:/g, "");
+  if (host === "::1" || host === "::") return true;
+  if (/^f[cd][0-9a-f]{2}/.test(v6)) return true;
+  if (/^fe[89ab][0-9a-f]/.test(v6)) return true;
+
+  return false;
+};
+
+/**
+ * True when a URL may be fetched by the server.
+ *
+ * Combines the protocol and extension rules with the private-address check.
+ * It is used both when an admin saves a link and again before the streaming
+ * endpoint follows a redirect, so a link that changes its target after it
+ * was saved is refused as well.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export const isFetchableModelUrl = (value) => {
+  let url;
+  try {
+    url = new URL(String(value ?? "").trim());
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+  if (isPrivateHost(url.hostname)) return false;
+  return isSupportedModelName(url.pathname);
+};
+
+/**
  * Checks a model URL that an admin typed in by hand.
  *
  * Only `http(s)` URLs are accepted, and only for the two glTF extensions —
@@ -197,6 +267,10 @@ export const validateModelUrl = (value) => {
 
   if (!isSupportedModelName(url.pathname)) {
     return "The model URL must point at a .glb or .gltf file";
+  }
+
+  if (isPrivateHost(url.hostname)) {
+    return "The model URL must point at a public host";
   }
 
   return null;

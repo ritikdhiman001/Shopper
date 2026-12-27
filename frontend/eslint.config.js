@@ -38,7 +38,7 @@ export default [
   },
   {
     // The build configuration runs in Node.
-    files: ['vite.config.js', 'vite.analyze.config.js'],
+    files: ['vite.config.js'],
     languageOptions: {
       globals: { ...globals.node },
     },

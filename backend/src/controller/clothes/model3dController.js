@@ -9,10 +9,16 @@
  */
 import { Readable } from "node:stream";
 import prisma from "../../../PrismaClient.js";
-import { modelExtension } from "../../lib/modelUploads.js";
+import {
+  isFetchableModelUrl,
+  modelExtension,
+} from "../../lib/modelUploads.js";
 
 /** How long the API waits for the storage provider before giving up. */
 export const MODEL_FETCH_TIMEOUT_MS = 20000;
+
+/** How many redirects the storage provider may send before giving up. */
+export const MAX_MODEL_REDIRECTS = 3;
 
 /** The content type used for each model format. */
 const CONTENT_TYPES = {
@@ -39,6 +45,24 @@ export const modelContentType = (url) => {
  *
  * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number }} [deps]
  */
+const fetchModel = async (url, { fetchImpl, signal }) => {
+  // Redirects are followed here rather than by `fetch`, so every hop is
+  // checked: a stored link (or a compromised host) cannot point the server
+  // at an internal address.
+  let target = url;
+  for (let hop = 0; hop <= MAX_MODEL_REDIRECTS; hop += 1) {
+    if (!isFetchableModelUrl(target)) return null;
+    const response = await fetchImpl(target, { signal, redirect: "manual" });
+    const status = Number(response.status ?? 200);
+    if (status < 300 || status >= 400) return response;
+
+    const location = response.headers.get("location");
+    if (!location) return null;
+    target = new URL(location, target).toString();
+  }
+  return null;
+};
+
 export const createModelStreamHandler = ({
   fetchImpl = globalThis.fetch,
   timeoutMs = MODEL_FETCH_TIMEOUT_MS,
@@ -73,18 +97,15 @@ export const createModelStreamHandler = ({
 
     let upstream = null;
     try {
-      upstream = await fetchImpl(product.model3dUrl, {
+      upstream = await fetchModel(product.model3dUrl, {
+        fetchImpl,
         signal: AbortSignal.timeout(timeoutMs),
-        redirect: "follow",
       });
     } catch {
-      return res.status(502).json({
-        success: false,
-        message: "The 3D model could not be loaded right now",
-      });
+      upstream = null;
     }
 
-    if (!upstream.ok || !upstream.body) {
+    if (!upstream || !upstream.ok || !upstream.body) {
       return res.status(502).json({
         success: false,
         message: "The 3D model could not be loaded right now",
@@ -96,13 +117,28 @@ export const createModelStreamHandler = ({
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
 
+    // A compressed upstream body would be decompressed by `fetch`, so the
+    // declared length would no longer describe the bytes that are sent on.
+    // The header is only passed along when the body is untouched.
     const length = upstream.headers.get("content-length");
-    if (length) res.setHeader("Content-Length", length);
+    const encoded = upstream.headers.get("content-encoding");
+    if (length && (!encoded || encoded === "identity")) {
+      res.setHeader("Content-Length", length);
+    }
 
     // The upstream body is a web stream; it is piped straight through so the
     // file is never buffered in memory on the server.
     const stream = Readable.fromWeb(upstream.body);
     stream.on("error", () => res.destroy());
+
+    // A shopper who leaves the page mid-download should stop the relay, not
+    // keep pulling the file from the storage provider.
+    const cancelUpstream = () => {
+      stream.destroy();
+      Promise.resolve(upstream.body?.cancel?.()).catch(() => {});
+    };
+    res.on("close", cancelUpstream);
+
     stream.pipe(res);
 
     return undefined;

@@ -5,8 +5,8 @@ import { useShop } from "../Context/ShopState";
 import {
   currency,
   formatDate,
-  ORDER_STATUS,
   paymentMethodLabel,
+  statusMeta,
 } from "../lib/format";
 import { getMyOrders } from "../lib/api";
 import { Button, Container, EmptyState } from "../Components/UI/Primitives";
@@ -14,8 +14,6 @@ import Collapse from "../Components/UI/Collapse";
 import OrderTracking from "../Components/Orders/OrderTracking";
 import { optimizeImage } from "../lib/image";
 import { usePageMeta } from "../hooks/usePageMeta";
-
-const statusMeta = (status) => ORDER_STATUS[status] || ORDER_STATUS.PLACED;
 
 const Orders = () => {
   usePageMeta({

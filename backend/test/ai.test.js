@@ -344,6 +344,38 @@ describe("provider failure handling", () => {
     assert.doesNotMatch(network.text, /socket closed/);
   });
 
+  it("reports a provider timeout as 504, not as a network failure", async () => {
+    // Mirrors what a real `fetch` does when the request is aborted: the
+    // promise rejects with the signal's reason, which is the standard
+    // `AbortError` when the controller is aborted without a custom reason.
+    mockFetch(
+      (_url, init) =>
+        new Promise((resolve, reject) => {
+          if (init?.signal?.aborted) {
+            reject(init.signal.reason);
+            return;
+          }
+          init?.signal?.addEventListener("abort", () => reject(init.signal.reason), {
+            once: true,
+          });
+        }),
+    );
+
+    const previous = process.env.GROQ_TIMEOUT_MS;
+    process.env.GROQ_TIMEOUT_MS = "2000";
+    try {
+      const { status, json } = await post("/api/chat", {
+        message: "How much is shipping?",
+      });
+      assert.equal(status, 504);
+      assert.equal(json.success, false);
+      assert.match(json.message, /took too long|timed out/i);
+    } finally {
+      if (previous === undefined) delete process.env.GROQ_TIMEOUT_MS;
+      else process.env.GROQ_TIMEOUT_MS = previous;
+    }
+  });
+
   it("never leaks the API key or internal prompt in errors", async () => {
     mockFetch(async () => jsonResponse({ error: "nope" }, 500));
     const { text } = await post("/api/chat", { message: "shipping" });

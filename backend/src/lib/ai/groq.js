@@ -73,14 +73,15 @@ const upstreamError = (response) =>
 const request = async (path, init, outerSignal) => {
   const config = assertConfigured();
   const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(new Error("timeout")),
-    getGroqTimeoutMs(),
-  );
+  // Abort without a custom reason: the platform then rejects the request
+  // with the standard `AbortError`, which both callers below recognise.
+  // Passing an `Error` here would make the rejection look like a network
+  // failure and a timeout would be reported as a 502 instead of a 504.
+  const timeout = setTimeout(() => controller.abort(), getGroqTimeoutMs());
 
-  const onAbort = () => controller.abort(new Error("aborted"));
+  const onAbort = () => controller.abort();
   if (outerSignal) {
-    if (outerSignal.aborted) controller.abort(new Error("aborted"));
+    if (outerSignal.aborted) controller.abort();
     else outerSignal.addEventListener("abort", onAbort, { once: true });
   }
 
@@ -279,7 +280,7 @@ export const checkGroqHealth = async () => {
 
   const controller = new AbortController();
   const timer = setTimeout(
-    () => controller.abort(new Error("timeout")),
+    () => controller.abort(),
     Math.min(getGroqTimeoutMs(), 8_000),
   );
 

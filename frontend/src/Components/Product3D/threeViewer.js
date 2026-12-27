@@ -16,6 +16,7 @@
 import {
   Box3,
   DirectionalLight,
+  Group,
   HemisphereLight,
   MathUtils,
   PerspectiveCamera,
@@ -43,6 +44,9 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 /** The distance limits, as a multiple of the model radius. */
 const MIN_DISTANCE_FACTOR = 1.2;
 const MAX_DISTANCE_FACTOR = 5;
+
+/** How fast the model turns on its own, in radians per second. */
+const AUTO_ROTATE_SPEED = 0.35;
 
 /**
  * Builds a loader that opens the formats a product can have.
@@ -134,15 +138,21 @@ export const createThreeViewer = ({
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
   controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
+  controls.dampingFactor = 0.18;
   controls.rotateSpeed = 0.9;
   controls.zoomSpeed = 0.8;
-  controls.autoRotateSpeed = 1.6;
   controls.minDistance = 0.1;
   controls.maxDistance = 100;
   // One finger rotates, two fingers zoom — the usual gesture on a phone.
   controls.touches.ONE = TOUCH.ROTATE;
   controls.touches.TWO = TOUCH.DOLLY_PAN;
+
+  // The model hangs from its own group, and the group is what turns while
+  // the auto-rotation is on. Turning the model itself (instead of the camera)
+  // means the picture stops as soon as the shopper pauses: no gesture
+  // damping is left to coast.
+  const pivot = new Group();
+  scene.add(pivot);
 
   let radius = 0;
   let autoRotate = true;
@@ -150,6 +160,7 @@ export const createThreeViewer = ({
   let ready = false;
   let disposed = false;
   let frame = 0;
+  let previousTime = 0;
 
   const render = () => {
     if (disposed) return;
@@ -177,17 +188,26 @@ export const createThreeViewer = ({
   /**
    * The loop only draws when something changed.
    *
-   * The damping of the controls needs a few frames after a gesture to settle,
-   * which the controls report themselves, and the auto-rotation keeps the
-   * frame rate going while it is on.
+   * While the auto-rotation is on the model turns a little on every frame, so
+   * the picture refreshes every frame. With the rotation paused the loop stays
+   * silent until the shopper touches the view: the damping of the controls
+   * reports for a few frames while it settles, and then nothing more is drawn.
    */
-  const loop = () => {
+  const loop = (time = 0) => {
     if (disposed) return;
     frame = requestAnimationFrame(loop);
     if (!visible) return;
 
-    controls.autoRotate = autoRotate && visible;
-    if (controls.update()) render();
+    const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.1) : 0;
+    previousTime = time;
+
+    let changed = false;
+    if (ready && autoRotate && delta) {
+      pivot.rotation.y += delta * AUTO_ROTATE_SPEED;
+      changed = true;
+    }
+    if (controls.update()) changed = true;
+    if (changed) render();
   };
   frame = requestAnimationFrame(loop);
 
@@ -217,7 +237,7 @@ export const createThreeViewer = ({
         controls.update();
       }
 
-      scene.add(model);
+      pivot.add(model);
       ready = true;
       resize();
       render();
@@ -258,6 +278,7 @@ export const createThreeViewer = ({
 
   const reset = () => {
     if (!ready || !radius) return;
+    pivot.rotation.y = 0;
     camera.position.set(0, radius * 0.3, radius * 2.4);
     controls.target.set(0, 0, 0);
     controls.update();

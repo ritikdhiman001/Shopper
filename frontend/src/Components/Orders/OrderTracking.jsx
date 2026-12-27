@@ -9,14 +9,12 @@ import {
 import {
   formatDate,
   formatDateTime,
-  ORDER_STATUS,
+  statusMeta,
 } from "../../lib/format";
 import {
   buildTrackingTimeline,
   hasShipment,
 } from "../../lib/orderTracking";
-
-const statusMeta = (status) => ORDER_STATUS[status] || ORDER_STATUS.PLACED;
 
 const InfoCell = ({ icon, label, value, children }) => (
   <div className="min-w-0">

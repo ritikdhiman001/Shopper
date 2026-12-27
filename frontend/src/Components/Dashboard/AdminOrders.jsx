@@ -18,9 +18,9 @@ import {
 import {
   currency,
   formatDate,
-  ORDER_STATUS,
   ORDER_TIMELINE,
   paymentMethodLabel,
+  statusMeta,
 } from "../../lib/format";
 import { normaliseShipmentForm } from "../../lib/orderTracking";
 import { fieldClass } from "../UI/Primitives";
@@ -41,8 +41,6 @@ const STATUS_OPTIONS = [
   "DELIVERED",
   "CANCELLED",
 ];
-
-const statusMeta = (status) => ORDER_STATUS[status] || ORDER_STATUS.PLACED;
 
 /** The statuses an order may legitimately move to. */
 const nextStatuses = (status) => {

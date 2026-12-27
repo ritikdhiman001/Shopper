@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, Heart, Package, Truck } from "lucide-react";
 import { getMyOrders } from "../../lib/api";
-import { currency, formatDate, ORDER_STATUS } from "../../lib/format";
+import { currency, formatDate, statusMeta } from "../../lib/format";
 import { asRecordList } from "../../lib/profile";
 import { Button, EmptyState, Skeleton } from "../UI/Primitives";
-
-const statusMeta = (status) => ORDER_STATUS[status] || ORDER_STATUS.PLACED;
 
 /**
  * A compact order history for the profile dashboard.

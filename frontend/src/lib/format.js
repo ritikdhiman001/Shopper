@@ -101,6 +101,9 @@ export const ORDER_STATUS = {
   },
 };
 
+/** The display metadata for an order status, falling back to "placed". */
+export const statusMeta = (status) => ORDER_STATUS[status] || ORDER_STATUS.PLACED;
+
 /** The happy-path stages, in order, used for the tracking timeline. */
 export const ORDER_TIMELINE = [
   "PLACED",
