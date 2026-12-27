@@ -2,7 +2,7 @@ import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
 import { withRating, withRatings } from "../../lib/ratings.js";
 import cloudinary from "../../config/cloudinary.js";
-import { uploadModel, deleteModel } from "../../lib/modelStorage.js";
+import { uploadModel, deleteModel, publicIdFromUrl } from "../../lib/modelStorage.js";
 import { validateModelUrl } from "../../lib/modelUploads.js";
 
 const CATEGORIES = ["MEN", "WOMEN", "KIDS"];
@@ -90,9 +90,13 @@ export const addClothes = async (req, res) => {
     }
 
     const uploadedImage = await uploadImage(image);
-    const storedModel = model
-      ? await uploadModel(model)
-      : String(model3dUrl || "").trim() || null;
+    let storedModel = String(model3dUrl || "").trim() || null;
+    let storedModelId = null;
+    if (model) {
+      const uploaded = await uploadModel(model);
+      storedModel = uploaded.url;
+      storedModelId = uploaded.publicId;
+    }
 
     const cloth = await prisma.clothes.create({
       data: {
@@ -102,6 +106,7 @@ export const addClothes = async (req, res) => {
         description: String(description).trim(),
         image: uploadedImage.secure_url,
         model3dUrl: storedModel,
+        model3dPublicId: storedModelId,
         category: String(category).toUpperCase(),
       },
     });
@@ -220,11 +225,17 @@ export const updateClothes = async (req, res) => {
     // new file is uploaded, a new link is given, or it is explicitly
     // removed.
     if (model) {
-      data.model3dUrl = await uploadModel(model);
+      const uploaded = await uploadModel(model);
+      data.model3dUrl = uploaded.url;
+      data.model3dPublicId = uploaded.publicId;
     } else if (String(model3dUrl || "").trim()) {
       data.model3dUrl = String(model3dUrl).trim();
+      // A link that was typed in is not a file of ours, so there is nothing
+      // to delete later.
+      data.model3dPublicId = null;
     } else if (String(removeModel3d || "").toLowerCase() === "true") {
       data.model3dUrl = null;
+      data.model3dPublicId = null;
     }
 
     const cloth = await prisma.clothes.update({ where: { id }, data });
@@ -232,11 +243,13 @@ export const updateClothes = async (req, res) => {
     // The old file is only removed once the product record is updated, so a
     // failed update never leaves the product without a model.
     if (
-      data.model3dUrl === null &&
       existing.model3dUrl &&
-      existing.model3dUrl !== data.model3dUrl
+      existing.model3dUrl !== cloth.model3dUrl
     ) {
-      await deleteModel(existing.model3dUrl);
+      // Models stored before the id was kept still carry it in their URL.
+      const oldId =
+        existing.model3dPublicId || publicIdFromUrl(existing.model3dUrl);
+      if (oldId) await deleteModel(oldId);
     }
 
     res.status(200).json({
@@ -255,6 +268,14 @@ export const deleteClothes = async (req, res) => {
     const cloth = await prisma.clothes.delete({
       where: { id },
     });
+
+    // The stored model goes with the product, so a deleted product does not
+    // leave a file behind in the storage.
+    if (cloth.model3dUrl) {
+      const id =
+        cloth.model3dPublicId || publicIdFromUrl(cloth.model3dUrl);
+      if (id) await deleteModel(id);
+    }
 
     res.status(200).json({
       success: true,

@@ -55,18 +55,22 @@ enum Role {
 }
 
 model Clothes {
-  id            String   @id @default(uuid())
-  name          String
-  price         Float
-  discountPrice Float
-  description   String
-  image         String
+  id              String   @id @default(uuid())
+  name            String
+  price           Float
+  discountPrice   Float
+  description     String
+  image           String
   /// Optional 3D model (GLB/GLTF) used by the interactive product viewer.
   /// When it is empty the storefront keeps showing the product image.
-  model3dUrl    String?
-  category      Category
-  sizes         String[] @default([])
-  createdAt     DateTime @default(now())
+  model3dUrl      String?
+  /// The Cloudinary id of the stored model. Cloudinary removes a file by its
+  /// id, not by its URL, so the id is kept next to the URL.
+  model3dPublicId String?
+  /// The sizes the product comes in, e.g. `["S", "M", "L"]`.
+  sizes           String[] @default([])
+  category        Category
+  createdAt       DateTime @default(now())
 
   reviews Review[]
 }
