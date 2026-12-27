@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { api, authHeader, handleAdminAuthFailure } from "../../lib/api";
-import { LoaderCircle, UserPen, Trash2, UsersIcon } from "lucide-react";
+import { UserPen, Trash2, UsersIcon } from "lucide-react";
 import { toast } from "react-hot-toast";
 import EditUser from "./EditUser";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import { DataTable } from "../UI/DataTable";
 
 const Users = () => {
   usePageMeta({ title: "Admin customers", noindex: true });
@@ -47,6 +48,74 @@ const Users = () => {
     fetchData();
   }, []);
 
+  const columns = [
+    {
+      key: "index",
+      header: "#",
+      headClassName: "w-14",
+      mobile: "hide",
+      cell: (_, index) => <span className="text-muted">{index + 1}</span>,
+    },
+    {
+      key: "user",
+      header: "User",
+      mobile: "title",
+      cell: (elem) => (
+        <div className="flex min-w-0 flex-col">
+          <span className="font-medium text-ink">{elem.name || "Unnamed"}</span>
+          <span className="break-words text-xs text-muted">
+            {elem.email || "—"}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "address",
+      header: "Address",
+      cell: (elem) => (
+        <p className="max-w-xs break-words text-muted">{elem.address || "—"}</p>
+      ),
+    },
+    {
+      key: "contact",
+      header: "Contact",
+      cell: (elem) => (
+        <span className="text-muted">{elem.phone || "—"}</span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "center",
+      mobile: "footer",
+      cell: (elem) => (
+        <div className="flex items-center justify-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedUser(elem);
+              setIsEditOpen(true);
+            }}
+            aria-label={`Edit ${elem.name || "user"}`}
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-mist hover:text-ink"
+            title="Edit User"
+          >
+            <UserPen size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => deleteUser(elem.id)}
+            aria-label={`Delete ${elem.name || "user"}`}
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-600"
+            title="Delete User"
+          >
+            <Trash2 size={17} />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -64,92 +133,20 @@ const Users = () => {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-        <div className="max-h-[70vh] overflow-auto">
-          <table className="w-full min-w-180 text-left">
-            <thead className="sticky top-0 z-10 bg-mist">
-              <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                <th className="px-5 py-4">#</th>
-                <th className="px-5 py-4">User</th>
-                <th className="px-5 py-4">Address</th>
-                <th className="px-5 py-4">Contact</th>
-                <th className="px-5 py-4 text-center">Actions</th>
-              </tr>
-            </thead>
+      <DataTable
+        columns={columns}
+        rows={data}
+        loading={isLoading && data.length === 0}
+        error={error}
+        onRetry={fetchData}
+        ariaLabel="Customers"
+        label="customers"
+        empty={{
+          icon: <UsersIcon className="h-7 w-7" />,
+          title: "No users found",
+        }}
+      />
 
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-20 text-center">
-                    <LoaderCircle className="mx-auto h-9 w-9 animate-spin text-muted" />
-                  </td>
-                </tr>
-              ) : error ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-20 text-center">
-                    <p className="font-semibold text-red-600">{error}</p>
-                  </td>
-                </tr>
-              ) : data.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-20 text-center">
-                    <div className="flex flex-col items-center">
-                      <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
-                        <UsersIcon className="h-7 w-7" />
-                      </div>
-                      <p className="font-display font-semibold text-ink">
-                        No users found
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                data.map((elem, idx) => (
-                  <tr
-                    key={elem.id || idx}
-                    className="border-b border-line text-sm transition-colors last:border-0 hover:bg-mist/60"
-                  >
-                    <td className="px-5 py-4 text-muted">{idx + 1}</td>
-                    <td className="px-5 py-4">
-                      <div className="flex flex-col">
-                        <span className="font-medium text-ink">{elem.name}</span>
-                        <span className="text-xs text-muted">{elem.email}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-muted">{elem.address}</td>
-                    <td className="px-5 py-4 text-muted">{elem.phone}</td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedUser(elem);
-                            setIsEditOpen(true);
-                          }}
-                          aria-label={`Edit ${elem.name}`}
-                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-mist hover:text-ink"
-                          title="Edit User"
-                        >
-                          <UserPen size={17} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteUser(elem.id)}
-                          aria-label={`Delete ${elem.name}`}
-                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-600"
-                          title="Delete User"
-                        >
-                          <Trash2 size={17} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
       {isEditOpen && (
         <EditUser
           user={selectedUser}

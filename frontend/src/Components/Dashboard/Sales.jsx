@@ -25,6 +25,7 @@ import {
   paymentMethodLabel,
 } from "../../lib/format";
 import { Button, EmptyState } from "../UI/Primitives";
+import { DataTable } from "../UI/DataTable";
 import Select from "../UI/Select";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { TrendChart } from "./charts";
@@ -233,6 +234,112 @@ const Sales = () => {
   );
 
   const noSales = !loading && !error && summary && summary.orders === 0;
+
+  const couponColumns = [
+    {
+      key: "code",
+      header: "Coupon",
+      mobile: "title",
+      cell: (coupon) => (
+        <span
+          className={
+            coupon.code === "No coupon"
+              ? "text-muted"
+              : "font-mono text-xs font-semibold text-ink"
+          }
+        >
+          {coupon.code}
+        </span>
+      ),
+    },
+    {
+      key: "uses",
+      header: "Orders",
+      align: "right",
+      cell: (coupon) => <span className="text-muted">{coupon.uses}</span>,
+    },
+    {
+      key: "discount",
+      header: "Discount",
+      align: "right",
+      cell: (coupon) => (
+        <span className="text-muted">{currency(coupon.discount)}</span>
+      ),
+    },
+    {
+      key: "revenue",
+      header: "Revenue",
+      align: "right",
+      cell: (coupon) => (
+        <span className="font-semibold text-ink">{currency(coupon.revenue)}</span>
+      ),
+    },
+  ];
+
+  const recentColumns = [
+    {
+      key: "order",
+      header: "Order",
+      mobile: "title",
+      cell: (sale) => (
+        <span className="font-mono text-xs text-muted">{sale.orderId}</span>
+      ),
+    },
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (sale) => (
+        <span className="text-ink">
+          {sale.email || sale.name || "Guest"}
+        </span>
+      ),
+    },
+    {
+      key: "provider",
+      header: "Provider",
+      cell: (sale) => (
+        <span className="text-muted">{providerLabel(sale.provider)}</span>
+      ),
+    },
+    {
+      key: "method",
+      header: "Method",
+      cell: (sale) => (
+        <span className="text-muted">{paymentMethodLabel(sale.method)}</span>
+      ),
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      align: "right",
+      cell: (sale) => (
+        <span className="font-semibold text-ink">{currency(sale.amount)}</span>
+      ),
+    },
+    {
+      key: "date",
+      header: "Date",
+      className: "whitespace-nowrap",
+      cell: (sale) => (
+        <span className="text-xs text-muted">{formatDate(sale.createdAt)}</span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (sale) => (
+        <span
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+            sale.status === "PAID"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+          }`}
+        >
+          {sale.status}
+        </span>
+      ),
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -569,70 +676,29 @@ const Sales = () => {
               </div>
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <section className="overflow-hidden rounded-2xl border border-line bg-surface">
-                  <div className="border-b border-line px-5 py-4">
-                    <h2 className="font-display text-lg font-semibold text-ink">
-                      Coupons &amp; discounts
-                    </h2>
-                    <p className="mt-0.5 text-xs text-muted">
-                      {currency(data.discounts.couponSavings)} saved across{" "}
-                      {data.discounts.couponOrders} coupon order
-                      {data.discounts.couponOrders === 1 ? "" : "s"}
-                    </p>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[420px] text-left text-sm">
-                      <thead className="bg-mist">
-                        <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                          <th className="px-5 py-3">Coupon</th>
-                          <th className="px-5 py-3 text-right">Orders</th>
-                          <th className="px-5 py-3 text-right">Discount</th>
-                          <th className="px-5 py-3 text-right">Revenue</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {coupons.length === 0 ? (
-                          <tr>
-                            <td
-                              colSpan="4"
-                              className="px-5 py-8 text-center text-sm text-muted"
-                            >
-                              No orders in this period.
-                            </td>
-                          </tr>
-                        ) : (
-                          coupons.map((coupon) => (
-                            <tr
-                              key={coupon.code}
-                              className="border-t border-line last:border-0"
-                            >
-                              <td className="px-5 py-3">
-                                <span
-                                  className={
-                                    coupon.code === "No coupon"
-                                      ? "text-muted"
-                                      : "font-mono text-xs font-semibold text-ink"
-                                  }
-                                >
-                                  {coupon.code}
-                                </span>
-                              </td>
-                              <td className="px-5 py-3 text-right text-muted">
-                                {coupon.uses}
-                              </td>
-                              <td className="px-5 py-3 text-right text-muted">
-                                {currency(coupon.discount)}
-                              </td>
-                              <td className="px-5 py-3 text-right font-semibold text-ink">
-                                {currency(coupon.revenue)}
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
+                <DataTable
+                  header={
+                    <div>
+                      <h2 className="font-display text-lg font-semibold text-ink">
+                        Coupons &amp; discounts
+                      </h2>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {currency(data.discounts.couponSavings)} saved across{" "}
+                        {data.discounts.couponOrders} coupon order
+                        {data.discounts.couponOrders === 1 ? "" : "s"}
+                      </p>
+                    </div>
+                  }
+                  columns={couponColumns}
+                  rows={coupons}
+                  ariaLabel="Coupons and discounts"
+                  label="coupons"
+                  maxHeightClass=""
+                  stickyHead={false}
+                  dense
+                  stateClassName="py-8"
+                  empty={{ title: "No orders in this period." }}
+                />
 
                 <section className="rounded-2xl border border-line bg-surface p-5">
                   <h2 className="font-display text-lg font-semibold text-ink">
@@ -711,80 +777,27 @@ const Sales = () => {
                 </section>
               </div>
 
-              <section className="overflow-hidden rounded-2xl border border-line bg-surface">
-                <div className="border-b border-line px-5 py-4">
-                  <h2 className="font-display text-lg font-semibold text-ink">
-                    Recent sales
-                  </h2>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Latest completed orders in the selected period
-                  </p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px] text-left text-sm">
-                    <thead className="bg-mist">
-                      <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                        <th className="px-5 py-3">Order</th>
-                        <th className="px-5 py-3">Customer</th>
-                        <th className="px-5 py-3">Provider</th>
-                        <th className="px-5 py-3">Method</th>
-                        <th className="px-5 py-3 text-right">Amount</th>
-                        <th className="px-5 py-3">Date</th>
-                        <th className="px-5 py-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recent.length === 0 ? (
-                        <tr>
-                          <td
-                            colSpan="7"
-                            className="px-5 py-8 text-center text-sm text-muted"
-                          >
-                            No sales in this period.
-                          </td>
-                        </tr>
-                      ) : (
-                        recent.map((sale) => (
-                          <tr
-                            key={sale.id}
-                            className="border-t border-line last:border-0 hover:bg-mist/50"
-                          >
-                            <td className="px-5 py-3 font-mono text-xs text-muted">
-                              {sale.orderId}
-                            </td>
-                            <td className="px-5 py-3 text-ink">
-                              {sale.email || sale.name || "Guest"}
-                            </td>
-                            <td className="px-5 py-3 text-muted">
-                              {providerLabel(sale.provider)}
-                            </td>
-                            <td className="px-5 py-3 text-muted">
-                              {paymentMethodLabel(sale.method)}
-                            </td>
-                            <td className="px-5 py-3 text-right font-semibold text-ink">
-                              {currency(sale.amount)}
-                            </td>
-                            <td className="px-5 py-3 text-xs text-muted">
-                              {formatDate(sale.createdAt)}
-                            </td>
-                            <td className="px-5 py-3">
-                              <span
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                                  sale.status === "PAID"
-                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                                }`}
-                              >
-                                {sale.status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+              <DataTable
+                header={
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-ink">
+                      Recent sales
+                    </h2>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Latest completed orders in the selected period
+                    </p>
+                  </div>
+                }
+                columns={recentColumns}
+                rows={recent}
+                ariaLabel="Recent sales"
+                label="sales"
+                maxHeightClass=""
+                stickyHead={false}
+                dense
+                stateClassName="py-8"
+                empty={{ title: "No sales in this period." }}
+              />
             </>
           )}
         </>

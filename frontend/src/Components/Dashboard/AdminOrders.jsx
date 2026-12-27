@@ -24,6 +24,7 @@ import {
 } from "../../lib/format";
 import { normaliseShipmentForm } from "../../lib/orderTracking";
 import { fieldClass } from "../UI/Primitives";
+import { DataTable, Pagination } from "../UI/DataTable";
 import Select from "../UI/Select";
 import OrderTracking from "../Orders/OrderTracking";
 import { usePageMeta } from "../../hooks/usePageMeta";
@@ -263,6 +264,183 @@ const AdminOrders = () => {
     return `${total} order${total === 1 ? "" : "s"}`;
   }, [pagination, total]);
 
+  const columns = [
+    {
+      key: "order",
+      header: "Order",
+      mobile: "title",
+      cell: (order) => (
+        <div className="flex flex-col gap-0.5">
+          <p className="font-semibold text-ink">
+            {order.orderNumber || order.id}
+          </p>
+          <p className="text-xs text-faint">{formatDate(order.createdAt)}</p>
+          {order.shipment?.trackingNumber ? (
+            <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-muted">
+              <Truck size={11} className="text-brand-text" />
+              {order.shipment.courierName
+                ? `${order.shipment.courierName} · `
+                : ""}
+              {order.shipment.trackingNumber}
+            </p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (order) => (
+        <div className="flex flex-col">
+          <p className="font-medium text-ink">
+            {order.customer?.name || "Guest"}
+          </p>
+          <p className="break-words text-xs text-faint">
+            {order.customer?.email || order.customer?.phone || "—"}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "payment",
+      header: "Payment",
+      cell: (order) => (
+        <div className="flex flex-col">
+          <p className="text-ink">{paymentMethodLabel(order.payment) || "—"}</p>
+          <p className="text-xs text-faint">{order.paymentStatus || "—"}</p>
+        </div>
+      ),
+    },
+    {
+      key: "total",
+      header: "Total",
+      align: "right",
+      cell: (order) => (
+        <span className="font-display font-bold text-ink">
+          {currency(order.total)}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (order) => {
+        const meta = statusMeta(order.status);
+        return (
+          <span
+            className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${meta.tone}`}
+          >
+            {meta.label}
+          </span>
+        );
+      },
+    },
+    {
+      key: "update",
+      header: "Update",
+      cell: (order) => {
+        const options = nextStatuses(order.status);
+        const busy = busyId === order.id;
+        return options.length ? (
+          <Select
+            value=""
+            disabled={busy}
+            onChange={(next) => {
+              if (next) changeStatus(order, next);
+            }}
+            options={[
+              { value: "", label: busy ? "Updating…" : "Move to…" },
+              ...options.map((option) => ({
+                value: option,
+                label: statusMeta(option).label,
+              })),
+            ]}
+            ariaLabel={`Update status for ${order.orderNumber || order.id}`}
+            className="w-fit"
+            height="h-9"
+            buttonClassName="px-2 font-semibold disabled:opacity-50"
+          />
+        ) : (
+          <span className="text-xs text-faint">Final</span>
+        );
+      },
+    },
+    {
+      key: "expand",
+      header: "",
+      align: "right",
+      mobile: "footer",
+      headClassName: "w-16",
+      cell: (order) => {
+        const open = openId === order.id;
+        return (
+          <button
+            type="button"
+            onClick={() => setOpenId(open ? "" : order.id)}
+            aria-expanded={open}
+            aria-label={open ? "Hide order details" : "Show order details"}
+            className="grid h-8 w-8 place-items-center rounded-full border border-line text-muted transition-colors hover:text-ink"
+          >
+            <ChevronDown
+              size={16}
+              className={`transition-transform ${open ? "rotate-180" : ""}`}
+            />
+          </button>
+        );
+      },
+    },
+  ];
+
+  const renderExpanded = (order) => (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+          Items
+        </p>
+        <div className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
+          {(order.items || []).map((item, index) => (
+            <div
+              key={item.id || `${item.name}-${index}`}
+              className="flex items-center gap-3 p-2.5"
+            >
+              {item.image ? (
+                <img
+                  src={optimizeImage(item.image, 80)}
+                  alt={item.name}
+                  loading="lazy"
+                  className="h-10 w-9 rounded-lg object-cover"
+                />
+              ) : null}
+              <span className="flex-1 truncate text-sm font-medium">
+                {item.name}
+              </span>
+              <span className="text-xs text-muted">×{item.qty}</span>
+              <span className="font-display text-sm font-bold">
+                {currency(item.lineTotal ?? item.price * item.qty)}
+              </span>
+            </div>
+          ))}
+        </div>
+        {order.address ? (
+          <p className="mt-3 text-xs text-muted">
+            Deliver to {order.customer?.name || "customer"} — {order.address}
+          </p>
+        ) : null}
+
+        <ShipmentEditor
+          key={order.id}
+          order={order}
+          busy={shipmentBusyId === order.id}
+          onSave={saveShipment}
+        />
+      </div>
+
+      <div>
+        <OrderTracking order={order} />
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -338,246 +516,37 @@ const AdminOrders = () => {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-        {isLoading && !data.length ? (
-          <div className="grid place-items-center py-24">
-            <LoaderCircle className="h-9 w-9 animate-spin text-muted" />
-            <span className="sr-only">Loading orders</span>
-          </div>
-        ) : error ? (
-          <div className="px-6 py-20 text-center">
-            <p className="font-semibold text-red-600">{error}</p>
-            <button
-              type="button"
-              onClick={refresh}
-              className="mt-3 text-sm font-semibold text-brand-text hover:underline"
-            >
-              Try again
-            </button>
-          </div>
-        ) : data.length === 0 ? (
-          <div className="flex flex-col items-center px-6 py-20 text-center">
-            <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
-              <PackageSearch className="h-7 w-7" />
-            </div>
-            <p className="font-display font-semibold text-ink">No orders found</p>
-            <p className="mt-1 max-w-sm text-sm text-muted">
-              {query || status !== "all"
-                ? "Nothing matches these filters — try widening them."
-                : "New orders will appear here as shoppers check out."}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-line bg-mist/50 text-[11px] uppercase tracking-wide text-muted">
-                  <th className="px-4 py-3 font-semibold">Order</th>
-                  <th className="px-4 py-3 font-semibold">Customer</th>
-                  <th className="px-4 py-3 font-semibold">Payment</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Update</th>
-                  <th className="px-4 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/70">
-                {data.map((order) => {
-                  const meta = statusMeta(order.status);
-                  const open = openId === order.id;
-                  const options = nextStatuses(order.status);
-                  return (
-                    <FragmentRow
-                      key={order.id}
-                      order={order}
-                      meta={meta}
-                      open={open}
-                      options={options}
-                      busy={busyId === order.id}
-                      shipmentBusy={shipmentBusyId === order.id}
-                      onToggle={() => setOpenId(open ? "" : order.id)}
-                      onChange={(next) => changeStatus(order, next)}
-                      onSaveShipment={saveShipment}
-                    />
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <DataTable
+        columns={columns}
+        rows={data}
+        loading={isLoading && data.length === 0}
+        error={error}
+        onRetry={refresh}
+        ariaLabel="Orders"
+        label="orders"
+        minWidthClass="min-w-[880px]"
+        renderExpanded={renderExpanded}
+        isExpanded={(order) => openId === order.id}
+        empty={{
+          icon: <PackageSearch className="h-7 w-7" />,
+          title: "No orders found",
+          description:
+            query || status !== "all"
+              ? "Nothing matches these filters — try widening them."
+              : "New orders will appear here as shoppers check out.",
+        }}
+      />
 
-      {pagination && total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted">
-            Page {pagination.page} of {totalPages} · {total} total
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1 || isLoading}
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="h-9 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={!pagination.hasMore || isLoading}
-              onClick={() => setPage((value) => value + 1)}
-              className="h-9 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        hasMore={pagination?.hasMore}
+        loading={isLoading}
+        onChange={setPage}
+      />
     </div>
   );
 };
-
-const FragmentRow = ({
-  order,
-  meta,
-  open,
-  options,
-  busy,
-  shipmentBusy,
-  onToggle,
-  onChange,
-  onSaveShipment,
-}) => (
-  <>
-    <tr className="align-top hover:bg-mist/30">
-      <td className="px-4 py-3">
-        <p className="font-semibold text-ink">
-          {order.orderNumber || order.id}
-        </p>
-        <p className="text-xs text-faint">{formatDate(order.createdAt)}</p>
-        {order.shipment?.trackingNumber ? (
-          <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-muted">
-            <Truck size={11} className="text-brand-text" />
-            {order.shipment.courierName
-              ? `${order.shipment.courierName} · `
-              : ""}
-            {order.shipment.trackingNumber}
-          </p>
-        ) : null}
-      </td>
-      <td className="px-4 py-3">
-        <p className="font-medium text-ink">
-          {order.customer?.name || "Guest"}
-        </p>
-        <p className="text-xs text-faint">
-          {order.customer?.email || order.customer?.phone || "—"}
-        </p>
-      </td>
-      <td className="px-4 py-3">
-        <p className="text-ink">{paymentMethodLabel(order.payment) || "—"}</p>
-        <p className="text-xs text-faint">{order.paymentStatus || "—"}</p>
-      </td>
-      <td className="px-4 py-3 text-right font-display font-bold text-ink">
-        {currency(order.total)}
-      </td>
-      <td className="px-4 py-3">
-        <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${meta.tone}`}>
-          {meta.label}
-        </span>
-      </td>
-      <td className="px-4 py-3">
-        {options.length ? (
-          <Select
-            value=""
-            disabled={busy}
-            onChange={(next) => {
-              if (next) onChange(next);
-            }}
-            options={[
-              { value: "", label: busy ? "Updating…" : "Move to…" },
-              ...options.map((option) => ({
-                value: option,
-                label: statusMeta(option).label,
-              })),
-            ]}
-            ariaLabel={`Update status for ${order.orderNumber || order.id}`}
-            className="w-fit"
-            height="h-9"
-            buttonClassName="px-2 font-semibold disabled:opacity-50"
-          />
-        ) : (
-          <span className="text-xs text-faint">Final</span>
-        )}
-      </td>
-      <td className="px-4 py-3 text-right">
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-label={open ? "Hide order details" : "Show order details"}
-          className="grid h-8 w-8 place-items-center rounded-full border border-line text-muted transition-colors hover:text-ink"
-        >
-          <ChevronDown
-            size={16}
-            className={`transition-transform ${open ? "rotate-180" : ""}`}
-          />
-        </button>
-      </td>
-    </tr>
-    {open ? (
-      <tr className="bg-mist/20">
-        <td colSpan={7} className="px-4 py-4">
-          <div className="grid gap-5 lg:grid-cols-2">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                Items
-              </p>
-              <div className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
-                {(order.items || []).map((item, index) => (
-                  <div
-                    key={item.id || `${item.name}-${index}`}
-                    className="flex items-center gap-3 p-2.5"
-                  >
-                    {item.image ? (
-                      <img
-                        src={optimizeImage(item.image, 80)}
-                        alt={item.name}
-                        loading="lazy"
-                        className="h-10 w-9 rounded-lg object-cover"
-                      />
-                    ) : null}
-                    <span className="flex-1 truncate text-sm font-medium">
-                      {item.name}
-                    </span>
-                    <span className="text-xs text-muted">×{item.qty}</span>
-                    <span className="font-display text-sm font-bold">
-                      {currency(item.lineTotal ?? item.price * item.qty)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {order.address ? (
-                <p className="mt-3 text-xs text-muted">
-                  Deliver to {order.customer?.name || "customer"} —{" "}
-                  {order.address}
-                </p>
-              ) : null}
-
-              <ShipmentEditor
-                key={order.id}
-                order={order}
-                busy={shipmentBusy}
-                onSave={onSaveShipment}
-              />
-            </div>
-
-            <div>
-              <OrderTracking order={order} />
-            </div>
-          </div>
-        </td>
-      </tr>
-    ) : null}
-  </>
-);
 
 export default AdminOrders;

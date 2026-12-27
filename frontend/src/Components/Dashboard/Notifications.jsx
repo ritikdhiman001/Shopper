@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, CheckCheck, LoaderCircle, Trash2 } from "lucide-react";
+import { Bell, CheckCheck, Trash2 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import {
   clearNotifications,
@@ -15,6 +15,7 @@ import {
 import { emitNotificationsChanged } from "../../hooks/useNotificationCount";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import NotificationRow from "./NotificationRow";
+import { DataTableShell, DataTableState, Pagination } from "../UI/DataTable";
 import Select from "../UI/Select";
 
 const STATUS_FILTERS = [
@@ -227,37 +228,22 @@ const Notifications = () => {
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+      <DataTableShell>
         {isLoading ? (
-          <div className="grid place-items-center py-24">
-            <LoaderCircle className="h-9 w-9 animate-spin text-muted" />
-            <span className="sr-only">Loading notifications</span>
-          </div>
+          <DataTableState loading label="notifications" />
         ) : error ? (
-          <div className="px-6 py-20 text-center">
-            <p className="font-semibold text-red-600">{error}</p>
-            <button
-              type="button"
-              onClick={refresh}
-              className="mt-3 text-sm font-semibold text-brand-text hover:underline"
-            >
-              Try again
-            </button>
-          </div>
+          <DataTableState error={error} onRetry={refresh} />
         ) : data.length === 0 ? (
-          <div className="flex flex-col items-center px-6 py-20 text-center">
-            <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
-              <Bell className="h-7 w-7" />
-            </div>
-            <p className="font-display font-semibold text-ink">
-              No notifications found
-            </p>
-            <p className="mt-1 max-w-sm text-sm text-muted">
-              {status === "all" && !type
-                ? "New orders, reviews and signups will appear here as they happen."
-                : "Nothing matches this filter yet — try widening it."}
-            </p>
-          </div>
+          <DataTableState
+            empty={{
+              icon: <Bell className="h-7 w-7" />,
+              title: "No notifications found",
+              description:
+                status === "all" && !type
+                  ? "New orders, reviews and signups will appear here as they happen."
+                  : "Nothing matches this filter yet — try widening it.",
+            }}
+          />
         ) : (
           <ul className="divide-y divide-line/70">
             {data.map((notification) => (
@@ -288,33 +274,16 @@ const Notifications = () => {
             ))}
           </ul>
         )}
-      </div>
+      </DataTableShell>
 
-      {pagination && total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted">
-            Page {pagination.page} of {totalPages} · {total} total
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1 || isLoading}
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="h-9 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={!pagination.hasMore || isLoading}
-              onClick={() => setPage((value) => value + 1)}
-              className="h-9 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        hasMore={pagination?.hasMore}
+        loading={isLoading}
+        onChange={setPage}
+      />
     </div>
   );
 };

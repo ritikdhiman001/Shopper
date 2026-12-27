@@ -1,12 +1,5 @@
 import { api, authHeader, handleAdminAuthFailure } from "../../lib/api";
-import {
-  Box,
-  LoaderCircle,
-  ShoppingBag,
-  Edit3,
-  Trash2,
-  Plus,
-} from "lucide-react";
+import { Box, ShoppingBag, Edit3, Trash2, Plus } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useEffect, useRef, useState } from "react";
 import AddProduct from "./AddProduct";
@@ -15,6 +8,7 @@ import { currency } from "../../lib/format";
 import { optimizeImage } from "../../lib/image";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import Select from "../UI/Select";
+import { DataTable } from "../UI/DataTable";
 
 const AdminProduct = () => {
   usePageMeta({ title: "Admin products", noindex: true });
@@ -68,6 +62,100 @@ const AdminProduct = () => {
     fetchData(category);
   }, [category]);
 
+  const columns = [
+    {
+      key: "index",
+      header: "#",
+      headClassName: "w-14",
+      mobile: "hide",
+      cell: (_, index) => <span className="text-muted">{index + 1}</span>,
+    },
+    {
+      key: "product",
+      header: "Product",
+      mobile: "title",
+      cell: (elem) => (
+        <div className="flex items-center gap-3.5">
+          <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-mist">
+            {elem.image ? (
+              <img
+                src={optimizeImage(elem.image, 120)}
+                alt={elem.name}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="grid h-full w-full place-items-center text-faint">
+                <Box size={16} />
+              </span>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="font-medium text-ink">{elem.name}</span>
+            {elem.has3dModel ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-solid/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-text">
+                <Box size={10} /> 3D
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "description",
+      header: "Description",
+      cell: (elem) => (
+        <p className="line-clamp-2 max-w-xs text-muted">{elem.description}</p>
+      ),
+    },
+    {
+      key: "pricing",
+      header: "Pricing",
+      align: "right",
+      cell: (elem) => (
+        <div className="flex flex-col">
+          <span className="font-bold text-ink">
+            {currency(elem.discountPrice)}
+          </span>
+          <span className="text-xs text-faint line-through">
+            {currency(elem.price)}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "center",
+      mobile: "footer",
+      cell: (elem) => (
+        <div className="flex items-center justify-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectProduct(elem);
+              setIsEditOpen(true);
+            }}
+            aria-label={`Edit ${elem.name}`}
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-mist hover:text-ink"
+            title="Edit Product"
+          >
+            <Edit3 size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => deleteProduct(elem.id)}
+            aria-label={`Delete ${elem.name}`}
+            className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-600"
+            title="Delete Product"
+          >
+            <Trash2 size={17} />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -110,119 +198,20 @@ const AdminProduct = () => {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-        <div className="max-h-[70vh] overflow-auto">
-          <table className="w-full min-w-190 text-left">
-            <thead className="sticky top-0 z-10 bg-mist">
-              <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                <th className="px-5 py-4">#</th>
-                <th className="px-5 py-4">Product</th>
-                <th className="px-5 py-4">Description</th>
-                <th className="px-5 py-4 text-right">Pricing</th>
-                <th className="px-5 py-4 text-center">Actions</th>
-              </tr>
-            </thead>
+      <DataTable
+        columns={columns}
+        rows={data}
+        loading={loading && data.length === 0}
+        error={error}
+        onRetry={() => fetchData(category)}
+        ariaLabel="Products"
+        label="products"
+        empty={{
+          icon: <ShoppingBag className="h-7 w-7" />,
+          title: "No products found",
+        }}
+      />
 
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-20 text-center">
-                    <LoaderCircle className="mx-auto h-9 w-9 animate-spin text-muted" />
-                  </td>
-                </tr>
-              ) : error ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-20 text-center">
-                    <p className="font-semibold text-red-600">{error}</p>
-                  </td>
-                </tr>
-              ) : data.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="px-6 py-20 text-center">
-                    <div className="flex flex-col items-center">
-                      <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
-                        <ShoppingBag className="h-7 w-7" />
-                      </div>
-                      <h3 className="font-display font-semibold text-ink">
-                        No products found
-                      </h3>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                data.map((elem, idx) => (
-                  <tr
-                    key={elem.id || idx}
-                    className="border-b border-line text-sm transition-colors last:border-0 hover:bg-mist/60"
-                  >
-                    <td className="px-5 py-4 text-muted">{idx + 1}</td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3.5">
-                        <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-mist">
-                          <img
-                            src={optimizeImage(elem.image, 120)}
-                            alt={elem.name}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                        <span className="max-w-40 font-medium text-ink">
-                          {elem.name}
-                        </span>
-                        {elem.has3dModel ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-solid/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-text">
-                            <Box size={10} /> 3D
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="line-clamp-2 max-w-xs text-muted">
-                        {elem.description}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="flex flex-col">
-                        <span className="font-bold text-ink">
-                          {currency(elem.discountPrice)}
-                        </span>
-                        <span className="text-xs text-faint line-through">
-                          {currency(elem.price)}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectProduct(elem);
-                            setIsEditOpen(true);
-                          }}
-                          aria-label={`Edit ${elem.name}`}
-                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-mist hover:text-ink"
-                          title="Edit Product"
-                        >
-                          <Edit3 size={17} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteProduct(elem.id)}
-                          aria-label={`Delete ${elem.name}`}
-                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-600"
-                          title="Delete Product"
-                        >
-                          <Trash2 size={17} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
       {isAddOpen && (
         <AddProduct
           onClose={() => setIsAddOpen(false)}
