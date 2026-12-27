@@ -92,17 +92,6 @@ function Signup() {
     if (!validate()) return;
     setLoading(true);
     try {
-<<<<<<< HEAD
-      const res = await axios.post(
-        import.meta.env.VITE_API_URL + "/register",
-        formData,
-      );
-      toast.success(res.data.message || "Registration Successful!");
-      navigate("/login");
-    } catch (error) {
-      const errorMsg = error.response?.data?.message || error.message;
-      toast.error(errorMsg);
-=======
       const res = await register({
         ...formData,
         name: formData.name.trim(),
@@ -121,7 +110,6 @@ function Signup() {
       }
     } catch (err) {
       setError(err.message || "Registration failed");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
     } finally {
       setLoading(false);
     }

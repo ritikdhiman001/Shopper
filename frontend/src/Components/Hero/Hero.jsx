@@ -183,8 +183,4 @@ export const Hero = () => {
       </Container>
     </section>
   );
-<<<<<<< HEAD
 };
-=======
-};
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261

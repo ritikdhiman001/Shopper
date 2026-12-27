@@ -35,11 +35,7 @@ const AdminLogin = () => {
 
     try {
       setLoading(true);
-<<<<<<< HEAD
-      const res = await axios.post(import.meta.env.VITE_API_URL + "/login", formData);
-=======
       const res = await login(formData);
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
 
       const { token, user } = res;
 
@@ -92,16 +88,9 @@ const AdminLogin = () => {
           </div>
         </div>
 
-<<<<<<< HEAD
-        <button
-          type="submit"
-          className={`h-15 bg-black active:scale-95 text-white rounded-xl mt-4 cursor-pointer font-medium text-[18px] ${loading ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-=======
         <form
           onSubmit={handleSubmit}
           className="animate-rise rounded-3xl border border-line bg-surface p-7 shadow-[0_30px_80px_-50px_rgba(11,11,15,0.5)] sm:p-8"
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
         >
           <div className="flex flex-col gap-4">
             <label htmlFor="admin-email" className="flex flex-col gap-1.5">

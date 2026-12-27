@@ -53,21 +53,6 @@ export const Product = () => {
     toggleCompare,
   } = useShop();
 
-<<<<<<< HEAD
-  const fetchProduct = async () => {
-    try {
-      setLoading(true);
-      const res = await axios.get(
-        import.meta.env.VITE_API_URL + `/clothes/${productId}`,
-      );
-      setProduct(res.data.data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-=======
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -80,7 +65,6 @@ export const Product = () => {
       product?.description ||
       "Discover this piece at Shopper — free shipping over ₹999 and easy 7-day returns.",
   });
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
 
   useEffect(() => {
     let active = true;

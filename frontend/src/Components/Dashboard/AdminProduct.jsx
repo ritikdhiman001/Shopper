@@ -34,18 +34,8 @@ const AdminProduct = () => {
     if (!confirmDelete) return;
 
     try {
-<<<<<<< HEAD
-      const token = localStorage.getItem("token");
-      await axios.delete(import.meta.env.VITE_API_URL + `/clothes/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      toast.success("Product Delete Successfully");
-=======
       await api.delete(`/clothes/${id}`, authHeader());
       toast.success("Product deleted successfully");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
       setData((prev) => prev.filter((product) => product.id !== id));
     } catch (err) {
       if (handleAdminAuthFailure(err)) return;
@@ -61,17 +51,6 @@ const AdminProduct = () => {
       setLoading(true);
       setError("");
 
-<<<<<<< HEAD
-      const url =
-        category === "ALL"
-          ? import.meta.env.VITE_API_URL + "/clothes"
-          : `${import.meta.env.VITE_API_URL}/clothes?category=${category}`;
-
-      const res = await axios.get(url);
-      setData(res.data.data);
-    } catch {
-      toast.error("Faild To Fetch Category Products");
-=======
       const query = category === "ALL" ? "" : `?category=${category}`;
       const res = await api.get(`/clothes${query}`);
       if (requestId !== latestRequest.current) return;
@@ -81,7 +60,6 @@ const AdminProduct = () => {
       if (handleAdminAuthFailure(err)) return;
       setError(err.message || "Failed to fetch products");
       toast.error(err.message || "Failed to fetch products");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }

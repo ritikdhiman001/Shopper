@@ -70,11 +70,6 @@ const ShopContextProvider = ({ children }) => {
   const [user, setUser] = useState(() => readUser());
 
   useEffect(() => {
-<<<<<<< HEAD
-    fetch(import.meta.env.VITE_API_URL + "/clothes")
-      .then((res) => res.json())
-      .then((data) => setProducts(data.data));
-=======
     const syncUser = () => {
       // An expired token must not keep the shopper in a signed-in state.
       if (hasExpiredSession()) {
@@ -90,7 +85,6 @@ const ShopContextProvider = ({ children }) => {
       window.removeEventListener("storage", syncUser);
       window.removeEventListener("auth-change", syncUser);
     };
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
   }, []);
 
   // Check the token expiry once on mount so a shopper returning to a tab

@@ -47,19 +47,6 @@ function Login() {
     setError("");
     setLoading(true);
     try {
-<<<<<<< HEAD
-      const res = await axios.post(
-        import.meta.env.VITE_API_URL + "/login",
-        loginData,
-      );
-
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("user", JSON.stringify(res.data.user));
-      toast.success(res.data.message);
-      navigate("/");
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Login failed");
-=======
       const res = await login(credentials);
       localStorage.setItem("token", res.token);
       localStorage.setItem("user", JSON.stringify(res.user));
@@ -68,7 +55,6 @@ function Login() {
       navigate(from, { replace: true });
     } catch (err) {
       setError(err.message || "Login failed");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
     } finally {
       setLoading(false);
     }

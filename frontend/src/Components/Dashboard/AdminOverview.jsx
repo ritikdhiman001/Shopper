@@ -38,25 +38,6 @@ const AdminOverview = () => {
 
   const fetchOverview = useCallback(async () => {
     try {
-<<<<<<< HEAD
-      const token = localStorage.getItem("token");
-      const res = await axios.get(
-        import.meta.env.VITE_API_URL + "/api/admin/overviewdata",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      setOverview(res.data.data || res.data);
-    } catch (error) {
-      console.error("Fetch error:", error);
-
-      if (error.response && error.response.status === 401) {
-        localStorage.removeItem("token");
-        window.location.href = "/adminlogin";
-      } else {
-        toast.error("Failed to fetch overview");
-      }
-=======
       setError("");
       setLoading(true);
       const res = await api.get("/admin/overviewdata", authHeader());
@@ -73,7 +54,6 @@ const AdminOverview = () => {
       // network error should not sign the admin out.
       if (handleAdminAuthFailure(err)) return;
       setError(err.message || "Could not load dashboard data");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
     } finally {
       setLoading(false);
     }

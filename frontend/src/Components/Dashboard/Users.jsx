@@ -18,21 +18,8 @@ const Users = () => {
 
     if (!confirmDelete) return;
     try {
-<<<<<<< HEAD
-      const token = localStorage.getItem("token");
-      await axios.delete(
-        import.meta.env.VITE_API_URL + `/admin/user/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-      toast.success("User Delete Successfully");
-=======
       await api.delete(`/admin/user/${id}`, authHeader());
       toast.success("User deleted successfully");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
 
       setData((prev) => prev.filter((user) => user.id !== id));
     } catch (err) {
@@ -44,19 +31,6 @@ const Users = () => {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-<<<<<<< HEAD
-      const token = localStorage.getItem("token");
-      const res = await axios.get(
-        import.meta.env.VITE_API_URL + "/api/admin/users",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      setData(res.data.data);
-    } catch (error) {
-      toast.error("Failed to fetch user data");
-      console.error(error);
-=======
       setError("");
       const res = await api.get("/admin/users", authHeader());
       setData(Array.isArray(res.data) ? res.data : []);
@@ -64,7 +38,6 @@ const Users = () => {
       if (handleAdminAuthFailure(err)) return;
       setError(err.message || "Failed to fetch user data");
       toast.error(err.message || "Failed to fetch user data");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
     } finally {
       setIsLoading(false);
     }
