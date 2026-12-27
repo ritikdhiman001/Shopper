@@ -5,10 +5,12 @@ import { usePageMeta } from "../../hooks/usePageMeta";
 const AdminDashboard = () => {
   usePageMeta({ noindex: true });
   return (
-    <div className="flex min-h-screen flex-col bg-mist lg:flex-row">
+    <div className="flex h-dvh flex-col bg-mist lg:flex-row">
       <AdminSidebar />
-      <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-        <Outlet />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-2 sm:p-4 lg:p-6">
+        <div className="flex flex-1 flex-col h-full overflow-y-auto">
+          <Outlet />
+        </div>
       </div>
     </div>
   );

@@ -8,7 +8,7 @@
 
 /** The focus ring every field uses. */
 export const FIELD_FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60";
+  "focus-visible:outline-none";
 
 /**
  * The border tone of a field.

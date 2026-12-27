@@ -206,6 +206,7 @@ const AdminProduct = () => {
         onRetry={() => fetchData(category)}
         ariaLabel="Products"
         label="products"
+        maxHeightClass="lg:max-h-[calc(100dvh-9rem)]"
         empty={{
           icon: <ShoppingBag className="h-7 w-7" />,
           title: "No products found",

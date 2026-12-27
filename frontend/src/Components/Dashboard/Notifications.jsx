@@ -154,7 +154,7 @@ const Notifications = () => {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-text">

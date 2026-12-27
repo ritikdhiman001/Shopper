@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, authHeader, handleAdminAuthFailure } from "../../lib/api";
-import { UserPen, Trash2, UsersIcon } from "lucide-react";
+import { UserPen, Trash2, UsersIcon, Search } from "lucide-react";
 import { toast } from "react-hot-toast";
 import EditUser from "./EditUser";
 import { usePageMeta } from "../../hooks/usePageMeta";
@@ -13,6 +13,7 @@ const Users = () => {
   const [error, setError] = useState("");
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [query, setQuery] = useState("");
 
   const deleteUser = async (id) => {
     const confirmDelete = window.confirm(`Are You Sure To Delete User ? `);
@@ -116,6 +117,18 @@ const Users = () => {
     },
   ];
 
+  const filteredData = query.trim()
+    ? data.filter((user) => {
+        const q = query.trim().toLowerCase();
+        return (
+          (user.name || "").toLowerCase().includes(q) ||
+          (user.email || "").toLowerCase().includes(q) ||
+          (user.phone || "").toLowerCase().includes(q) ||
+          (user.address || "").toLowerCase().includes(q)
+        );
+      })
+    : data;
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -129,18 +142,34 @@ const Users = () => {
         </div>
         <div className="flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink">
           <UsersIcon size={17} className="text-muted" />
-          {data.length} Users
+          {filteredData.length} Users
         </div>
+      </div>
+
+      <div className="relative w-full sm:w-80">
+        <Search
+          size={16}
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search by name, email, phone"
+          aria-label="Search customers"
+          className="h-10 w-full rounded-xl border border-line bg-surface pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-faint"
+        />
       </div>
 
       <DataTable
         columns={columns}
-        rows={data}
+        rows={filteredData}
         loading={isLoading && data.length === 0}
         error={error}
         onRetry={fetchData}
         ariaLabel="Customers"
         label="customers"
+        maxHeightClass="lg:max-h-[calc(100dvh-13rem)]"
         empty={{
           icon: <UsersIcon className="h-7 w-7" />,
           title: "No users found",

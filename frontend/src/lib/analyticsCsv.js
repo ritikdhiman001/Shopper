@@ -1,5 +1,5 @@
 import { paymentMethodLabel } from "./format";
-import { providerLabel } from "./analytics";
+import { providerLabel } from "./dashboardMetrics";
 
 const csvCell = (value) => {
   const text = String(value ?? "");

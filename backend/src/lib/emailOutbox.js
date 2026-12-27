@@ -4,8 +4,8 @@ import { ORDER_STATUS_LABELS } from "./orders.js";
 /**
  * Transactional email outbox.
  *
- * This project has no mail provider configured, so order emails are written to
- * the `EmailLog` table and left `QUEUED` for a future worker to drain. The
+ * Emails are written to the `EmailLog` table with status "QUEUED"; the
+ * background worker (src/lib/emailWorker.js) drains them via Resend. The
  * important property is idempotency: every logical email has a unique
  * `dedupeKey`, so retrying a status change or a webhook can never enqueue the
  * same shipment/delivery notice twice.

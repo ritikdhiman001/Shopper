@@ -29,7 +29,7 @@ import { DataTable } from "../UI/DataTable";
 import Select from "../UI/Select";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { TrendChart } from "./charts";
-import { providerLabel } from "../../lib/analytics";
+import { providerLabel } from "../../lib/dashboardMetrics";
 import { downloadAnalyticsCsv } from "../../lib/analyticsCsv";
 import PaymentsLedger from "./PaymentsLedger";
 
@@ -693,7 +693,7 @@ const Sales = () => {
                   rows={coupons}
                   ariaLabel="Coupons and discounts"
                   label="coupons"
-                  maxHeightClass=""
+                  maxHeightClass="lg:max-h-[calc(100dvh-14rem)]"
                   stickyHead={false}
                   dense
                   stateClassName="py-8"
@@ -792,7 +792,7 @@ const Sales = () => {
                 rows={recent}
                 ariaLabel="Recent sales"
                 label="sales"
-                maxHeightClass=""
+                maxHeightClass="lg:max-h-[calc(100dvh-14rem)]"
                 stickyHead={false}
                 dense
                 stateClassName="py-8"
