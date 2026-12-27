@@ -19,18 +19,7 @@ const labelClass = "text-xs font-semibold uppercase tracking-wide text-muted";
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
 const AddProduct = ({ onClose, refreshProducts }) => {
-<<<<<<< HEAD
-  const [formData, setFormData] = useState({
-    name: "",
-    price: "",
-    discountPrice: "",
-    description: "",
-    category: "",
-  });
-  const [selectedSizes, setSelectedSizes] = useState([]);
-=======
   const [formData, setFormData] = useState(EMPTY);
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState("");
@@ -90,23 +79,6 @@ const AddProduct = ({ onClose, refreshProducts }) => {
       form.append("discountPrice", formData.discountPrice);
       form.append("description", formData.description);
       form.append("category", formData.category);
-<<<<<<< HEAD
-      form.append("sizes", JSON.stringify(selectedSizes));
-      if (!selectedFile) {
-        toast.error("Please select an image");
-        setIsSubmitting(false);
-        return;
-      }
-
-      form.append("image", selectedFile);
-
-      await axios.post(import.meta.env.VITE_API_URL + "/clothes", form, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      toast.success("Product Added Successfully");
-=======
       form.append("image", selectedFile);
 
       if (model3d.file) form.append("model3d", model3d.file);
@@ -114,7 +86,6 @@ const AddProduct = ({ onClose, refreshProducts }) => {
 
       await api.postForm("/clothes", form, authHeader());
       toast.success("Product added successfully");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
       refreshProducts();
       onClose();
     } catch (error) {
@@ -129,7 +100,7 @@ const AddProduct = ({ onClose, refreshProducts }) => {
       role="dialog"
       aria-modal="true"
       aria-label="Add product"
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4"
+      className="fixed inset-0 z-80 flex items-center justify-center p-4"
     >
       <div
         className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
@@ -236,34 +207,8 @@ const AddProduct = ({ onClose, refreshProducts }) => {
             />
           </label>
 
-<<<<<<< HEAD
-          <div className="py-1">
-            <label className="text-[16px] font-medium">Available Sizes</label>
-            <div className="flex flex-wrap gap-2 mt-1.5">
-              {SIZES.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => toggleSize(size)}
-                  className={`px-3.5 py-1.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${selectedSizes.includes(size)
-                    ? "bg-black text-white border-black"
-                    : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"
-                    }`}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="py-1">
-            <label className="block text-[16px] font-medium">
-              Product Description
-            </label>
-=======
           <label htmlFor="add-description" className="flex flex-col gap-1.5">
             <span className={labelClass}>Product Description</span>
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
             <textarea
               id="add-description"
               name="description"
