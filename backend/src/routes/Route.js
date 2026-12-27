@@ -24,12 +24,17 @@ import {
   updateClothes,
   deleteClothes,
 } from "../controller/clothes/clotheController.js";
+import { getClothesModel3d } from "../controller/clothes/model3dController.js";
 import {
   adminMiddleware,
   authMiddleware,
   optionalAuthMiddleware,
 } from "../middleware/authMiddleware.js";
-import upload, { validateImageUpload } from "../middleware/upload.js";
+import upload, {
+  uploadProduct,
+  validateImageUpload,
+  validateProductUpload,
+} from "../middleware/upload.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import {
   MAX_AVATAR_BYTES,
@@ -179,6 +184,9 @@ routes.delete("/profile/addresses/:id", authMiddleware, deleteMyAddress);
 // Public read
 routes.get("/clothes", getClothes);
 routes.get("/clothes/:id", getClothesById);
+// The 3D model of a product. The viewer loads the model through the API so
+// the browser never depends on the cross-origin rules of the CDN.
+routes.get("/clothes/:id/model3d", getClothesModel3d);
 
 // Search — suggestions are served from the same indexes as the results.
 routes.get(
@@ -235,8 +243,11 @@ routes.post(
   adminWriteLimit,
   authMiddleware,
   adminMiddleware,
-  upload.single("image"),
-  validateImageUpload({ maxBytes: MAX_IMAGE_BYTES, maxFiles: 1 }),
+  uploadProduct.fields([
+    { name: "image", maxCount: 1 },
+    { name: "model3d", maxCount: 1 },
+  ]),
+  validateProductUpload({ requireImage: true }),
   addClothes,
 );
 routes.put(
@@ -244,8 +255,11 @@ routes.put(
   adminWriteLimit,
   authMiddleware,
   adminMiddleware,
-  upload.single("image"),
-  validateImageUpload({ maxBytes: MAX_IMAGE_BYTES, maxFiles: 1 }),
+  uploadProduct.fields([
+    { name: "image", maxCount: 1 },
+    { name: "model3d", maxCount: 1 },
+  ]),
+  validateProductUpload(),
   updateClothes,
 );
 routes.delete("/clothes/:id", adminWriteLimit, authMiddleware, adminMiddleware, deleteClothes);

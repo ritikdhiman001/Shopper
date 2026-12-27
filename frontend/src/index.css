@@ -275,6 +275,13 @@
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
+
+  /* The 3D viewer fills the screen in fullscreen, so the rounded corners of
+     the card are dropped and the model gets the whole viewport. */
+  .model-viewer:fullscreen {
+    border-radius: 0;
+    border: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

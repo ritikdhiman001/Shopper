@@ -61,6 +61,9 @@ model Clothes {
   discountPrice Float
   description   String
   image         String
+  /// Optional 3D model (GLB/GLTF) used by the interactive product viewer.
+  /// When it is empty the storefront keeps showing the product image.
+  model3dUrl    String?
   category      Category
   createdAt     DateTime @default(now())
 

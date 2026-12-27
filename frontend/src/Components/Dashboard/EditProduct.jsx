@@ -3,6 +3,7 @@ import { toast } from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { api, authHeader } from "../../lib/api";
 import { fieldClass, Spinner } from "../UI/Primitives";
+import ModelUploadField from "./ModelUploadField";
 import Select from "../UI/Select";
 
 const labelClass = "text-xs font-semibold uppercase tracking-wide text-muted";
@@ -11,6 +12,7 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [model3d, setModel3d] = useState({ file: null, url: "", remove: false });
   const [formData, setFormData] = useState({
     name: "",
     price: "",
@@ -30,6 +32,7 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       });
       setPreview(product.image);
       setSelectedFile(null);
+      setModel3d({ file: null, url: "", remove: false });
     }
   }, [product]);
 
@@ -92,6 +95,11 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       if (selectedFile) {
         form.append("image", selectedFile);
       }
+
+      if (model3d.file) form.append("model3d", model3d.file);
+      if (model3d.url) form.append("model3dUrl", model3d.url);
+      if (model3d.remove) form.append("removeModel3d", "true");
+
       await api.putForm(`/clothes/${product.id}`, form, authHeader());
       toast.success("Product updated successfully");
       refreshProducts();
@@ -164,6 +172,13 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
               />
             </div>
           </div>
+
+          <ModelUploadField
+            id="edit-model3d"
+            value={model3d}
+            onChange={setModel3d}
+            hasModel={Boolean(product?.model3dUrl)}
+          />
 
           <div className="grid grid-cols-2 gap-4">
             <label htmlFor="edit-price" className="flex flex-col gap-1.5">

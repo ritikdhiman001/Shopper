@@ -27,6 +27,10 @@ const HARNESSES = [
     entry: "dropdown-render.jsx",
     env: { VITE_API_URL: "http://localhost:5000" },
   },
+  {
+    entry: "model3d-render.jsx",
+    env: { VITE_API_URL: "http://localhost:5000" },
+  },
   // The client without an API origin configured.
   { entry: "security-client.js", env: {} },
   // The client with an API origin configured.

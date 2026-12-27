@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist'] },
+  { ignores: ['dist', 'public/draco'] },
   {
     files: ['**/*.{js,jsx,mjs}'],
     languageOptions: {
@@ -34,6 +34,15 @@ export default [
         'warn',
         { allowConstantExport: true },
       ],
+    },
+  },
+  {
+    // The 3D viewer is written against React Three Fiber, which renders
+    // three.js objects (`<primitive>`, `<directionalLight>`, …) instead of
+    // DOM elements. The DOM-flavoured rules do not know those names.
+    files: ['src/Components/Product3D/**/*.jsx'],
+    rules: {
+      'react/no-unknown-property': 'off',
     },
   },
   {

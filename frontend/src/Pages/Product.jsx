@@ -25,6 +25,7 @@ import {
 import { useShop } from "../Context/ShopState";
 import { Badge, Container, Rating, Skeleton } from "../Components/UI/Primitives";
 import ProductCard from "../Components/ProductCard/ProductCard";
+import ProductExperience from "../Components/Product3D/ProductExperience";
 import ProductReviews from "../Components/Reviews/ProductReviews";
 import { optimizeImage, srcSet } from "../lib/image";
 import { usePageMeta } from "../hooks/usePageMeta";
@@ -176,21 +177,26 @@ export const Product = () => {
       <Container className="py-8 sm:py-12">
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="animate-rise">
-            <div className="relative overflow-hidden rounded-3xl bg-mist">
-              <img
-                src={optimizeImage(product.image, 900)}
-                srcSet={srcSet(product.image, [600, 900, 1200])}
-                alt={product.name}
-                width={800}
-                height={1000}
-                className="aspect-[4/5] w-full object-cover"
-              />
-              {off > 0 ? (
-                <div className="absolute left-4 top-4">
-                  <Badge tone="brand">{off}% off</Badge>
+            <ProductExperience
+              product={product}
+              renderPhoto={() => (
+                <div className="relative overflow-hidden rounded-3xl bg-mist">
+                  <img
+                    src={optimizeImage(product.image, 900)}
+                    srcSet={srcSet(product.image, [600, 900, 1200])}
+                    alt={product.name}
+                    width={800}
+                    height={1000}
+                    className="aspect-[4/5] w-full object-cover"
+                  />
+                  {off > 0 ? (
+                    <div className="absolute left-4 top-4">
+                      <Badge tone="brand">{off}% off</Badge>
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
+              )}
+            />
           </div>
 
           <div className="animate-rise [animation-delay:120ms]">
