@@ -129,6 +129,25 @@ exports.Prisma.UserScalarFieldEnum = {
   email: 'email',
   password: 'password',
   role: 'role',
+  avatarUrl: 'avatarUrl',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AddressScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  label: 'label',
+  name: 'name',
+  phone: 'phone',
+  address: 'address',
+  country: 'country',
+  state: 'state',
+  city: 'city',
+  area: 'area',
+  landmark: 'landmark',
+  zip: 'zip',
+  isDefault: 'isDefault',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -145,14 +164,181 @@ exports.Prisma.ClothesScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.PaymentScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  userId: 'userId',
+  amount: 'amount',
+  method: 'method',
+  email: 'email',
+  items: 'items',
+  status: 'status',
+  subtotal: 'subtotal',
+  discount: 'discount',
+  shipping: 'shipping',
+  coupon: 'coupon',
+  name: 'name',
+  phone: 'phone',
+  address: 'address',
+  city: 'city',
+  state: 'state',
+  zip: 'zip',
+  country: 'country',
+  provider: 'provider',
+  razorpayPaymentId: 'razorpayPaymentId',
+  razorpaySignature: 'razorpaySignature',
+  razorpayMethod: 'razorpayMethod',
+  failureReason: 'failureReason',
+  capturedAt: 'capturedAt',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.WebhookEventScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  event: 'event',
+  status: 'status',
+  error: 'error',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.PaymentAttemptScalarFieldEnum = {
+  id: 'id',
+  paymentId: 'paymentId',
+  attemptKey: 'attemptKey',
+  razorpayOrderId: 'razorpayOrderId',
+  amountPaise: 'amountPaise',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.NewsletterSubscriberScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.NotificationScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  title: 'title',
+  message: 'message',
+  link: 'link',
+  data: 'data',
+  isRead: 'isRead',
+  dedupeKey: 'dedupeKey',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.OrderScalarFieldEnum = {
+  id: 'id',
+  orderNumber: 'orderNumber',
+  checkoutId: 'checkoutId',
+  userId: 'userId',
+  email: 'email',
+  customerName: 'customerName',
+  phone: 'phone',
+  address: 'address',
+  city: 'city',
+  state: 'state',
+  zip: 'zip',
+  country: 'country',
+  status: 'status',
+  courierName: 'courierName',
+  trackingNumber: 'trackingNumber',
+  trackingUrl: 'trackingUrl',
+  estimatedDelivery: 'estimatedDelivery',
+  shippedAt: 'shippedAt',
+  deliveredAt: 'deliveredAt',
+  subtotal: 'subtotal',
+  discount: 'discount',
+  shipping: 'shipping',
+  total: 'total',
+  coupon: 'coupon',
+  paymentMethod: 'paymentMethod',
+  paymentStatus: 'paymentStatus',
+  paymentProvider: 'paymentProvider',
+  razorpayPaymentId: 'razorpayPaymentId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.OrderItemScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  productId: 'productId',
+  name: 'name',
+  image: 'image',
+  price: 'price',
+  originalPrice: 'originalPrice',
+  qty: 'qty',
+  lineTotal: 'lineTotal'
+};
+
+exports.Prisma.OrderEventScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  status: 'status',
+  message: 'message',
+  actor: 'actor',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.EmailLogScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  type: 'type',
+  recipient: 'recipient',
+  subject: 'subject',
+  body: 'body',
+  status: 'status',
+  dedupeKey: 'dedupeKey',
+  sentAt: 'sentAt',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.ReviewScalarFieldEnum = {
+  id: 'id',
+  rating: 'rating',
+  title: 'title',
+  comment: 'comment',
+  images: 'images',
+  status: 'status',
+  userId: 'userId',
+  productId: 'productId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
 };
 
+exports.Prisma.JsonNullValueInput = {
+  JsonNull: Prisma.JsonNull
+};
+
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull
+};
+
 exports.Prisma.QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
+};
+
+exports.Prisma.NullsOrder = {
+  first: 'first',
+  last: 'last'
+};
+
+exports.Prisma.JsonNullValueFilter = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull,
+  AnyNull: Prisma.AnyNull
 };
 exports.Role = exports.$Enums.Role = {
   USER: 'USER',
@@ -165,9 +351,44 @@ exports.Category = exports.$Enums.Category = {
   KIDS: 'KIDS'
 };
 
+exports.NotificationType = exports.$Enums.NotificationType = {
+  NEW_ORDER: 'NEW_ORDER',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
+  NEW_REVIEW: 'NEW_REVIEW',
+  NEW_CUSTOMER: 'NEW_CUSTOMER'
+};
+
+exports.OrderStatus = exports.$Enums.OrderStatus = {
+  PLACED: 'PLACED',
+  CONFIRMED: 'CONFIRMED',
+  PROCESSING: 'PROCESSING',
+  PACKED: 'PACKED',
+  SHIPPED: 'SHIPPED',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
+  DELIVERED: 'DELIVERED',
+  CANCELLED: 'CANCELLED'
+};
+
+exports.ReviewStatus = exports.$Enums.ReviewStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+};
+
 exports.Prisma.ModelName = {
   User: 'User',
-  Clothes: 'Clothes'
+  Address: 'Address',
+  Clothes: 'Clothes',
+  Payment: 'Payment',
+  WebhookEvent: 'WebhookEvent',
+  PaymentAttempt: 'PaymentAttempt',
+  NewsletterSubscriber: 'NewsletterSubscriber',
+  Notification: 'Notification',
+  Order: 'Order',
+  OrderItem: 'OrderItem',
+  OrderEvent: 'OrderEvent',
+  EmailLog: 'EmailLog',
+  Review: 'Review'
 };
 
 /**

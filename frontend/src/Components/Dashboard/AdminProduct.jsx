@@ -1,18 +1,25 @@
-import axios from "axios";
-import { LoaderCircle, ShoppingBag, Edit3, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { api, authHeader, handleAdminAuthFailure } from "../../lib/api";
+import { LoaderCircle, ShoppingBag, Edit3, Trash2, Plus } from "lucide-react";
+import { toast } from "react-hot-toast";
+import { useEffect, useRef, useState } from "react";
 import AddProduct from "./AddProduct";
 import EditProduct from "./EditProduct";
+import { currency } from "../../lib/format";
+import { optimizeImage } from "../../lib/image";
+import { usePageMeta } from "../../hooks/usePageMeta";
+import Select from "../UI/Select";
 
 const AdminProduct = () => {
+  usePageMeta({ title: "Admin products", noindex: true });
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [category, setCategory] = useState("ALL");
 
   const [selectProduct, setSelectProduct] = useState(null);
+  const latestRequest = useRef(0);
 
   const deleteProduct = async (id) => {
     const confirmDelete = window.confirm("Are You Sure To Delete Product ?");
@@ -20,6 +27,7 @@ const AdminProduct = () => {
     if (!confirmDelete) return;
 
     try {
+<<<<<<< HEAD
       const token = localStorage.getItem("token");
       await axios.delete(import.meta.env.VITE_API_URL + `/clothes/${id}`, {
         headers: {
@@ -27,16 +35,26 @@ const AdminProduct = () => {
         },
       });
       toast.success("Product Delete Successfully");
+=======
+      await api.delete(`/clothes/${id}`, authHeader());
+      toast.success("Product deleted successfully");
+>>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
       setData((prev) => prev.filter((product) => product.id !== id));
-    } catch {
-      toast.error("Faild To Delete Product");
+    } catch (err) {
+      if (handleAdminAuthFailure(err)) return;
+      toast.error(err.message || "Failed to delete product");
     }
   };
 
   const fetchData = async (category) => {
+    // A request sequence guard stops a slower earlier response from
+    // overwriting a newer one when the category filter changes quickly.
+    const requestId = ++latestRequest.current;
     try {
       setLoading(true);
+      setError("");
 
+<<<<<<< HEAD
       const url =
         category === "ALL"
           ? import.meta.env.VITE_API_URL + "/clothes"
@@ -46,8 +64,19 @@ const AdminProduct = () => {
       setData(res.data.data);
     } catch {
       toast.error("Faild To Fetch Category Products");
+=======
+      const query = category === "ALL" ? "" : `?category=${category}`;
+      const res = await api.get(`/clothes${query}`);
+      if (requestId !== latestRequest.current) return;
+      setData(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      if (requestId !== latestRequest.current) return;
+      if (handleAdminAuthFailure(err)) return;
+      setError(err.message || "Failed to fetch products");
+      toast.error(err.message || "Failed to fetch products");
+>>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   };
   useEffect(() => {
@@ -55,51 +84,57 @@ const AdminProduct = () => {
   }, [category]);
 
   return (
-    <div className="p-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between py-4">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h1 className="text-3xl font-bold ">Product Management</h1>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-text">
+            Catalogue
+          </span>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Product Management
+          </h1>
         </div>
-        <div className="flex gap-5">
-          <div className="flex items-center gap-2 bg-white border border-gray-200 px-4 py-2 rounded-lg">
-            <button
-              onClick={() => setIsAddOpen(true)}
-              className="font-semibold cursor-pointer active:scale-95"
-            >
-              Add Product
-            </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsAddOpen(true)}
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-on-ink transition-all hover:bg-ink-soft active:scale-95"
+          >
+            <Plus size={16} /> Add Product
+          </button>
+          <div className="flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink">
+            <ShoppingBag size={17} className="text-muted" />
+            {data.length} Products
           </div>
-          <div className="flex items-center gap-2 bg-white border border-gray-200 px-4 py-2 rounded-lg">
-            <ShoppingBag size={20} />
-            <span className="font-semibold">{data.length} Total Products</span>
-          </div>
-          <div className="bg-white border border-gray-200 px-4 py-2 rounded-lg">
-            <select
-              className="font-semibold focus:outline-none"
+          <div className="flex h-10 items-center rounded-xl border border-line bg-surface px-3">
+            <Select
+              ariaLabel="Filter products by category"
+              options={[
+                { value: "ALL", label: "All categories" },
+                { value: "MEN", label: "Men" },
+                { value: "WOMEN", label: "Women" },
+                { value: "KIDS", label: "Kids" },
+              ]}
               value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-              }}
-            >
-              <option value="ALL">All</option>
-              <option value="MEN">Sort By Men</option>
-              <option value="WOMEN">Sort By Women</option>
-              <option value="KIDS">Sort By Kids</option>
-            </select>
+              onChange={(next) => setCategory(next)}
+              className="w-fit"
+              height="h-9"
+              buttonClassName="!border-0 !bg-transparent px-0 font-semibold"
+            />
           </div>
         </div>
       </div>
 
-      <div className="border border-gray-200 rounded-2xl shadow-sm overflow-hidden h-152">
-        <div className="max-h-screen overflow-y-auto hide-scrollbar">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr className="text-[15px] font-bold uppercase">
-                <th className="px-6 py-5">Id</th>
-                <th className="px-6 py-5">Product</th>
-                <th className="px-6 py-5">Description</th>
-                <th className="px-6 py-5 text-right">Pricing</th>
-                <th className="px-6 py-5 text-center">Actions</th>
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+        <div className="max-h-[70vh] overflow-auto">
+          <table className="w-full min-w-[760px] text-left">
+            <thead className="sticky top-0 z-10 bg-mist">
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                <th className="px-5 py-4">#</th>
+                <th className="px-5 py-4">Product</th>
+                <th className="px-5 py-4">Description</th>
+                <th className="px-5 py-4 text-right">Pricing</th>
+                <th className="px-5 py-4 text-center">Actions</th>
               </tr>
             </thead>
 
@@ -107,19 +142,25 @@ const AdminProduct = () => {
               {loading ? (
                 <tr>
                   <td colSpan="5" className="px-6 py-20 text-center">
-                    <div className="flex flex-col items-center justify-center">
-                      <LoaderCircle className="w-10 h-10 text-black animate-spin" />
-                    </div>
+                    <LoaderCircle className="mx-auto h-9 w-9 animate-spin text-muted" />
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan="5" className="px-6 py-20 text-center">
+                    <p className="font-semibold text-red-600">{error}</p>
                   </td>
                 </tr>
               ) : data.length === 0 ? (
                 <tr>
                   <td colSpan="5" className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center">
-                      <div className="bg-gray-100 p-4 rounded-full mb-4">
-                        <ShoppingBag className="w-8 h-8" />
+                      <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
+                        <ShoppingBag className="h-7 w-7" />
                       </div>
-                      <h3>No Product Found</h3>
+                      <h3 className="font-display font-semibold text-ink">
+                        No products found
+                      </h3>
                     </div>
                   </td>
                 </tr>
@@ -127,54 +168,61 @@ const AdminProduct = () => {
                 data.map((elem, idx) => (
                   <tr
                     key={elem.id || idx}
-                    className="hover:bg-gray-50/80 transition-all duration-200 group text-[15px] border-b border-gray-200"
+                    className="border-b border-line text-sm transition-colors last:border-0 hover:bg-mist/60"
                   >
-                    <td className="px-6 py-4">{idx + 1}</td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-4">
-                        <div className="h-16 w-14 rounded-lg overflow-hidden">
+                    <td className="px-5 py-4 text-muted">{idx + 1}</td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3.5">
+                        <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-mist">
                           <img
-                            src={elem.image}
+                            src={optimizeImage(elem.image, 120)}
                             alt={elem.name}
+                            loading="lazy"
                             className="h-full w-full object-cover"
                           />
                         </div>
-                        <span className="max-w-38">{elem.name}</span>
+                        <span className="max-w-40 font-medium text-ink">
+                          {elem.name}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <p className="text-[15px] line-clamp-2 max-w-xs">
+                    <td className="px-5 py-4">
+                      <p className="line-clamp-2 max-w-xs text-muted">
                         {elem.description}
                       </p>
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-5 py-4 text-right">
                       <div className="flex flex-col">
-                        <span className="text-lg font-bold">
-                          ₹{elem.discountPrice}
+                        <span className="font-bold text-ink">
+                          {currency(elem.discountPrice)}
                         </span>
-                        <span className="text-[13px] text-gray-500 line-through">
-                          ₹{elem.price}
+                        <span className="text-xs text-faint line-through">
+                          {currency(elem.price)}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex justify-center items-center gap-2">
+                    <td className="px-5 py-4">
+                      <div className="flex items-center justify-center gap-1">
                         <button
+                          type="button"
                           onClick={() => {
                             setSelectProduct(elem);
                             setIsEditOpen(true);
                           }}
-                          className="p-2 hover:text-blue-500 rounded-xl cursor-pointer"
+                          aria-label={`Edit ${elem.name}`}
+                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-mist hover:text-ink"
                           title="Edit Product"
                         >
-                          <Edit3 size={18} />
+                          <Edit3 size={17} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => deleteProduct(elem.id)}
-                          className="p-2 hover:text-red-500 rounded-xl cursor-pointer"
+                          aria-label={`Delete ${elem.name}`}
+                          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-600"
                           title="Delete Product"
                         >
-                          <Trash2 size={18} />
+                          <Trash2 size={17} />
                         </button>
                       </div>
                     </td>

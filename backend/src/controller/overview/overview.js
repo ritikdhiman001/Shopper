@@ -1,4 +1,5 @@
 import prisma from "../../../PrismaClient.js";
+import { sendServerError } from "../../lib/errors.js";
 
 export const overviewData = async (req, res) => {
   try {
@@ -7,6 +8,7 @@ export const overviewData = async (req, res) => {
         role: "USER",
       },
     });
+    const totalClothes = await prisma.clothes.count();
     const totalMen = await prisma.clothes.count({
       where: {
         category: "MEN",
@@ -29,11 +31,9 @@ export const overviewData = async (req, res) => {
       totalWomen,
       totalKids,
       totalUser,
+      totalClothes,
     });
   } catch (error) {
-    res.status(404).json({
-      success: false,
-      message: error.message,
-    });
+    return sendServerError(res, error);
   }
 };

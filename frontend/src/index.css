@@ -1,27 +1,306 @@
 @import "tailwindcss";
 
-* {
-  margin: 0;
+/* Dark mode is driven by a class on <html>, so the theme can be switched
+   without a reload and without duplicating every utility class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Bright accent for decorative marks, icons and hover glows. */
+  --color-brand: #ff5a1f;
+  /* Solid brand fill that carries white text (buttons, badges, logo). */
+  --color-brand-solid: #cc3a08;
+  /* Hover state for solid brand fills. */
+  --color-brand-deep: #b23105;
+
+  --animate-marquee: marquee 32s linear infinite;
+  --animate-rise: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade: fade 0.4s ease both;
+  --animate-pop: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-float-slow: floatSlow 9s ease-in-out infinite;
+  --animate-spin-slow: spin 1.4s linear infinite;
+  --animate-panel-in: panelIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-slide-left: slideLeft 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-slide-right: slideRight 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-body {
-  margin: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  font-family: "poppins";
+/* Semantic surface tokens.
+   Every colour used by the UI resolves through these, so one class swap on
+   <html> repaints the whole site. `inline` makes Tailwind emit the var()
+   reference directly instead of freezing the value at build time. */
+@theme inline {
+  --color-ink: var(--c-ink);
+  --color-ink-soft: var(--c-ink-soft);
+  --color-surface: var(--c-surface);
+  --color-mist: var(--c-mist);
+  --color-line: var(--c-line);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-on-ink: var(--c-on-ink);
+  --color-panel: var(--c-panel);
+  --color-overlay: var(--c-overlay);
+  --color-brand-text: var(--c-brand-text);
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Cansolas, "Courier New" "monospace";
+:root {
+  --c-ink: #0b0b0f;
+  --c-ink-soft: #1a1a22;
+  --c-surface: #ffffff;
+  --c-mist: #f6f6f8;
+  --c-line: #e7e7ec;
+  --c-muted: #62626e;
+  --c-faint: #6f6f7b;
+  /* Brand-tinted text with enough contrast on light surfaces. */
+  --c-brand-text: #c93607;
+  /* Text that sits on a solid ink-coloured button. */
+  --c-on-ink: #ffffff;
+  /* Always-dark panels (footer, hero banners) that keep their contrast in
+     both themes. */
+  --c-panel: #0b0b0f;
+  /* Accent used by native focus/selection styles. */
+  --c-brand: #ff5a1f;
+  /* Backdrop behind modals and drawers. */
+  --c-overlay: rgb(11 11 15 / 0.45);
+  color-scheme: light;
 }
 
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
+.dark {
+  --c-ink: #f4f4f6;
+  --c-ink-soft: #e2e2e8;
+  --c-surface: #0f0f13;
+  --c-mist: #17171d;
+  --c-line: #292932;
+  --c-muted: #9d9daa;
+  --c-faint: #8a8a97;
+  --c-brand-text: #ff9a72;
+  --c-on-ink: #0b0b0f;
+  --c-panel: #08080b;
+  --c-overlay: rgb(0 0 0 / 0.65);
+  color-scheme: dark;
 }
 
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  /* IE & Edge */
-  scrollbar-width: none;
-  /* Firefox */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -180% 0;
+  }
+  to {
+    background-position: 180% 0;
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) rotate(2deg);
+  }
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes slideLeft {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slideRight {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    background: var(--c-surface);
+    color: var(--c-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  img {
+    max-width: 100%;
+    display: block;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: var(--c-brand);
+    color: #fff;
+  }
+
+  /* A consistent, visible scrollbar that follows the theme. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-line) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--c-line);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--c-faint);
+    background-clip: content-box;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@layer components {
+  .shimmer {
+    background: linear-gradient(
+      100deg,
+      var(--c-mist) 20%,
+      color-mix(in srgb, var(--c-mist) 55%, var(--c-surface)) 40%,
+      var(--c-mist) 60%
+    );
+    background-size: 220% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+    transition:
+      opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Form fields keep a constant border and show an accessible focus ring
+   instead of a border colour change or outline, so focus never shifts the
+   layout or doubles up on the border. Links and buttons keep the outline. */
+:where(input, select, textarea, [role="combobox"]):focus-visible {
+  outline: none;
 }

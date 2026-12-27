@@ -1,0 +1,52 @@
+{
+  "systemSetup": [],
+  "templateName": "custom",
+  "projectDependencies": [
+    {
+      "name": "Install Frontend Dependencies",
+      "command": "cd frontend && bun install"
+    },
+    {
+      "name": "Install Backend Dependencies",
+      "command": "cd backend && npm install"
+    }
+  ],
+  "codeChecks": [
+    {
+      "name": "Lint Frontend",
+      "command": "cd frontend && bun run lint"
+    }
+  ],
+  "buildSteps": [
+    {
+      "name": "Build Frontend",
+      "command": "cd frontend && bun run build"
+    }
+  ],
+  "runStep": [
+    {
+      "name": "Run Dev Server",
+      "command": "cd frontend && bun run dev --port 4000 --host",
+      "port": 4000
+    }
+  ],
+  "deploySteps": [],
+  "cleanupFiles": [
+    "frontend/dist",
+    "frontend/node_modules",
+    "backend/node_modules",
+    "frontend/.env",
+    "backend/.env"
+  ],
+  "packageManager": "bun",
+  "envPaths": [
+    {
+      "name": "frontend",
+      "path": "frontend/.env"
+    },
+    {
+      "name": "backend",
+      "path": "backend/.env"
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 import prisma from "../../../PrismaClient.js";
+import { sendServerError } from "../../lib/errors.js";
+import { withRating, withRatings } from "../../lib/ratings.js";
 import cloudinary from "../../config/cloudinary.js";
 
+<<<<<<< HEAD
 const parseSizes = (sizes) => {
   if (!sizes) return [];
   if (Array.isArray(sizes)) return sizes;
@@ -14,6 +17,44 @@ const parseSizes = (sizes) => {
     }
   }
   return [];
+=======
+const CATEGORIES = ["MEN", "WOMEN", "KIDS"];
+
+const isValidCategory = (value) => CATEGORIES.includes(String(value).toUpperCase());
+
+const uploadImage = (file) =>
+  new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: "Products" },
+      (error, uploadedImage) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve(uploadedImage);
+      },
+    );
+    stream.end(file.buffer);
+  });
+
+export const validateProduct = ({ name, price, discountPrice, description, category }) => {
+  if (!name || !String(name).trim()) return "Product name is required";
+  if (!description || !String(description).trim())
+    return "Product description is required";
+  if (!category || !isValidCategory(category))
+    return "Category must be one of MEN, WOMEN or KIDS";
+
+  const original = Number(price);
+  const discounted = Number(discountPrice);
+  if (!Number.isFinite(original) || original <= 0)
+    return "Price must be a positive number";
+  if (!Number.isFinite(discounted) || discounted <= 0)
+    return "Discount price must be a positive number";
+  if (discounted > original)
+    return "Discount price cannot be greater than the original price";
+
+  return null;
+>>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
 };
 
 export const addClothes = async (req, res) => {
@@ -27,33 +68,34 @@ export const addClothes = async (req, res) => {
       });
     }
 
-    if (!name || !price || !discountPrice || !category) {
-      return res.status(400).json({
-        success: false,
-        message: "Please Fill All Fields",
-      });
+    const invalid = validateProduct({
+      name,
+      price,
+      discountPrice,
+      description,
+      category,
+    });
+    if (invalid) {
+      return res.status(400).json({ success: false, message: invalid });
     }
 
-    const result = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        { folder: "Products" },
-        (error, uploadedImage) => {
-          if (error) reject(error);
-          else resolve(uploadedImage);
-        },
-      );
-      stream.end(req.file.buffer);
-    });
+    const uploadedImage = await uploadImage(req.file);
 
     const cloth = await prisma.clothes.create({
       data: {
-        name,
+        name: String(name).trim(),
         price: Number(price),
         discountPrice: Number(discountPrice),
+<<<<<<< HEAD
         description,
         image: result.secure_url,
         category,
         sizes: parseSizes(sizes),
+=======
+        description: String(description).trim(),
+        image: uploadedImage.secure_url,
+        category: String(category).toUpperCase(),
+>>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
       },
     });
     res.status(201).json({
@@ -61,11 +103,7 @@ export const addClothes = async (req, res) => {
       data: cloth,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
@@ -73,26 +111,30 @@ export const getClothes = async (req, res) => {
   try {
     const { category } = req.query;
 
+    if (category && !isValidCategory(category)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid category",
+      });
+    }
+
     const clothes = await prisma.clothes.findMany({
-      where: category ? { category } : {},
+      where: category ? { category: String(category).toUpperCase() } : {},
       orderBy: { createdAt: "desc" },
     });
 
     res.status(200).json({
       success: true,
-      data: clothes,
+      data: await withRatings(clothes),
     });
   } catch (error) {
-    return res.status(404).json({
-      success: false,
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
 export const getClothesById = async (req, res) => {
-  const { id } = req.params;
   try {
+    const { id } = req.params;
     const cloth = await prisma.clothes.findUnique({
       where: { id },
     });
@@ -100,18 +142,17 @@ export const getClothesById = async (req, res) => {
     if (!cloth) {
       return res.status(404).json({
         success: false,
-        message: "Cloth not found",
+        message: "Product not found",
       });
     }
 
-    res
-      .status(200)
-      .json({ success: true, message: "Cloth fetch Successfull", data: cloth });
-  } catch (error) {
-    return res.status(500).json({
-      success: false,
-      error: error.message,
+    res.status(200).json({
+      success: true,
+      message: "Cloth fetch Successfull",
+      data: await withRating(cloth),
     });
+  } catch (error) {
+    return sendServerError(res, error);
   }
 };
 
@@ -120,22 +161,15 @@ export const updateClothes = async (req, res) => {
     const { id } = req.params;
     const { name, price, discountPrice, description, category, sizes } = req.body;
 
-    let imageUrl;
-
-    if (req.file) {
-      const result = await new Promise((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(
-          { folder: "Products" },
-          (error, uploadedImage) => {
-            if (error) reject(error);
-            else resolve(uploadedImage);
-          },
-        );
-        stream.end(req.file.buffer);
+    const existing = await prisma.clothes.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
       });
-      imageUrl = result.secure_url;
     }
 
+<<<<<<< HEAD
     const cloth = await prisma.clothes.update({
       where: { id },
       data: {
@@ -147,37 +181,63 @@ export const updateClothes = async (req, res) => {
         ...(sizes !== undefined && { sizes: parseSizes(sizes) }),
         ...(imageUrl && { image: imageUrl }),
       },
+=======
+    const invalid = validateProduct({
+      name,
+      price,
+      discountPrice,
+      description,
+      category,
+>>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
     });
+    if (invalid) {
+      return res.status(400).json({ success: false, message: invalid });
+    }
+
+    const data = {
+      name: String(name).trim(),
+      price: Number(price),
+      discountPrice: Number(discountPrice),
+      description: String(description).trim(),
+      category: String(category).toUpperCase(),
+    };
+
+    if (req.file) {
+      const uploadedImage = await uploadImage(req.file);
+      data.image = uploadedImage.secure_url;
+    }
+
+    const cloth = await prisma.clothes.update({ where: { id }, data });
 
     res.status(200).json({
       success: true,
+      message: "Product updated successfully",
       data: cloth,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
+    return sendServerError(res, error);
   }
 };
 
 export const deleteClothes = async (req, res) => {
   try {
     const { id } = req.params;
-
     const cloth = await prisma.clothes.delete({
       where: { id },
     });
 
     res.status(200).json({
       success: true,
-      message: "Cloth Delete Successfull",
+      message: "Product deleted successfully",
       data: cloth,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
+    if (error.code === "P2025") {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+    return sendServerError(res, error);
   }
 };

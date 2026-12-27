@@ -10,16 +10,43 @@ datasource db {
 }
 
 model User {
-  id       String @id @default(uuid())
-  name     String
-  phone    String
-  address  String
-  email    String @unique
-  password String
-  role     Role   @default(USER)
+  id        String  @id @default(uuid())
+  name      String
+  phone     String
+  address   String
+  email     String  @unique
+  password  String
+  role      Role    @default(USER)
+  avatarUrl String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  reviews   Review[]
+  addresses Address[]
+}
+
+/// A saved delivery address belonging to one customer. Multiple addresses are
+/// allowed; at most one is the default shipping address (enforced in the API).
+model Address {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String   @default("Home")
+  name      String
+  phone     String
+  address   String
+  country   String
+  state     String
+  city      String
+  area      String?
+  landmark  String?
+  zip       String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 enum Role {
@@ -37,10 +64,304 @@ model Clothes {
   category      Category
   sizes         String[] @default([])
   createdAt     DateTime @default(now())
+
+  reviews Review[]
 }
 
 enum Category {
   MEN
   WOMEN
   KIDS
+}
+
+/// A review is published as soon as it is written. Admins can hide one by
+/// moving it to REJECTED, or return it to the queue with PENDING.
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Payment {
+  id                String    @id @default(uuid())
+  orderId           String    @unique
+  userId            String?
+  amount            Float
+  method            String
+  email             String?
+  items             Json
+  status            String    @default("PAID")
+  /// Server-computed money breakdown — the authoritative record of the order.
+  subtotal          Float     @default(0)
+  discount          Float     @default(0)
+  shipping          Float     @default(0)
+  coupon            String?
+  /// Delivery details captured at checkout so an order can be fulfilled.
+  name              String?
+  phone             String?
+  address           String?
+  city              String?
+  state             String?
+  zip               String?
+  country           String?
+  /// Payment processor that handles this order ("razorpay" | "cod" | null).
+  provider          String?
+  /// The Razorpay payment id that settled this order. It is unique, so the
+  /// same provider payment can never settle two different orders.
+  razorpayPaymentId String?   @unique
+  /// The signature Checkout returned, kept for audit.
+  razorpaySignature String?
+  /// The method Razorpay actually used (upi, card, netbanking, wallet, ...).
+  razorpayMethod    String?
+  /// Why a payment failed, when it did.
+  failureReason     String?
+  /// When the payment was captured by the provider.
+  capturedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  /// Every Razorpay checkout attempt made for this payment.
+  attempts PaymentAttempt[]
+
+  @@index([createdAt])
+  /// Analytics filter by status over a date window.
+  @@index([status, createdAt])
+}
+
+/// Every webhook delivery is claimed here before it is processed, so a
+/// repeated delivery of the same event is a no-op.
+model WebhookEvent {
+  id        String   @id @default(uuid())
+  /// Razorpay's `x-razorpay-event-id`. Duplicates share it.
+  eventId   String   @unique
+  event     String
+  status    String   @default("PROCESSED")
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([event])
+}
+
+/// One checkout attempt at Razorpay.
+///
+/// Razorpay rejects a reused order id, so every new attempt of the same
+/// basket needs its own provider order. These rows keep the link between a
+/// provider order and the local payment, so a webhook for any attempt — even
+/// an older one — still settles the right payment.
+model PaymentAttempt {
+  id              String   @id @default(uuid())
+  /// The local payment this attempt belongs to.
+  paymentId       String
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  /// Client generated key for this attempt — it makes the create request
+  /// idempotent, so a network retry reuses the same provider order.
+  attemptKey      String   @unique
+  /// The Razorpay order id for this attempt.
+  razorpayOrderId String   @unique
+  /// The amount this attempt asked Razorpay to collect, in paise.
+  amountPaise     Int
+  /// What the attempt is doing: CREATED, AUTHORIZED, CAPTURED or FAILED.
+  status          String   @default("CREATED")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([paymentId])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+/// The kinds of activity surfaced in the admin notification centre.
+enum NotificationType {
+  NEW_ORDER
+  PAYMENT_FAILED
+  NEW_REVIEW
+  NEW_CUSTOMER
+}
+
+/// A persisted admin notification.
+///
+/// `dedupeKey` is unique so a repeated source event (for example a Razorpay
+/// webhook redelivery or a retried checkout) can only ever create one row.
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  title     String
+  message   String
+  /// In-app admin route the notification points at, e.g. "/admin/sales".
+  link      String?
+  /// Small structured payload (order id, rating, ...) for clients.
+  data      Json?
+  isRead    Boolean          @default(false)
+  dedupeKey String?          @unique
+  createdAt DateTime         @default(now())
+
+  @@index([isRead, createdAt])
+  @@index([createdAt])
+  @@index([type, createdAt])
+}
+
+/// Lifecycle of a fulfilled order. Customers can follow it; only admins move
+/// it forward (see `src/lib/orders.js` for the allowed transitions).
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  PROCESSING
+  PACKED
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+/// A persistent order created from a settled checkout.
+///
+/// `checkoutId` is the id the storefront sent to the payment API. It is unique
+/// so a retried checkout (or a webhook redelivery) can only ever create one
+/// order. Prices and item snapshots are copied from the server-computed
+/// Payment record — the browser is never trusted for money.
+model Order {
+  id          String @id @default(uuid())
+  /// Human-friendly, unique order number shown to customers and admins.
+  orderNumber String @unique
+  /// The checkout id shared with the Payment record (payment.orderId).
+  checkoutId  String @unique
+
+  userId String?
+  email  String?
+
+  /// Delivery snapshot captured at checkout.
+  customerName String?
+  phone        String?
+  address      String?
+  city         String?
+  state        String?
+  zip          String?
+  country      String?
+
+  status OrderStatus @default(PLACED)
+
+  /// Shipment snapshot. Every field is optional: courier details are entered by
+  /// an admin once the parcel is handed over, so an order can be paid and
+  /// confirmed before it has any tracking information.
+  courierName       String?
+  trackingNumber    String?
+  trackingUrl       String?
+  estimatedDelivery DateTime?
+  /// Set automatically the first time the order reaches SHIPPED.
+  shippedAt         DateTime?
+  /// Set automatically the first time the order reaches DELIVERED.
+  deliveredAt       DateTime?
+
+  /// Money breakdown, copied from the authoritative Payment row.
+  subtotal Float   @default(0)
+  discount Float   @default(0)
+  shipping Float   @default(0)
+  total    Float   @default(0)
+  coupon   String?
+
+  /// Payment outcome, kept as plain strings so it mirrors the Payment model.
+  paymentMethod     String?
+  paymentStatus     String?
+  paymentProvider   String?
+  razorpayPaymentId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items  OrderItem[]
+  events OrderEvent[]
+
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@index([status, createdAt])
+  @@index([trackingNumber])
+  @@index([createdAt])
+}
+
+/// A price/item snapshot taken when the order was placed.
+///
+/// The product name, image and price are copied so the order history still
+/// renders correctly after the catalogue changes or a product is deleted.
+model OrderItem {
+  id      String @id @default(uuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  /// The catalogue product, when it still exists.
+  productId     String?
+  name          String
+  image         String?
+  price         Float
+  originalPrice Float   @default(0)
+  qty           Int
+  lineTotal     Float
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+/// One entry in an order's status timeline.
+model OrderEvent {
+  id      String @id @default(uuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  status  OrderStatus
+  message String?
+  /// Who caused the change: SYSTEM, ADMIN or CUSTOMER.
+  actor   String      @default("SYSTEM")
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+/// One outbox entry for a transactional order email (shipment, delivery).
+///
+/// The worker/provider is intentionally out of scope: this project has no
+/// mail provider configured, so rows are queued here and can be drained by a
+/// future worker. `dedupeKey` makes enqueueing idempotent — retrying a status
+/// change or a webhook can never send the same email twice.
+model EmailLog {
+  id        String    @id @default(uuid())
+  orderId   String?
+  type      String
+  recipient String?
+  subject   String
+  body      String?
+  status    String    @default("QUEUED")
+  /// Unique per logical email, e.g. `order:<id>:SHIPPED`.
+  dedupeKey String?   @unique
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([orderId])
+  @@index([type, createdAt])
+}
+
+/// One review per customer per product. The unique constraint is the
+/// authority; the controller still returns a friendly message on a clash.
+model Review {
+  id      String       @id @default(uuid())
+  rating  Int
+  title   String?
+  comment String
+  /// Cloudinary URLs for photos uploaded with the review.
+  images  String[]     @default([])
+  status  ReviewStatus @default(APPROVED)
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Clothes @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, productId])
+  @@index([productId, status])
+  @@index([status, createdAt])
 }

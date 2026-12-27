@@ -1,7 +1,17 @@
-import axios from "axios";
+import { api, authHeader } from "../../lib/api";
 import { X } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { useState } from "react";
-import toast from "react-hot-toast";
+import { fieldClass, Spinner } from "../UI/Primitives";
+import PhoneInput from "../UI/PhoneInput";
+import {
+  validateName,
+  validateEmail,
+  validateAddress,
+  validatePhoneE164,
+} from "../../lib/validation";
+
+const labelClass = "text-xs font-semibold uppercase tracking-wide text-muted";
 
 const EditUser = ({ user, onClose, refreshUser }) => {
   const { name, email, address, phone } = user;
@@ -11,18 +21,35 @@ const EditUser = ({ user, onClose, refreshUser }) => {
     address: address || "",
     phone: phone || "",
   });
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
+    const { name: key, value } = e.target;
+    setFormData((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: "" }));
+  };
+
+  const validate = () => {
+    const next = {
+      name: validateName(formData.name),
+      email: validateEmail(formData.email),
+      address: validateAddress(formData.address),
+      phone: validatePhoneE164(formData.phone),
+    };
+    Object.keys(next).forEach((key) => {
+      if (!next[key]) delete next[key];
     });
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validate()) return;
 
     try {
+<<<<<<< HEAD
       const token = localStorage.getItem("token");
       await axios.put(
         import.meta.env.VITE_API_URL + `/admin/user/${user.id}`,
@@ -34,89 +61,121 @@ const EditUser = ({ user, onClose, refreshUser }) => {
         },
       );
       toast.success("User Update Successfully");
+=======
+      setSaving(true);
+      await api.put(`/admin/user/${user.id}`, formData, authHeader());
+      toast.success("User updated successfully");
+>>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
       refreshUser();
       onClose();
     } catch (error) {
-      const message =
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        "Failed To Update User";
-
-      toast.error(message);
-      console.error(error);
+      toast.error(error.message || "Failed to update user");
+    } finally {
+      setSaving(false);
     }
   };
+
+  const inputClass = (key) =>
+    `${fieldClass} ${errors[key] ? "border-red-400" : ""}`;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl w-full max-w-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-          <h2 className="text-xl font-semibold">Edit User Profile</h2>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Edit user profile"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4"
+    >
+      <div
+        className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <div className="relative max-h-[90vh] w-full max-w-lg animate-pop overflow-y-auto rounded-3xl border border-line bg-surface shadow-2xl">
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <h2 className="font-display text-lg font-semibold text-ink">
+            Edit User Profile
+          </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-full hover:bg-gray-200 text-black cursor-pointer"
+            aria-label="Close"
+            className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-mist hover:text-ink"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <form className="p-6" onSubmit={handleSubmit}>
-          <div className="py-1">
-            <label className="text-[16px] font-medium">Full Name</label>
+        <form className="flex flex-col gap-4 p-6" onSubmit={handleSubmit}>
+          <label htmlFor="edit-name" className="flex flex-col gap-1.5">
+            <span className={labelClass}>Full Name</span>
             <input
+              id="edit-name"
               type="text"
               name="name"
               value={formData.name}
               onChange={handleChange}
-              className="w-full px-4 py-2 rounded-xl border border-gray-300 outline-none"
+              className={inputClass("name")}
             />
-          </div>
+            {errors.name ? (
+              <p className="text-xs text-red-600">{errors.name}</p>
+            ) : null}
+          </label>
 
-          <div className="py-2">
-            <label className="text-[16px] font-medium">Email Address</label>
+          <label htmlFor="edit-email" className="flex flex-col gap-1.5">
+            <span className={labelClass}>Email Address</span>
             <input
+              id="edit-email"
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
-              className="w-full px-4 py-2 rounded-xl border border-gray-300 outline-none"
+              className={inputClass("email")}
             />
-          </div>
+            {errors.email ? (
+              <p className="text-xs text-red-600">{errors.email}</p>
+            ) : null}
+          </label>
 
-          <div className="py-2">
-            <label className="text-[16px] font-medium">Address</label>
+          <label htmlFor="edit-address" className="flex flex-col gap-1.5">
+            <span className={labelClass}>Address</span>
             <input
+              id="edit-address"
               type="text"
               name="address"
               value={formData.address}
               onChange={handleChange}
-              className="w-full px-4 py-2 rounded-xl border border-gray-300 outline-none"
+              className={inputClass("address")}
             />
-          </div>
+            {errors.address ? (
+              <p className="text-xs text-red-600">{errors.address}</p>
+            ) : null}
+          </label>
 
-          <div className="py-2">
-            <label className="text-[16px] font-medium">Phone Number</label>
-            <input
-              type="tel"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-              className="w-full px-4 py-2 rounded-xl border border-gray-300 outline-none"
-            />
-          </div>
+          <PhoneInput
+            id="edit-phone"
+            value={formData.phone}
+            onChange={(phone) => {
+              setFormData((prev) => ({ ...prev, phone }));
+              setErrors((prev) => ({ ...prev, phone: "" }));
+            }}
+            label="Phone Number"
+            error={errors.phone}
+            required
+          />
 
-          <div className="flex items-center gap-3 pt-4">
+          <div className="flex items-center gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 rounded-xl border border-gray-300 font-semibold cursor-pointer"
+              className="h-11 flex-1 rounded-xl border border-line text-sm font-semibold text-ink transition-colors hover:bg-mist"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-2 rounded-xl bg-black text-white font-semibold transition-all active:scale-95 cursor-pointer"
+              disabled={saving}
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-ink text-sm font-semibold text-on-ink transition-all hover:bg-ink-soft active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Save Changes
+              {saving ? <Spinner className="h-4 w-4" /> : "Save Changes"}
             </button>
           </div>
         </form>
