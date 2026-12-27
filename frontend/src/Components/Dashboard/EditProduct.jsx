@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
+const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+
 const EditProduct = ({ product, onClose, refreshProducts }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [selectedSizes, setSelectedSizes] = useState([]);
   const [formData, setFormData] = useState({
     name: "",
     price: "",
@@ -24,6 +27,7 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
         description: product.description,
         category: product.category,
       });
+      setSelectedSizes(product.sizes || []);
       setPreview(product.image);
     }
   }, [product]);
@@ -33,6 +37,12 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       ...formData,
       [e.target.name]: e.target.value,
     });
+  };
+
+  const toggleSize = (size) => {
+    setSelectedSizes((prev) =>
+      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
+    );
   };
 
   const handleImageChange = (e) => {
@@ -53,11 +63,12 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       form.append("discountPrice", formData.discountPrice);
       form.append("description", formData.description);
       form.append("category", formData.category);
+      form.append("sizes", JSON.stringify(selectedSizes));
 
       if (selectedFile) {
         form.append("image", selectedFile);
       }
-      await axios.put(`https://shopper-be-kappa.vercel.app/api/clothes/${product.id}`, form, {
+      await axios.put(import.meta.env.VITE_API_URL + `/clothes/${product.id}`, form, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -144,7 +155,7 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
           </div>
 
           <div className="py-1">
-            <label className="text-[16px] font-medium]">Category</label>
+            <label className="text-[16px] font-medium">Category</label>
             <select
               name="category"
               required
@@ -157,6 +168,26 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
               <option value="WOMEN">Women</option>
               <option value="KIDS">Kids</option>
             </select>
+          </div>
+
+          <div className="py-1">
+            <label className="text-[16px] font-medium">Available Sizes</label>
+            <div className="flex flex-wrap gap-2 mt-1.5">
+              {SIZES.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => toggleSize(size)}
+                  className={`px-3.5 py-1.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
+                    selectedSizes.includes(size)
+                      ? "bg-black text-white border-black"
+                      : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="py-1">

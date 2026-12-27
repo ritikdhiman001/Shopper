@@ -1,9 +1,24 @@
 import prisma from "../../../PrismaClient.js";
 import cloudinary from "../../config/cloudinary.js";
 
+const parseSizes = (sizes) => {
+  if (!sizes) return [];
+  if (Array.isArray(sizes)) return sizes;
+  if (typeof sizes === "string") {
+    try {
+      const parsed = JSON.parse(sizes);
+      if (Array.isArray(parsed)) return parsed;
+      return [parsed];
+    } catch {
+      return sizes.split(",").map((s) => s.trim()).filter(Boolean);
+    }
+  }
+  return [];
+};
+
 export const addClothes = async (req, res) => {
   try {
-    const { name, price, discountPrice, description, category } = req.body;
+    const { name, price, discountPrice, description, category, sizes } = req.body;
 
     if (!req.file) {
       return res.status(400).json({
@@ -38,6 +53,7 @@ export const addClothes = async (req, res) => {
         description,
         image: result.secure_url,
         category,
+        sizes: parseSizes(sizes),
       },
     });
     res.status(201).json({
@@ -102,7 +118,7 @@ export const getClothesById = async (req, res) => {
 export const updateClothes = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, price, discountPrice, description, category } = req.body;
+    const { name, price, discountPrice, description, category, sizes } = req.body;
 
     let imageUrl;
 
@@ -128,6 +144,7 @@ export const updateClothes = async (req, res) => {
         discountPrice: Number(discountPrice),
         description,
         category,
+        ...(sizes !== undefined && { sizes: parseSizes(sizes) }),
         ...(imageUrl && { image: imageUrl }),
       },
     });

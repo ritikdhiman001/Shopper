@@ -21,7 +21,7 @@ const AdminProduct = () => {
 
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`https://shopper-be-kappa.vercel.app/api/clothes/${id}`, {
+      await axios.delete(import.meta.env.VITE_API_URL + `/clothes/${id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -39,8 +39,8 @@ const AdminProduct = () => {
 
       const url =
         category === "ALL"
-          ? "https://shopper-be-kappa.vercel.app/api/clothes"
-          : `https://shopper-be-kappa.vercel.app/api/clothes?category=${category}`;
+          ? import.meta.env.VITE_API_URL + "/clothes"
+          : `${import.meta.env.VITE_API_URL}/clothes?category=${category}`;
 
       const res = await axios.get(url);
       setData(res.data.data);

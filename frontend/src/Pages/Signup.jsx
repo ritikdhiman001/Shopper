@@ -26,7 +26,7 @@ function Signup() {
     setLoading(true);
     try {
       const res = await axios.post(
-        "https://shopper-be-kappa.vercel.app/api/register",
+        import.meta.env.VITE_API_URL + "/register",
         formData,
       );
       toast.success(res.data.message || "Registration Successful!");

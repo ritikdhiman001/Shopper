@@ -26,7 +26,7 @@ const AdminLogin = () => {
 
     try {
       setLoading(true);
-      const res = await axios.post("https://shopper-be-kappa.vercel.app/api/login", formData);
+      const res = await axios.post(import.meta.env.VITE_API_URL + "/login", formData);
 
       const { token, user } = res.data;
 
@@ -85,9 +85,8 @@ const AdminLogin = () => {
 
         <button
           type="submit"
-          className={`h-15 bg-black active:scale-95 text-white rounded-xl mt-4 cursor-pointer font-medium text-[18px] ${
-            loading ? "opacity-50 cursor-not-allowed" : ""
-          }`}
+          className={`h-15 bg-black active:scale-95 text-white rounded-xl mt-4 cursor-pointer font-medium text-[18px] ${loading ? "opacity-50 cursor-not-allowed" : ""
+            }`}
         >
           {loading ? "Logging in..." : "Login"}
         </button>

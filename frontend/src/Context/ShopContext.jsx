@@ -11,7 +11,7 @@ const ShopContextProvider = ({ children }) => {
   const [products, setProducts] = useState([]);
 
   useEffect(() => {
-    fetch("https://shopper-be-kappa.vercel.app/api/clothes")
+    fetch(import.meta.env.VITE_API_URL + "/clothes")
       .then((res) => res.json())
       .then((data) => setProducts(data.data));
   }, []);

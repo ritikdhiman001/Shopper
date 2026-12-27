@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { ShopContext } from "../../Context/ShopContext";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
@@ -6,11 +6,29 @@ import { toast } from "react-hot-toast";
 const ProductDisplay = ({ product }) => {
   const { addToCart, cartItems } = useContext(ShopContext);
   const navigate = useNavigate();
+  console.log(import.meta.env.VITE_API_URL);
 
   if (!product) return null;
 
-  const { id, image, name, discountPrice, price, description } = product;
+  const { id, image, name, discountPrice, price, description, sizes } = product;
   const discount = Math.round(((price - discountPrice) / price) * 100);
+
+  const availableSizes = Array.isArray(sizes)
+    ? sizes
+    : typeof sizes === "string"
+      ? (() => {
+        try {
+          const parsed = JSON.parse(sizes);
+          return Array.isArray(parsed) ? parsed : [sizes];
+        } catch {
+          return sizes.split(",").map((s) => s.trim()).filter(Boolean);
+        }
+      })()
+      : [];
+
+  const [selectedSize, setSelectedSize] = useState(
+    availableSizes.length > 0 ? availableSizes[0] : null
+  );
 
   const handleCartClick = () => {
     if (!cartItems[id]) {
@@ -53,6 +71,29 @@ const ProductDisplay = ({ product }) => {
           <div className="py-4 text-gray-600 mt-4 md:mt-6 text-sm md:text-lg leading-relaxed ">
             <p>{description}</p>
           </div>
+
+          {availableSizes.length > 0 && (
+            <div className="mt-2 mb-2">
+              <h2 className="text-base font-semibold text-gray-900 mb-3">
+                Select Size
+              </h2>
+              <div className="flex flex-wrap gap-3">
+                {availableSizes.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setSelectedSize(size)}
+                    className={`min-w-[48px] h-12 px-4 rounded-xl font-bold text-sm border flex items-center justify-center transition-all cursor-pointer ${selectedSize === size
+                      ? "bg-black text-white border-black shadow-sm"
+                      : "bg-white text-gray-800 border-gray-300 hover:border-gray-500"
+                      }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <button
             onClick={handleCartClick}

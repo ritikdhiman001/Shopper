@@ -14,7 +14,7 @@ export const Product = () => {
     try {
       setLoading(true);
       const res = await axios.get(
-        `https://shopper-be-kappa.vercel.app/api/clothes/${productId}`,
+        import.meta.env.VITE_API_URL + `/clothes/${productId}`,
       );
       setProduct(res.data.data);
     } catch (error) {

@@ -25,7 +25,7 @@ const EditUser = ({ user, onClose, refreshUser }) => {
     try {
       const token = localStorage.getItem("token");
       await axios.put(
-        `https://shopper-be-kappa.vercel.app/api/admin/user/${user.id}`,
+        import.meta.env.VITE_API_URL + `/admin/user/${user.id}`,
         formData,
         {
           headers: {

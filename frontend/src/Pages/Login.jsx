@@ -18,7 +18,7 @@ function Login() {
     setLoading(true);
     try {
       const res = await axios.post(
-        "https://shopper-be-kappa.vercel.app/api/login",
+        import.meta.env.VITE_API_URL + "/login",
         loginData,
       );
 

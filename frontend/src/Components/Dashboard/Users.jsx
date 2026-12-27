@@ -16,7 +16,7 @@ const Users = () => {
     try {
       const token = localStorage.getItem("token");
       await axios.delete(
-        `https://shopper-be-kappa.vercel.app/api/admin/user/${id}`,
+        import.meta.env.VITE_API_URL + `/admin/user/${id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -36,7 +36,7 @@ const Users = () => {
       setIsLoading(true);
       const token = localStorage.getItem("token");
       const res = await axios.get(
-        "https://shopper-be-kappa.vercel.app/api/admin/users",
+        import.meta.env.VITE_API_URL + "/api/admin/users",
         {
           headers: { Authorization: `Bearer ${token}` },
         },

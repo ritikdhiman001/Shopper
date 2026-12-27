@@ -2081,6 +2081,7 @@ export namespace Prisma {
     description: number
     image: number
     category: number
+    sizes: number
     createdAt: number
     _all: number
   }
@@ -2126,6 +2127,7 @@ export namespace Prisma {
     description?: true
     image?: true
     category?: true
+    sizes?: true
     createdAt?: true
     _all?: true
   }
@@ -2224,6 +2226,7 @@ export namespace Prisma {
     description: string
     image: string
     category: $Enums.Category
+    sizes: string[]
     createdAt: Date
     _count: ClothesCountAggregateOutputType | null
     _avg: ClothesAvgAggregateOutputType | null
@@ -2254,6 +2257,7 @@ export namespace Prisma {
     description?: boolean
     image?: boolean
     category?: boolean
+    sizes?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["clothes"]>
 
@@ -2265,6 +2269,7 @@ export namespace Prisma {
     description?: boolean
     image?: boolean
     category?: boolean
+    sizes?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["clothes"]>
 
@@ -2276,6 +2281,7 @@ export namespace Prisma {
     description?: boolean
     image?: boolean
     category?: boolean
+    sizes?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["clothes"]>
 
@@ -2287,10 +2293,11 @@ export namespace Prisma {
     description?: boolean
     image?: boolean
     category?: boolean
+    sizes?: boolean
     createdAt?: boolean
   }
 
-  export type ClothesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "price" | "discountPrice" | "description" | "image" | "category" | "createdAt", ExtArgs["result"]["clothes"]>
+  export type ClothesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "price" | "discountPrice" | "description" | "image" | "category" | "sizes" | "createdAt", ExtArgs["result"]["clothes"]>
 
   export type $ClothesPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Clothes"
@@ -2303,6 +2310,7 @@ export namespace Prisma {
       description: string
       image: string
       category: $Enums.Category
+      sizes: string[]
       createdAt: Date
     }, ExtArgs["result"]["clothes"]>
     composites: {}
@@ -2734,6 +2742,7 @@ export namespace Prisma {
     readonly description: FieldRef<"Clothes", 'String'>
     readonly image: FieldRef<"Clothes", 'String'>
     readonly category: FieldRef<"Clothes", 'Category'>
+    readonly sizes: FieldRef<"Clothes", 'String[]'>
     readonly createdAt: FieldRef<"Clothes", 'DateTime'>
   }
     
@@ -3138,6 +3147,7 @@ export namespace Prisma {
     description: 'description',
     image: 'image',
     category: 'category',
+    sizes: 'sizes',
     createdAt: 'createdAt'
   };
 
@@ -3335,6 +3345,7 @@ export namespace Prisma {
     description?: StringFilter<"Clothes"> | string
     image?: StringFilter<"Clothes"> | string
     category?: EnumCategoryFilter<"Clothes"> | $Enums.Category
+    sizes?: StringNullableListFilter<"Clothes">
     createdAt?: DateTimeFilter<"Clothes"> | Date | string
   }
 
@@ -3346,6 +3357,7 @@ export namespace Prisma {
     description?: SortOrder
     image?: SortOrder
     category?: SortOrder
+    sizes?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -3360,6 +3372,7 @@ export namespace Prisma {
     description?: StringFilter<"Clothes"> | string
     image?: StringFilter<"Clothes"> | string
     category?: EnumCategoryFilter<"Clothes"> | $Enums.Category
+    sizes?: StringNullableListFilter<"Clothes">
     createdAt?: DateTimeFilter<"Clothes"> | Date | string
   }, "id">
 
@@ -3371,6 +3384,7 @@ export namespace Prisma {
     description?: SortOrder
     image?: SortOrder
     category?: SortOrder
+    sizes?: SortOrder
     createdAt?: SortOrder
     _count?: ClothesCountOrderByAggregateInput
     _avg?: ClothesAvgOrderByAggregateInput
@@ -3390,6 +3404,7 @@ export namespace Prisma {
     description?: StringWithAggregatesFilter<"Clothes"> | string
     image?: StringWithAggregatesFilter<"Clothes"> | string
     category?: EnumCategoryWithAggregatesFilter<"Clothes"> | $Enums.Category
+    sizes?: StringNullableListFilter<"Clothes">
     createdAt?: DateTimeWithAggregatesFilter<"Clothes"> | Date | string
   }
 
@@ -3485,6 +3500,7 @@ export namespace Prisma {
     description: string
     image: string
     category: $Enums.Category
+    sizes?: ClothesCreatesizesInput | string[]
     createdAt?: Date | string
   }
 
@@ -3496,6 +3512,7 @@ export namespace Prisma {
     description: string
     image: string
     category: $Enums.Category
+    sizes?: ClothesCreatesizesInput | string[]
     createdAt?: Date | string
   }
 
@@ -3507,6 +3524,7 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
+    sizes?: ClothesUpdatesizesInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -3518,6 +3536,7 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
+    sizes?: ClothesUpdatesizesInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -3529,6 +3548,7 @@ export namespace Prisma {
     description: string
     image: string
     category: $Enums.Category
+    sizes?: ClothesCreatesizesInput | string[]
     createdAt?: Date | string
   }
 
@@ -3540,6 +3560,7 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
+    sizes?: ClothesUpdatesizesInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -3551,6 +3572,7 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
+    sizes?: ClothesUpdatesizesInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -3683,6 +3705,14 @@ export namespace Prisma {
     not?: NestedEnumCategoryFilter<$PrismaModel> | $Enums.Category
   }
 
+  export type StringNullableListFilter<$PrismaModel = never> = {
+    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    has?: string | StringFieldRefInput<$PrismaModel> | null
+    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
+    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
   export type ClothesCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
@@ -3691,6 +3721,7 @@ export namespace Prisma {
     description?: SortOrder
     image?: SortOrder
     category?: SortOrder
+    sizes?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -3764,6 +3795,10 @@ export namespace Prisma {
     set?: Date | string
   }
 
+  export type ClothesCreatesizesInput = {
+    set: string[]
+  }
+
   export type FloatFieldUpdateOperationsInput = {
     set?: number
     increment?: number
@@ -3774,6 +3809,11 @@ export namespace Prisma {
 
   export type EnumCategoryFieldUpdateOperationsInput = {
     set?: $Enums.Category
+  }
+
+  export type ClothesUpdatesizesInput = {
+    set?: string[]
+    push?: string | string[]
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {

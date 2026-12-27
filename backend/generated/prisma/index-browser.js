@@ -141,6 +141,7 @@ exports.Prisma.ClothesScalarFieldEnum = {
   description: 'description',
   image: 'image',
   category: 'category',
+  sizes: 'sizes',
   createdAt: 'createdAt'
 };
 

@@ -3,6 +3,8 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
+const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+
 const AddProduct = ({ onClose, refreshProducts }) => {
   const [formData, setFormData] = useState({
     name: "",
@@ -11,6 +13,7 @@ const AddProduct = ({ onClose, refreshProducts }) => {
     description: "",
     category: "",
   });
+  const [selectedSizes, setSelectedSizes] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
 
@@ -19,6 +22,12 @@ const AddProduct = ({ onClose, refreshProducts }) => {
       ...formData,
       [e.target.name]: e.target.value,
     });
+  };
+
+  const toggleSize = (size) => {
+    setSelectedSizes((prev) =>
+      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
+    );
   };
 
   const handleSubmit = async (e) => {
@@ -34,6 +43,7 @@ const AddProduct = ({ onClose, refreshProducts }) => {
       form.append("discountPrice", formData.discountPrice);
       form.append("description", formData.description);
       form.append("category", formData.category);
+      form.append("sizes", JSON.stringify(selectedSizes));
       if (!selectedFile) {
         toast.error("Please select an image");
         setIsSubmitting(false);
@@ -42,7 +52,7 @@ const AddProduct = ({ onClose, refreshProducts }) => {
 
       form.append("image", selectedFile);
 
-      await axios.post("https://shopper-be-kappa.vercel.app/api/clothes", form, {
+      await axios.post(import.meta.env.VITE_API_URL + "/clothes", form, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -136,6 +146,25 @@ const AddProduct = ({ onClose, refreshProducts }) => {
               <option value="WOMEN">Women</option>
               <option value="KIDS">Kids</option>
             </select>
+          </div>
+
+          <div className="py-1">
+            <label className="text-[16px] font-medium">Available Sizes</label>
+            <div className="flex flex-wrap gap-2 mt-1.5">
+              {SIZES.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => toggleSize(size)}
+                  className={`px-3.5 py-1.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${selectedSizes.includes(size)
+                    ? "bg-black text-white border-black"
+                    : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"
+                    }`}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="py-1">

@@ -22,7 +22,7 @@ const CategoryPage = () => {
 
       const category = getCategory();
       const res = await axios.get(
-        `https://shopper-be-kappa.vercel.app/api/clothes?category=${category}`,
+        import.meta.env.VITE_API_URL + `/clothes?category=${category}`,
       );
 
       setData(res.data.data);

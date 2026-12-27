@@ -35,6 +35,7 @@ model Clothes {
   description   String
   image         String
   category      Category
+  sizes         String[] @default([])
   createdAt     DateTime @default(now())
 }
 

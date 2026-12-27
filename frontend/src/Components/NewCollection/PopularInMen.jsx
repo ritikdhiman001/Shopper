@@ -13,7 +13,7 @@ export const PopularInMen = () => {
     try {
       setLoading(true);
       const res = await axios.get(
-        `https://shopper-be-kappa.vercel.app/api/clothes?category=MEN`,
+        import.meta.env.VITE_API_URL + "/clothes?category=MEN",
       );
       setData(res.data.data);
     } catch (error) {
