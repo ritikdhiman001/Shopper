@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import {
   Check,
   EyeOff,
-  LoaderCircle,
   MessageSquare,
   RotateCcw,
   Search,
@@ -19,6 +18,11 @@ import {
 } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import DataTable, {
+  Pagination,
+  StatusBadge,
+  TableActionButton,
+} from "../UI/DataTable";
 
 const STATUS_FILTERS = [
   { value: "", label: "All" },
@@ -196,205 +200,264 @@ const Reviews = () => {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-        <div className="max-h-[70vh] overflow-auto">
-          <table className="w-full min-w-[960px] text-left">
-            <thead className="sticky top-0 z-10 bg-mist">
-              <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                <th className="px-5 py-4">Product</th>
-                <th className="px-5 py-4">Customer</th>
-                <th className="px-5 py-4">Rating</th>
-                <th className="px-5 py-4">Review</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Date</th>
-                <th className="px-5 py-4 text-center">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan="7" className="px-6 py-20 text-center">
-                    <LoaderCircle className="mx-auto h-9 w-9 animate-spin text-muted" />
-                  </td>
-                </tr>
-              ) : error ? (
-                <tr>
-                  <td colSpan="7" className="px-6 py-20 text-center">
-                    <p className="font-semibold text-red-600">{error}</p>
-                    <button
-                      type="button"
-                      onClick={() => setRefreshKey((value) => value + 1)}
-                      className="mt-3 text-sm font-semibold text-brand-text hover:underline"
+      <DataTable
+        tableLabel="Reviews"
+        rows={data}
+        loading={isLoading}
+        error={error}
+        onRetry={() => setRefreshKey((value) => value + 1)}
+        empty={{
+          icon: MessageSquare,
+          title: "No reviews found",
+          description: "Reviews will appear here as customers write them.",
+        }}
+        columns={[
+          {
+            key: "product",
+            header: "Product",
+            render: (review) => (
+              <div className="flex items-center gap-3">
+                {review.product?.image ? (
+                  <img
+                    src={review.product.image}
+                    alt=""
+                    className="h-11 w-11 shrink-0 rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-mist text-faint">
+                    <MessageSquare size={16} />
+                  </span>
+                )}
+                <span className="max-w-44 truncate font-medium text-ink">
+                  {review.product?.name || "Deleted product"}
+                </span>
+              </div>
+            ),
+          },
+          {
+            key: "customer",
+            header: "Customer",
+            render: (review) => (
+              <div className="min-w-0">
+                <span className="block max-w-40 truncate font-medium text-ink">
+                  {review.customer?.name || review.author}
+                </span>
+                <span className="block max-w-40 truncate text-xs text-muted">
+                  {review.customer?.email}
+                </span>
+              </div>
+            ),
+          },
+          {
+            key: "rating",
+            header: "Rating",
+            className: "hidden xl:table-cell",
+            render: (review) => <Stars value={review.rating} />,
+          },
+          {
+            key: "review",
+            header: "Review",
+            className: "hidden xl:table-cell",
+            render: (review) => (
+              <div className="max-w-64">
+                {review.title ? (
+                  <p className="truncate font-semibold text-ink">
+                    {review.title}
+                  </p>
+                ) : null}
+                <p className="line-clamp-2 text-xs leading-relaxed text-muted">
+                  {review.comment}
+                </p>
+              </div>
+            ),
+          },
+          {
+            key: "status",
+            header: "Status",
+            render: (review) => (
+              <StatusBadge
+                className={STATUS_STYLE[review.status] || "bg-mist text-muted"}
+              >
+                {STATUS_LABEL[review.status] || review.status}
+              </StatusBadge>
+            ),
+          },
+          {
+            key: "date",
+            header: "Date",
+            className: "hidden 2xl:table-cell",
+            render: (review) => (
+              <span className="whitespace-nowrap text-muted">
+                {formatDate(review.createdAt)}
+              </span>
+            ),
+          },
+          {
+            key: "actions",
+            header: "Actions",
+            align: "right",
+            className: "w-36",
+            render: (review) => {
+              const busy = actingId === review.id;
+              return (
+                <div className="flex items-center justify-end gap-1.5">
+                  {review.status !== "APPROVED" ? (
+                    <TableActionButton
+                      label="Publish review"
+                      title="Publish"
+                      tone="success"
+                      disabled={busy}
+                      onClick={() => moderate(review, "APPROVED")}
                     >
-                      Try again
-                    </button>
-                  </td>
-                </tr>
-              ) : data.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="px-6 py-20 text-center">
-                    <div className="flex flex-col items-center">
-                      <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
-                        <MessageSquare className="h-7 w-7" />
-                      </div>
-                      <p className="font-display font-semibold text-ink">
-                        No reviews found
-                      </p>
-                      <p className="mt-1 text-sm text-muted">
-                        Reviews will appear here as customers write them.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                data.map((review) => {
-                  const busy = actingId === review.id;
-                  return (
-                    <tr
-                      key={review.id}
-                      className="border-b border-line align-top text-sm transition-colors last:border-0 hover:bg-mist/60"
+                      <Check size={16} />
+                    </TableActionButton>
+                  ) : null}
+                  {review.status !== "REJECTED" ? (
+                    <TableActionButton
+                      label="Hide review"
+                      title="Hide"
+                      tone="warning"
+                      disabled={busy}
+                      onClick={() => moderate(review, "REJECTED")}
                     >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          {review.product?.image ? (
-                            <img
-                              src={review.product.image}
-                              alt=""
-                              className="h-11 w-11 shrink-0 rounded-lg object-cover"
-                            />
-                          ) : (
-                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-mist text-faint">
-                              <MessageSquare size={16} />
-                            </span>
-                          )}
-                          <span className="max-w-[180px] truncate font-medium text-ink">
-                            {review.product?.name || "Deleted product"}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-col">
-                          <span className="font-medium text-ink">
-                            {review.customer?.name || review.author}
-                          </span>
-                          <span className="text-xs text-muted">
-                            {review.customer?.email}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <Stars value={review.rating} />
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="max-w-[280px]">
-                          {review.title ? (
-                            <p className="truncate font-semibold text-ink">
-                              {review.title}
-                            </p>
-                          ) : null}
-                          <p className="line-clamp-2 text-xs leading-relaxed text-muted">
-                            {review.comment}
-                          </p>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${
-                            STATUS_STYLE[review.status] || "bg-mist text-muted"
-                          }`}
-                        >
-                          {STATUS_LABEL[review.status] || review.status}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-muted">
-                        {formatDate(review.createdAt)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex items-center justify-center gap-1">
-                          {review.status !== "APPROVED" ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => moderate(review, "APPROVED")}
-                              aria-label="Publish review"
-                              title="Publish"
-                              className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-emerald-500/10 hover:text-emerald-600 disabled:opacity-40"
-                            >
-                              <Check size={17} />
-                            </button>
-                          ) : null}
-                          {review.status !== "REJECTED" ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => moderate(review, "REJECTED")}
-                              aria-label="Hide review"
-                              title="Hide"
-                              className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-amber-500/10 hover:text-amber-600 disabled:opacity-40"
-                            >
-                              <EyeOff size={17} />
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => moderate(review, "PENDING")}
-                              aria-label="Send review back to the queue"
-                              title="Send back to pending"
-                              className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-mist hover:text-ink disabled:opacity-40"
-                            >
-                              <RotateCcw size={17} />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => remove(review)}
-                            aria-label="Delete review"
-                            title="Delete"
-                            className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-40"
-                          >
-                            <Trash2 size={17} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
+                      <EyeOff size={16} />
+                    </TableActionButton>
+                  ) : (
+                    <TableActionButton
+                      label="Send review back to the queue"
+                      title="Send back to pending"
+                      disabled={busy}
+                      onClick={() => moderate(review, "PENDING")}
+                    >
+                      <RotateCcw size={16} />
+                    </TableActionButton>
+                  )}
+                  <TableActionButton
+                    label="Delete review"
+                    title="Delete"
+                    tone="danger"
+                    disabled={busy}
+                    onClick={() => remove(review)}
+                  >
+                    <Trash2 size={16} />
+                  </TableActionButton>
+                </div>
+              );
+            },
+          },
+        ]}
+        renderMobileItem={(review) => {
+          const busy = actingId === review.id;
+          return (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-start gap-3">
+                {review.product?.image ? (
+                  <img
+                    src={review.product.image}
+                    alt=""
+                    className="h-11 w-11 shrink-0 rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-mist text-faint">
+                    <MessageSquare size={16} />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-ink">
+                    {review.product?.name || "Deleted product"}
+                  </p>
+                  <p className="truncate text-xs text-muted">
+                    {review.customer?.name || review.author}
+                    {review.customer?.email
+                      ? ` · ${review.customer.email}`
+                      : ""}
+                  </p>
+                </div>
+                <StatusBadge
+                  className={STATUS_STYLE[review.status] || "bg-mist text-muted"}
+                >
+                  {STATUS_LABEL[review.status] || review.status}
+                </StatusBadge>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Stars value={review.rating} />
+                <span className="text-xs text-faint">
+                  {formatDate(review.createdAt)}
+                </span>
+              </div>
+              {(review.title || review.comment) && (
+                <div className="rounded-xl bg-mist/60 px-3 py-2">
+                  {review.title ? (
+                    <p className="text-sm font-semibold text-ink">
+                      {review.title}
+                    </p>
+                  ) : null}
+                  {review.comment ? (
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                      {review.comment}
+                    </p>
+                  ) : null}
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              <div className="flex flex-wrap justify-end gap-1.5">
+                {review.status !== "APPROVED" ? (
+                  <TableActionButton
+                    label="Publish review"
+                    title="Publish"
+                    tone="success"
+                    disabled={busy}
+                    onClick={() => moderate(review, "APPROVED")}
+                  >
+                    <Check size={16} />
+                  </TableActionButton>
+                ) : null}
+                {review.status !== "REJECTED" ? (
+                  <TableActionButton
+                    label="Hide review"
+                    title="Hide"
+                    tone="warning"
+                    disabled={busy}
+                    onClick={() => moderate(review, "REJECTED")}
+                  >
+                    <EyeOff size={16} />
+                  </TableActionButton>
+                ) : (
+                  <TableActionButton
+                    label="Send review back to the queue"
+                    title="Send back to pending"
+                    disabled={busy}
+                    onClick={() => moderate(review, "PENDING")}
+                  >
+                    <RotateCcw size={16} />
+                  </TableActionButton>
+                )}
+                <TableActionButton
+                  label="Delete review"
+                  title="Delete"
+                  tone="danger"
+                  disabled={busy}
+                  onClick={() => remove(review)}
+                >
+                  <Trash2 size={16} />
+                </TableActionButton>
+              </div>
+            </div>
+          );
+        }}
+      />
 
-      {pagination && pagination.total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted">
-            Page {pagination.page} of{" "}
-            {Math.max(1, Math.ceil(pagination.total / pagination.limit))} ·{" "}
-            {pagination.total} total
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1 || isLoading}
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="h-9 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={!pagination.hasMore || isLoading}
-              onClick={() => setPage((value) => value + 1)}
-              className="h-9 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <Pagination
+        page={pagination?.page ?? page}
+        totalPages={Math.max(
+          1,
+          Math.ceil((pagination?.total ?? data.length) / (pagination?.limit || 20)),
+        )}
+        total={total}
+        hasMore={Boolean(pagination?.hasMore)}
+        loading={isLoading}
+        onPrevious={() => setPage((value) => Math.max(1, value - 1))}
+        onNext={() => setPage((value) => value + 1)}
+      />
     </div>
   );
 };

@@ -16,6 +16,7 @@ import { emitNotificationsChanged } from "../../hooks/useNotificationCount";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import NotificationRow from "./NotificationRow";
 import Select from "../UI/Select";
+import { Pagination } from "../UI/DataTable";
 
 const STATUS_FILTERS = [
   { value: "all", label: "All" },
@@ -290,31 +291,15 @@ const Notifications = () => {
         )}
       </div>
 
-      {pagination && total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted">
-            Page {pagination.page} of {totalPages} · {total} total
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1 || isLoading}
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="h-9 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={!pagination.hasMore || isLoading}
-              onClick={() => setPage((value) => value + 1)}
-              className="h-9 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <Pagination
+        page={pagination?.page ?? page}
+        totalPages={totalPages}
+        total={total}
+        hasMore={Boolean(pagination?.hasMore)}
+        loading={isLoading}
+        onPrevious={() => setPage((value) => Math.max(1, value - 1))}
+        onNext={() => setPage((value) => value + 1)}
+      />
     </div>
   );
 };

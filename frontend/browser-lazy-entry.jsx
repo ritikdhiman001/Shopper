@@ -1,4 +1,3 @@
-import React from "react";
 import { createRoot } from "react-dom/client";
 import ProductExperience from "./src/Components/Product3D/ProductExperience.jsx";
 import "./src/index.css";

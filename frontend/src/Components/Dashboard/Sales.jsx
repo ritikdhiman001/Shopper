@@ -31,6 +31,7 @@ import { TrendChart } from "./charts";
 import { providerLabel } from "../../lib/analytics";
 import { downloadAnalyticsCsv } from "../../lib/analyticsCsv";
 import PaymentsLedger from "./PaymentsLedger";
+import DataTable, { StatusBadge } from "../UI/DataTable";
 
 const PRESETS = [
   { id: "7d", label: "7 days" },
@@ -569,71 +570,94 @@ const Sales = () => {
               </div>
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <section className="overflow-hidden rounded-2xl border border-line bg-surface">
-                  <div className="border-b border-line px-5 py-4">
-                    <h2 className="font-display text-lg font-semibold text-ink">
-                      Coupons &amp; discounts
-                    </h2>
-                    <p className="mt-0.5 text-xs text-muted">
-                      {currency(data.discounts.couponSavings)} saved across{" "}
-                      {data.discounts.couponOrders} coupon order
-                      {data.discounts.couponOrders === 1 ? "" : "s"}
-                    </p>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[420px] text-left text-sm">
-                      <thead className="bg-mist">
-                        <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                          <th className="px-5 py-3">Coupon</th>
-                          <th className="px-5 py-3 text-right">Orders</th>
-                          <th className="px-5 py-3 text-right">Discount</th>
-                          <th className="px-5 py-3 text-right">Revenue</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {coupons.length === 0 ? (
-                          <tr>
-                            <td
-                              colSpan="4"
-                              className="px-5 py-8 text-center text-sm text-muted"
-                            >
-                              No orders in this period.
-                            </td>
-                          </tr>
-                        ) : (
-                          coupons.map((coupon) => (
-                            <tr
-                              key={coupon.code}
-                              className="border-t border-line last:border-0"
-                            >
-                              <td className="px-5 py-3">
-                                <span
-                                  className={
-                                    coupon.code === "No coupon"
-                                      ? "text-muted"
-                                      : "font-mono text-xs font-semibold text-ink"
-                                  }
-                                >
-                                  {coupon.code}
-                                </span>
-                              </td>
-                              <td className="px-5 py-3 text-right text-muted">
-                                {coupon.uses}
-                              </td>
-                              <td className="px-5 py-3 text-right text-muted">
-                                {currency(coupon.discount)}
-                              </td>
-                              <td className="px-5 py-3 text-right font-semibold text-ink">
-                                {currency(coupon.revenue)}
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
+                <DataTable
+                  tableLabel="Coupons and discounts"
+                  rows={coupons}
+                  rowKey={(coupon) => coupon.code}
+                  minHeightClass=""
+                  empty={{
+                    title: "No orders in this period.",
+                  }}
+                  header={
+                    <div className="border-b border-line px-5 py-4">
+                      <h2 className="font-display text-lg font-semibold text-ink">
+                        Coupons &amp; discounts
+                      </h2>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {currency(data.discounts.couponSavings)} saved across{" "}
+                        {data.discounts.couponOrders} coupon order
+                        {data.discounts.couponOrders === 1 ? "" : "s"}
+                      </p>
+                    </div>
+                  }
+                  columns={[
+                    {
+                      key: "code",
+                      header: "Coupon",
+                      render: (coupon) => (
+                        <span
+                          className={
+                            coupon.code === "No coupon"
+                              ? "text-muted"
+                              : "font-mono text-xs font-semibold text-ink"
+                          }
+                        >
+                          {coupon.code}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: "uses",
+                      header: "Orders",
+                      align: "right",
+                      render: (coupon) => (
+                        <span className="text-muted">{coupon.uses}</span>
+                      ),
+                    },
+                    {
+                      key: "discount",
+                      header: "Discount",
+                      align: "right",
+                      render: (coupon) => (
+                        <span className="whitespace-nowrap text-muted">
+                          {currency(coupon.discount)}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: "revenue",
+                      header: "Revenue",
+                      align: "right",
+                      render: (coupon) => (
+                        <span className="whitespace-nowrap font-semibold text-ink">
+                          {currency(coupon.revenue)}
+                        </span>
+                      ),
+                    },
+                  ]}
+                  renderMobileItem={(coupon) => (
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <span
+                          className={
+                            coupon.code === "No coupon"
+                              ? "text-sm text-muted"
+                              : "font-mono text-xs font-semibold text-ink"
+                          }
+                        >
+                          {coupon.code}
+                        </span>
+                        <p className="mt-1 text-xs text-muted">
+                          {coupon.uses} order{coupon.uses === 1 ? "" : "s"} ·{" "}
+                          {currency(coupon.discount)} discount
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-semibold text-ink">
+                        {currency(coupon.revenue)}
+                      </span>
+                    </div>
+                  )}
+                />
                 <section className="rounded-2xl border border-line bg-surface p-5">
                   <h2 className="font-display text-lg font-semibold text-ink">
                     Payment breakdown
@@ -711,80 +735,131 @@ const Sales = () => {
                 </section>
               </div>
 
-              <section className="overflow-hidden rounded-2xl border border-line bg-surface">
-                <div className="border-b border-line px-5 py-4">
-                  <h2 className="font-display text-lg font-semibold text-ink">
-                    Recent sales
-                  </h2>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Latest completed orders in the selected period
-                  </p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px] text-left text-sm">
-                    <thead className="bg-mist">
-                      <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                        <th className="px-5 py-3">Order</th>
-                        <th className="px-5 py-3">Customer</th>
-                        <th className="px-5 py-3">Provider</th>
-                        <th className="px-5 py-3">Method</th>
-                        <th className="px-5 py-3 text-right">Amount</th>
-                        <th className="px-5 py-3">Date</th>
-                        <th className="px-5 py-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recent.length === 0 ? (
-                        <tr>
-                          <td
-                            colSpan="7"
-                            className="px-5 py-8 text-center text-sm text-muted"
-                          >
-                            No sales in this period.
-                          </td>
-                        </tr>
-                      ) : (
-                        recent.map((sale) => (
-                          <tr
-                            key={sale.id}
-                            className="border-t border-line last:border-0 hover:bg-mist/50"
-                          >
-                            <td className="px-5 py-3 font-mono text-xs text-muted">
-                              {sale.orderId}
-                            </td>
-                            <td className="px-5 py-3 text-ink">
-                              {sale.email || sale.name || "Guest"}
-                            </td>
-                            <td className="px-5 py-3 text-muted">
-                              {providerLabel(sale.provider)}
-                            </td>
-                            <td className="px-5 py-3 text-muted">
-                              {paymentMethodLabel(sale.method)}
-                            </td>
-                            <td className="px-5 py-3 text-right font-semibold text-ink">
-                              {currency(sale.amount)}
-                            </td>
-                            <td className="px-5 py-3 text-xs text-muted">
-                              {formatDate(sale.createdAt)}
-                            </td>
-                            <td className="px-5 py-3">
-                              <span
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                                  sale.status === "PAID"
-                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                                }`}
-                              >
-                                {sale.status}
-                              </span>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+              <DataTable
+                tableLabel="Recent sales"
+                rows={recent}
+                rowKey={(sale) => sale.id}
+                minHeightClass=""
+                empty={{
+                  title: "No sales in this period.",
+                }}
+                header={
+                  <div className="border-b border-line px-5 py-4">
+                    <h2 className="font-display text-lg font-semibold text-ink">
+                      Recent sales
+                    </h2>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Latest completed orders in the selected period
+                    </p>
+                  </div>
+                }
+                columns={[
+                  {
+                    key: "order",
+                    header: "Order",
+                    render: (sale) => (
+                      <span className="font-mono text-xs text-muted">
+                        {sale.orderId}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "customer",
+                    header: "Customer",
+                    render: (sale) => (
+                      <span className="block max-w-52 truncate text-ink">
+                        {sale.email || sale.name || "Guest"}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "provider",
+                    header: "Provider",
+                    className: "hidden xl:table-cell",
+                    render: (sale) => (
+                      <span className="text-muted">
+                        {providerLabel(sale.provider)}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "method",
+                    header: "Method",
+                    className: "hidden xl:table-cell",
+                    render: (sale) => (
+                      <span className="whitespace-nowrap text-muted">
+                        {paymentMethodLabel(sale.method)}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "amount",
+                    header: "Amount",
+                    align: "right",
+                    render: (sale) => (
+                      <span className="whitespace-nowrap font-semibold text-ink">
+                        {currency(sale.amount)}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "date",
+                    header: "Date",
+                    className: "hidden 2xl:table-cell",
+                    render: (sale) => (
+                      <span className="whitespace-nowrap text-xs text-muted">
+                        {formatDate(sale.createdAt)}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "status",
+                    header: "Status",
+                    render: (sale) => (
+                      <StatusBadge
+                        className={
+                          sale.status === "PAID"
+                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                        }
+                      >
+                        {sale.status}
+                      </StatusBadge>
+                    ),
+                  },
+                ]}
+                renderMobileItem={(sale) => (
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink">
+                        {sale.email || sale.name || "Guest"}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-muted">
+                        {sale.orderId}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        {providerLabel(sale.provider)} ·{" "}
+                        {paymentMethodLabel(sale.method)} ·{" "}
+                        {formatDate(sale.createdAt)}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      <span className="font-semibold text-ink">
+                        {currency(sale.amount)}
+                      </span>
+                      <StatusBadge
+                        className={
+                          sale.status === "PAID"
+                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                        }
+                      >
+                        {sale.status}
+                      </StatusBadge>
+                    </div>
+                  </div>
+                )}
+              />
             </>
           )}
         </>

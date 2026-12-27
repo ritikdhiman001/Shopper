@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { LoaderCircle, ReceiptIndianRupee, RefreshCw } from "lucide-react";
+import { ReceiptIndianRupee, RefreshCw } from "lucide-react";
 import { getPayments, handleAdminAuthFailure } from "../../lib/api";
 import { currency, formatDate, paymentMethodLabel } from "../../lib/format";
+import DataTable, { StatusBadge } from "../UI/DataTable";
 
 const StatusTone = {
   PAID: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
@@ -69,123 +70,182 @@ const PaymentsLedger = () => {
   const truncated = totals.hasMore || totals.totalPayments > payments.length;
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-      <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-ink">
-            Payment ledger
-          </h2>
-          <p className="mt-0.5 text-xs text-muted">
-            All-time records · {totals.totalPayments} payment
-            {totals.totalPayments === 1 ? "" : "s"} ·{" "}
-            {currency(totals.totalAmount)}
-            {truncated ? ` · showing the latest ${payments.length}` : ""}
-          </p>
+    <DataTable
+      tableLabel="Payment ledger"
+      rows={payments}
+      loading={loading}
+      error={error}
+      onRetry={fetchPayments}
+      empty={{
+        icon: ReceiptIndianRupee,
+        title: "No payments yet",
+        description: "Payments appear here as soon as a customer checks out.",
+      }}
+      header={
+        <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Payment ledger
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">
+              All-time records · {totals.totalPayments} payment
+              {totals.totalPayments === 1 ? "" : "s"} ·{" "}
+              {currency(totals.totalAmount)}
+              {truncated ? ` · showing the latest ${payments.length}` : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchPayments}
+            className="inline-flex h-9 items-center gap-2 self-start rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink active:scale-95"
+          >
+            <RefreshCw size={14} /> Refresh
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={fetchPayments}
-          className="inline-flex h-9 items-center gap-2 self-start rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink active:scale-95"
-        >
-          <RefreshCw size={14} /> Refresh
-        </button>
-      </div>
-
-      <div className="max-h-[60vh] overflow-auto">
-        <table className="w-full min-w-[900px] text-left">
-          <thead className="sticky top-0 z-10 bg-mist">
-            <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
-              <th className="px-5 py-3.5">Payment</th>
-              <th className="px-5 py-3.5">Order</th>
-              <th className="px-5 py-3.5">Customer</th>
-              <th className="px-5 py-3.5">Ship To</th>
-              <th className="px-5 py-3.5">Product</th>
-              <th className="px-5 py-3.5">Method</th>
-              <th className="px-5 py-3.5 text-right">Amount</th>
-              <th className="px-5 py-3.5">Date</th>
-              <th className="px-5 py-3.5">Status</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan="9" className="px-6 py-16 text-center">
-                  <LoaderCircle className="mx-auto h-9 w-9 animate-spin text-muted" />
-                </td>
-              </tr>
-            ) : error ? (
-              <tr>
-                <td colSpan="9" className="px-6 py-16 text-center">
-                  <p className="font-semibold text-red-600">{error}</p>
-                </td>
-              </tr>
-            ) : payments.length === 0 ? (
-              <tr>
-                <td colSpan="9" className="px-6 py-16 text-center">
-                  <div className="flex flex-col items-center">
-                    <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-mist text-muted">
-                      <ReceiptIndianRupee className="h-7 w-7" />
-                    </div>
-                    <h3 className="font-display font-semibold text-ink">
-                      No payments yet
-                    </h3>
-                    <p className="mt-1 text-sm text-muted">
-                      Payments appear here as soon as a customer checks out.
-                    </p>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              payments.map((payment) => (
-                <tr
-                  key={payment.id}
-                  className="border-b border-line text-sm transition-colors last:border-0 hover:bg-mist/60"
-                >
-                  <td className="px-5 py-3.5 font-mono text-xs text-muted">
-                    {payment.id.slice(0, 8)}
-                  </td>
-                  <td className="px-5 py-3.5 font-mono text-xs text-muted">
-                    {payment.orderId}
-                  </td>
-                  <td className="px-5 py-3.5 text-ink">
-                    {payment.email || "Guest"}
-                  </td>
-                  <td className="px-5 py-3.5 text-muted">
-                    <p className="max-w-[220px] truncate">
-                      {deliverySummary(payment)}
-                    </p>
-                  </td>
-                  <td className="px-5 py-3.5 text-muted">
-                    <p className="max-w-[220px] truncate">
-                      {itemsSummary(payment.items)}
-                    </p>
-                  </td>
-                  <td className="px-5 py-3.5 text-muted">
-                    {paymentMethodLabel(payment.method)}
-                  </td>
-                  <td className="px-5 py-3.5 text-right font-bold text-ink">
-                    {currency(payment.amount)}
-                  </td>
-                  <td className="px-5 py-3.5 text-xs text-muted">
-                    {formatDate(payment.createdAt)}
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        StatusTone[payment.status] || "bg-mist text-muted"
-                      }`}
-                    >
-                      {payment.status}
-                    </span>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </section>
+      }
+      columns={[
+        {
+          key: "payment",
+          header: "Payment",
+          render: (payment) => (
+            <span className="font-mono text-xs text-muted">
+              {payment.id.slice(0, 8)}
+            </span>
+          ),
+        },
+        {
+          key: "order",
+          header: "Order",
+          className: "hidden 2xl:table-cell",
+          render: (payment) => (
+            <span className="font-mono text-xs text-muted">
+              {payment.orderId}
+            </span>
+          ),
+        },
+        {
+          key: "customer",
+          header: "Customer",
+          render: (payment) => (
+            <span className="block max-w-52 truncate">
+              {payment.email || "Guest"}
+            </span>
+          ),
+        },
+        {
+          key: "shipTo",
+          header: "Ship To",
+          className: "hidden 2xl:table-cell",
+          render: (payment) => (
+            <p className="max-w-52 truncate text-muted">
+              {deliverySummary(payment)}
+            </p>
+          ),
+        },
+        {
+          key: "product",
+          header: "Product",
+          className: "hidden 2xl:table-cell",
+          render: (payment) => (
+            <p className="max-w-52 truncate text-muted">
+              {itemsSummary(payment.items)}
+            </p>
+          ),
+        },
+        {
+          key: "method",
+          header: "Method",
+          className: "hidden xl:table-cell",
+          render: (payment) => (
+            <span className="whitespace-nowrap text-muted">
+              {paymentMethodLabel(payment.method)}
+            </span>
+          ),
+        },
+        {
+          key: "amount",
+          header: "Amount",
+          align: "right",
+          render: (payment) => (
+            <span className="whitespace-nowrap font-semibold text-ink">
+              {currency(payment.amount)}
+            </span>
+          ),
+        },
+        {
+          key: "date",
+          header: "Date",
+          className: "hidden xl:table-cell",
+          render: (payment) => (
+            <span className="whitespace-nowrap text-xs text-muted">
+              {formatDate(payment.createdAt)}
+            </span>
+          ),
+        },
+        {
+          key: "status",
+          header: "Status",
+          render: (payment) => (
+            <StatusBadge
+              className={StatusTone[payment.status] || "bg-mist text-muted"}
+            >
+              {payment.status}
+            </StatusBadge>
+          ),
+        },
+      ]}
+      renderMobileItem={(payment) => (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-ink">
+                {payment.email || "Guest"}
+              </p>
+              <p className="mt-0.5 font-mono text-[11px] text-muted">
+                {payment.id.slice(0, 8)} · {payment.orderId}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <span className="font-semibold text-ink">
+                {currency(payment.amount)}
+              </span>
+              <StatusBadge
+                className={StatusTone[payment.status] || "bg-mist text-muted"}
+              >
+                {payment.status}
+              </StatusBadge>
+            </div>
+          </div>
+          <dl className="grid grid-cols-1 gap-1.5 border-t border-line pt-3 text-xs">
+            <div className="flex gap-2">
+              <dt className="w-16 shrink-0 text-faint">Method</dt>
+              <dd className="min-w-0 text-muted">
+                {paymentMethodLabel(payment.method)}
+              </dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="w-16 shrink-0 text-faint">Date</dt>
+              <dd className="min-w-0 text-muted">
+                {formatDate(payment.createdAt)}
+              </dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="w-16 shrink-0 text-faint">Ship to</dt>
+              <dd className="min-w-0 text-muted">
+                {deliverySummary(payment)}
+              </dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="w-16 shrink-0 text-faint">Product</dt>
+              <dd className="min-w-0 text-muted">
+                {itemsSummary(payment.items)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
+      minHeightClass=""
+    />
   );
 };
 

@@ -1,4 +1,3 @@
-import React from "react";
 import { createRoot } from "react-dom/client";
 import ProductViewer3D from "./src/Components/Product3D/ProductViewer3D.jsx";
 import "./src/index.css";

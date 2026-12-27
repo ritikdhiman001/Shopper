@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist', 'public/draco'] },
+  { ignores: ['dist', 'dist-browsertest', 'public/draco'] },
   {
     files: ['**/*.{js,jsx,mjs}'],
     languageOptions: {
