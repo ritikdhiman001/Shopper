@@ -13,6 +13,7 @@ import { PassThrough } from "node:stream";
 import {
   isFetchableModelUrl,
   isPrivateHost,
+  isStreamableModelUrl,
   validateModelUrl,
 } from "../src/lib/modelUploads.js";
 import {
@@ -157,6 +158,28 @@ describe("isFetchableModelUrl", () => {
     assert.equal(isFetchableModelUrl("https://cdn.example.com/a.obj"), false);
     assert.equal(isFetchableModelUrl("not a url"), false);
     assert.equal(isFetchableModelUrl(""), false);
+  });
+});
+
+describe("isStreamableModelUrl", () => {
+  it("accepts a stored link without a file extension", () => {
+    // Cloudinary keeps a `raw` upload under the name it picks, and a valid
+    // GLB can be stored as `.../Products/Models/file_lgcckf` with no `.glb`.
+    assert.equal(
+      isStreamableModelUrl(
+        "https://res.cloudinary.com/demo/raw/upload/v1/Products/Models/file_lgcckf",
+      ),
+      true,
+    );
+    assert.equal(isStreamableModelUrl("https://cdn.example.com/a.glb"), true);
+  });
+
+  it("still rejects private hosts and other protocols", () => {
+    assert.equal(isStreamableModelUrl("http://127.0.0.1/file"), false);
+    assert.equal(isStreamableModelUrl("http://localhost/file"), false);
+    assert.equal(isStreamableModelUrl("file:///etc/passwd"), false);
+    assert.equal(isStreamableModelUrl("not a url"), false);
+    assert.equal(isStreamableModelUrl(""), false);
   });
 });
 

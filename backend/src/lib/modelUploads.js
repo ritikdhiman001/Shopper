@@ -219,17 +219,20 @@ export const isPrivateHost = (hostname) => {
 };
 
 /**
- * True when a URL may be fetched by the server.
+ * True when the server may relay bytes from this URL.
  *
- * Combines the protocol and extension rules with the private-address check.
- * It is used both when an admin saves a link and again before the streaming
- * endpoint follows a redirect, so a link that changes its target after it
- * was saved is refused as well.
+ * The file extension is deliberately not part of this check. Cloudinary stores
+ * a `raw` upload under the name Cloudinary picks, and it does not always keep
+ * the extension: a valid GLB can be stored as `Products/Models/file_lgcckf`
+ * with no `.glb` at the end. The bytes were already verified as glTF when the
+ * admin uploaded the file, so the name says nothing about whether it is safe
+ * to fetch. Only the protocol and the host matter here — this is the SSRF
+ * guard used before the API follows a stored URL or a redirect.
  *
  * @param {unknown} value
  * @returns {boolean}
  */
-export const isFetchableModelUrl = (value) => {
+export const isStreamableModelUrl = (value) => {
   let url;
   try {
     url = new URL(String(value ?? "").trim());
@@ -237,8 +240,28 @@ export const isFetchableModelUrl = (value) => {
     return false;
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return false;
-  if (isPrivateHost(url.hostname)) return false;
-  return isSupportedModelName(url.pathname);
+  return !isPrivateHost(url.hostname);
+};
+
+/**
+ * True when a URL may be fetched by the server.
+ *
+ * Combines the protocol and extension rules with the private-address check.
+ * It is used when an admin types a link by hand, where the extension is the
+ * only hint that the target is a model; the streaming endpoint uses the
+ * extension-free `isStreamableModelUrl` instead, because a stored file may
+ * have lost its extension on the storage provider.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export const isFetchableModelUrl = (value) => {
+  if (!isStreamableModelUrl(value)) return false;
+  try {
+    return isSupportedModelName(new URL(String(value).trim()).pathname);
+  } catch {
+    return false;
+  }
 };
 
 /**

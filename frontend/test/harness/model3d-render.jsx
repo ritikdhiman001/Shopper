@@ -11,9 +11,11 @@ import { renderToString } from "react-dom/server";
 
 import {
   MODEL_EXTENSIONS,
+  describeModelError,
   has3dModel,
   isCompactDevice,
   isSupportedModelUrl,
+  modelErrorStatus,
   modelExtension,
   modelStreamPath,
   modelStreamUrl,
@@ -77,6 +79,37 @@ check("the model is streamed through the API", () => {
 check("compact devices are detected", () => {
   assert(isCompactDevice(375), "phone");
   assert(!isCompactDevice(1440), "desktop");
+});
+
+check("a 502 is reported as an unavailable service, not a vague message", () => {
+  const httpError = new Error("fetch responded with 502");
+  httpError.response = { status: 502 };
+  const described = describeModelError(httpError);
+  assertEqual(described.status, 502, "status");
+  assert(described.title.includes("unavailable"), "title names the service");
+  assert(described.detail.includes("HTTP 502"), "detail keeps the status");
+  assert(described.detail.includes("photographs"), "detail points at the fallback");
+});
+
+check("a 404 is reported as a missing model", () => {
+  const described = describeModelError({ status: 404 });
+  assertEqual(described.status, 404, "status");
+  assert(described.title.toLowerCase().includes("no longer"), "title");
+});
+
+check("a WebGL failure is named", () => {
+  const described = describeModelError({ code: "MODEL_WEBGL_UNAVAILABLE" });
+  assert(described.detail.includes("WebGL"), "the cause is named");
+});
+
+check("an unknown failure still shows its own message", () => {
+  const described = describeModelError(new Error("something odd happened"));
+  assert(described.detail.includes("something odd happened"), "raw message kept");
+});
+
+check("the status reader prefers the response", () => {
+  assertEqual(modelErrorStatus({ response: { status: 503 } }), 503, "response");
+  assertEqual(modelErrorStatus({}), 0, "no status");
 });
 
 const render = (product) =>

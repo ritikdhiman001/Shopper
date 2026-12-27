@@ -93,6 +93,94 @@ export const modelStreamUrl = (productId) =>
   `${API_BASE}${modelStreamPath(productId)}`;
 
 /**
+ * The HTTP status behind a loader failure, when there is one.
+ *
+ * three.js raises an `HttpError` that carries the failed `Response`, so both
+ * shapes are read. A problem before the request (no WebGL, a dropped socket)
+ * has no status and reports `0`.
+ *
+ * @param {unknown} error
+ * @returns {number}
+ */
+export const modelErrorStatus = (error) => {
+  const direct = Number(error?.status);
+  if (Number.isFinite(direct) && direct >= 400) return direct;
+  const fromResponse = Number(error?.response?.status);
+  if (Number.isFinite(fromResponse) && fromResponse >= 400) return fromResponse;
+  return 0;
+};
+
+/**
+ * Turns a viewer failure into something a shopper can understand.
+ *
+ * The real cause is kept — the HTTP status and the loader's own message — so a
+ * failure is diagnosable instead of being hidden behind one vague sentence.
+ * The detail always points at the photographs, which show the same product.
+ *
+ * @param {unknown} error
+ * @returns {{ title: string, detail: string, status: number }}
+ */
+export const describeModelError = (error) => {
+  const raw = String(error?.message || "").trim();
+  const status = modelErrorStatus(error);
+  const photo = "The photographs show the same product.";
+
+  if (error?.code === "MODEL_WEBGL_UNAVAILABLE") {
+    return {
+      title: "This device cannot display 3D",
+      detail: `WebGL is not available in this browser or was blocked by the graphics driver. ${photo}`,
+      status,
+    };
+  }
+
+  if (status === 404) {
+    return {
+      title: "This 3D model is no longer available",
+      detail: `The product's 3D file could not be found on the server (HTTP 404). ${photo}`,
+      status,
+    };
+  }
+
+  if (status >= 500) {
+    return {
+      title: "The 3D model service is unavailable",
+      detail: `The server could not load the model (HTTP ${status}). ${photo}`,
+      status,
+    };
+  }
+
+  if (status >= 400) {
+    return {
+      title: "The 3D model could not be loaded",
+      detail: `The server refused the model (HTTP ${status}). ${photo}`,
+      status,
+    };
+  }
+
+  if (/parse|json|unexpected|magic|invalid|header|gltf/i.test(raw)) {
+    return {
+      title: "The 3D model file is damaged",
+      detail: `The file could not be read as a 3D model${raw ? `: ${raw}` : ""}. ${photo}`,
+      status,
+    };
+  }
+
+  if (/fetch|network|connection|load|timeout/i.test(raw)) {
+    return {
+      title: "The 3D model could not be downloaded",
+      detail: `The connection dropped while the file was loading${raw ? `: ${raw}` : ""}. ${photo}`,
+      status,
+    };
+  }
+
+  return {
+    title: "The 3D model could not be shown",
+    detail: `${raw || "The file could not be opened on this device."} ${photo}`,
+    status,
+  };
+};
+
+/**
  * True when the device is a phone or a small tablet.
  *
  * The viewer renders fewer pixels and skips the expensive shadows on those

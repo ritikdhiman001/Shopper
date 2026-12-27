@@ -9,7 +9,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { isCompactDevice } from "../../lib/model3d";
+import { describeModelError, isCompactDevice } from "../../lib/model3d";
 import { createThreeViewer } from "./threeViewer";
 
 /**
@@ -157,6 +157,8 @@ const ProductViewer3D = ({
     }
   }, []);
 
+  const failure = failed ? describeModelError(failed) : null;
+
   return (
     <div
       ref={containerRef}
@@ -170,16 +172,13 @@ const ProductViewer3D = ({
 
       {!ready && !failed ? <LoadingOverlay progress={progress} /> : null}
 
-      {failed ? (
+      {failure ? (
         <div className="absolute inset-0 z-20 grid place-items-center bg-surface/85 p-6 text-center backdrop-blur-sm">
-          <div className="flex max-w-xs flex-col items-center gap-2">
+          <div className="flex max-w-sm flex-col items-center gap-2">
             <p className="font-display text-base font-semibold text-ink">
-              The 3D model could not be shown
+              {failure.title}
             </p>
-            <p className="text-sm text-muted">
-              The file may be too heavy for this device, or the connection
-              dropped. The photographs show the same product.
-            </p>
+            <p className="text-sm text-muted">{failure.detail}</p>
           </div>
         </div>
       ) : null}

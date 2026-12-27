@@ -233,6 +233,13 @@ describe("modelContentType", () => {
   it("falls back to a binary type", () => {
     assert.equal(modelContentType("https://cdn.example.com/a"), "application/octet-stream");
   });
+
+  it("uses the caller's fallback for an extensionless stored URL", () => {
+    assert.equal(
+      modelContentType("https://cdn.example.com/raw/upload/file_lgcckf", "model/gltf-binary"),
+      "model/gltf-binary",
+    );
+  });
 });
 
 describe("createModelStreamHandler", () => {
@@ -323,6 +330,39 @@ describe("createModelStreamHandler", () => {
     assert.equal(res.headers["x-content-type-options"], "nosniff");
     assert.ok(res.headers["cache-control"]);
 
+    const streamed = Buffer.concat(res.chunks);
+    assert.equal(streamed.toString("latin1", 0, 4), "glTF");
+  });
+
+  it("streams a stored model whose URL has no extension", async () => {
+    // This is the shape Cloudinary returns for a `raw` upload, and the shape
+    // that used to be refused with a 502 before the extension rule was lifted
+    // from the fetch path.
+    const bytes = glbBytes();
+    const handler = createModelStreamHandler({
+      lookupProduct: async () => ({
+        id: "p1",
+        model3dUrl:
+          "https://res.cloudinary.com/demo/raw/upload/v1/Products/Models/file_lgcckf",
+      }),
+      fetchImpl: async () => ({
+        ok: true,
+        headers: new Map([["content-length", String(bytes.length)]]),
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(bytes));
+            controller.close();
+          },
+        }),
+      }),
+    });
+
+    const res = fakeResponse();
+    await handler(fakeRequest("p1"), res);
+    await drain();
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers["content-type"], "model/gltf-binary");
     const streamed = Buffer.concat(res.chunks);
     assert.equal(streamed.toString("latin1", 0, 4), "glTF");
   });

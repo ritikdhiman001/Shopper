@@ -10,7 +10,7 @@
 import { Readable } from "node:stream";
 import prisma from "../../../PrismaClient.js";
 import {
-  isFetchableModelUrl,
+  isStreamableModelUrl,
   modelExtension,
 } from "../../lib/modelUploads.js";
 
@@ -29,12 +29,18 @@ const CONTENT_TYPES = {
 /**
  * The content type for a model URL.
  *
+ * A stored Cloudinary `raw` URL may have no extension at all, so the caller
+ * supplies what the file really is. Uploads are validated as glTF before they
+ * are stored, and the viewer opens `.glb`, so an extensionless stream is
+ * served as a binary glTF rather than the vague `application/octet-stream`.
+ *
  * @param {string} url
+ * @param {string} [fallback]
  * @returns {string}
  */
-export const modelContentType = (url) => {
+export const modelContentType = (url, fallback = "application/octet-stream") => {
   const extension = modelExtension(String(url || "").split("?")[0]);
-  return CONTENT_TYPES[extension] || "application/octet-stream";
+  return CONTENT_TYPES[extension] || fallback;
 };
 
 /**
@@ -48,10 +54,11 @@ export const modelContentType = (url) => {
 const fetchModel = async (url, { fetchImpl, signal }) => {
   // Redirects are followed here rather than by `fetch`, so every hop is
   // checked: a stored link (or a compromised host) cannot point the server
-  // at an internal address.
+  // at an internal address. The extension is not checked — a stored Cloudinary
+  // `raw` URL often has none, and the bytes were validated at upload time.
   let target = url;
   for (let hop = 0; hop <= MAX_MODEL_REDIRECTS; hop += 1) {
-    if (!isFetchableModelUrl(target)) return null;
+    if (!isStreamableModelUrl(target)) return null;
     const response = await fetchImpl(target, { signal, redirect: "manual" });
     const status = Number(response.status ?? 200);
     if (status < 300 || status >= 400) return response;
@@ -113,7 +120,10 @@ export const createModelStreamHandler = ({
     }
 
     res.status(200);
-    res.setHeader("Content-Type", modelContentType(product.model3dUrl));
+    res.setHeader(
+      "Content-Type",
+      modelContentType(product.model3dUrl, "model/gltf-binary"),
+    );
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
 

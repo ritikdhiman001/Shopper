@@ -111,12 +111,30 @@ export const createThreeViewer = ({
   onError,
   onReady,
 }) => {
-  const renderer = new WebGLRenderer({
-    canvas,
-    antialias: !compact,
-    alpha: true,
-    powerPreference: "high-performance",
-  });
+  let renderer;
+  try {
+    renderer = new WebGLRenderer({
+      canvas,
+      antialias: !compact,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+  } catch (cause) {
+    // No WebGL (an old device, a blocked driver, a reduced browser): report
+    // it as a real cause instead of letting the constructor throw into React.
+    const error = new Error("WebGL is not available on this device");
+    error.code = "MODEL_WEBGL_UNAVAILABLE";
+    error.cause = cause;
+    onError?.(error);
+    const noop = () => {};
+    return {
+      setAutoRotate: noop,
+      setVisible: noop,
+      zoom: noop,
+      reset: noop,
+      dispose: noop,
+    };
+  }
   renderer.setPixelRatio(
     Math.min(globalThis.devicePixelRatio || 1, compact ? 1.5 : 2),
   );
