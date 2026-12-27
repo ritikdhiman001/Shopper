@@ -4574,6 +4574,7 @@ export namespace Prisma {
     description: string | null
     image: string | null
     model3dUrl: string | null
+    model3dPublicId: string | null
     category: $Enums.Category | null
     createdAt: Date | null
   }
@@ -4586,6 +4587,7 @@ export namespace Prisma {
     description: string | null
     image: string | null
     model3dUrl: string | null
+    model3dPublicId: string | null
     category: $Enums.Category | null
     createdAt: Date | null
   }
@@ -4598,6 +4600,8 @@ export namespace Prisma {
     description: number
     image: number
     model3dUrl: number
+    model3dPublicId: number
+    sizes: number
     category: number
     createdAt: number
     _all: number
@@ -4622,6 +4626,7 @@ export namespace Prisma {
     description?: true
     image?: true
     model3dUrl?: true
+    model3dPublicId?: true
     category?: true
     createdAt?: true
   }
@@ -4634,6 +4639,7 @@ export namespace Prisma {
     description?: true
     image?: true
     model3dUrl?: true
+    model3dPublicId?: true
     category?: true
     createdAt?: true
   }
@@ -4646,6 +4652,8 @@ export namespace Prisma {
     description?: true
     image?: true
     model3dUrl?: true
+    model3dPublicId?: true
+    sizes?: true
     category?: true
     createdAt?: true
     _all?: true
@@ -4745,6 +4753,8 @@ export namespace Prisma {
     description: string
     image: string
     model3dUrl: string | null
+    model3dPublicId: string | null
+    sizes: string[]
     category: $Enums.Category
     createdAt: Date
     _count: ClothesCountAggregateOutputType | null
@@ -4776,6 +4786,8 @@ export namespace Prisma {
     description?: boolean
     image?: boolean
     model3dUrl?: boolean
+    model3dPublicId?: boolean
+    sizes?: boolean
     category?: boolean
     createdAt?: boolean
     reviews?: boolean | Clothes$reviewsArgs<ExtArgs>
@@ -4790,6 +4802,8 @@ export namespace Prisma {
     description?: boolean
     image?: boolean
     model3dUrl?: boolean
+    model3dPublicId?: boolean
+    sizes?: boolean
     category?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["clothes"]>
@@ -4802,6 +4816,8 @@ export namespace Prisma {
     description?: boolean
     image?: boolean
     model3dUrl?: boolean
+    model3dPublicId?: boolean
+    sizes?: boolean
     category?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["clothes"]>
@@ -4814,11 +4830,13 @@ export namespace Prisma {
     description?: boolean
     image?: boolean
     model3dUrl?: boolean
+    model3dPublicId?: boolean
+    sizes?: boolean
     category?: boolean
     createdAt?: boolean
   }
 
-  export type ClothesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "price" | "discountPrice" | "description" | "image" | "model3dUrl" | "category" | "createdAt", ExtArgs["result"]["clothes"]>
+  export type ClothesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "price" | "discountPrice" | "description" | "image" | "model3dUrl" | "model3dPublicId" | "sizes" | "category" | "createdAt", ExtArgs["result"]["clothes"]>
   export type ClothesInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     reviews?: boolean | Clothes$reviewsArgs<ExtArgs>
     _count?: boolean | ClothesCountOutputTypeDefaultArgs<ExtArgs>
@@ -4843,6 +4861,15 @@ export namespace Prisma {
        * When it is empty the storefront keeps showing the product image.
        */
       model3dUrl: string | null
+      /**
+       * The Cloudinary id of the stored model. Cloudinary removes a file by its
+       * id, not by its URL, so the id is kept next to the URL.
+       */
+      model3dPublicId: string | null
+      /**
+       * The sizes the product comes in, e.g. `["S", "M", "L"]`.
+       */
+      sizes: string[]
       category: $Enums.Category
       createdAt: Date
     }, ExtArgs["result"]["clothes"]>
@@ -5276,6 +5303,8 @@ export namespace Prisma {
     readonly description: FieldRef<"Clothes", 'String'>
     readonly image: FieldRef<"Clothes", 'String'>
     readonly model3dUrl: FieldRef<"Clothes", 'String'>
+    readonly model3dPublicId: FieldRef<"Clothes", 'String'>
+    readonly sizes: FieldRef<"Clothes", 'String[]'>
     readonly category: FieldRef<"Clothes", 'Category'>
     readonly createdAt: FieldRef<"Clothes", 'DateTime'>
   }
@@ -17311,6 +17340,8 @@ export namespace Prisma {
     description: 'description',
     image: 'image',
     model3dUrl: 'model3dUrl',
+    model3dPublicId: 'model3dPublicId',
+    sizes: 'sizes',
     category: 'category',
     createdAt: 'createdAt'
   };
@@ -17897,6 +17928,8 @@ export namespace Prisma {
     description?: StringFilter<"Clothes"> | string
     image?: StringFilter<"Clothes"> | string
     model3dUrl?: StringNullableFilter<"Clothes"> | string | null
+    model3dPublicId?: StringNullableFilter<"Clothes"> | string | null
+    sizes?: StringNullableListFilter<"Clothes">
     category?: EnumCategoryFilter<"Clothes"> | $Enums.Category
     createdAt?: DateTimeFilter<"Clothes"> | Date | string
     reviews?: ReviewListRelationFilter
@@ -17910,6 +17943,8 @@ export namespace Prisma {
     description?: SortOrder
     image?: SortOrder
     model3dUrl?: SortOrderInput | SortOrder
+    model3dPublicId?: SortOrderInput | SortOrder
+    sizes?: SortOrder
     category?: SortOrder
     createdAt?: SortOrder
     reviews?: ReviewOrderByRelationAggregateInput
@@ -17926,6 +17961,8 @@ export namespace Prisma {
     description?: StringFilter<"Clothes"> | string
     image?: StringFilter<"Clothes"> | string
     model3dUrl?: StringNullableFilter<"Clothes"> | string | null
+    model3dPublicId?: StringNullableFilter<"Clothes"> | string | null
+    sizes?: StringNullableListFilter<"Clothes">
     category?: EnumCategoryFilter<"Clothes"> | $Enums.Category
     createdAt?: DateTimeFilter<"Clothes"> | Date | string
     reviews?: ReviewListRelationFilter
@@ -17939,6 +17976,8 @@ export namespace Prisma {
     description?: SortOrder
     image?: SortOrder
     model3dUrl?: SortOrderInput | SortOrder
+    model3dPublicId?: SortOrderInput | SortOrder
+    sizes?: SortOrder
     category?: SortOrder
     createdAt?: SortOrder
     _count?: ClothesCountOrderByAggregateInput
@@ -17959,6 +17998,8 @@ export namespace Prisma {
     description?: StringWithAggregatesFilter<"Clothes"> | string
     image?: StringWithAggregatesFilter<"Clothes"> | string
     model3dUrl?: StringNullableWithAggregatesFilter<"Clothes"> | string | null
+    model3dPublicId?: StringNullableWithAggregatesFilter<"Clothes"> | string | null
+    sizes?: StringNullableListFilter<"Clothes">
     category?: EnumCategoryWithAggregatesFilter<"Clothes"> | $Enums.Category
     createdAt?: DateTimeWithAggregatesFilter<"Clothes"> | Date | string
   }
@@ -19085,6 +19126,8 @@ export namespace Prisma {
     description: string
     image: string
     model3dUrl?: string | null
+    model3dPublicId?: string | null
+    sizes?: ClothesCreatesizesInput | string[]
     category: $Enums.Category
     createdAt?: Date | string
     reviews?: ReviewCreateNestedManyWithoutProductInput
@@ -19098,6 +19141,8 @@ export namespace Prisma {
     description: string
     image: string
     model3dUrl?: string | null
+    model3dPublicId?: string | null
+    sizes?: ClothesCreatesizesInput | string[]
     category: $Enums.Category
     createdAt?: Date | string
     reviews?: ReviewUncheckedCreateNestedManyWithoutProductInput
@@ -19111,6 +19156,8 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    model3dPublicId?: NullableStringFieldUpdateOperationsInput | string | null
+    sizes?: ClothesUpdatesizesInput | string[]
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     reviews?: ReviewUpdateManyWithoutProductNestedInput
@@ -19124,6 +19171,8 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    model3dPublicId?: NullableStringFieldUpdateOperationsInput | string | null
+    sizes?: ClothesUpdatesizesInput | string[]
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     reviews?: ReviewUncheckedUpdateManyWithoutProductNestedInput
@@ -19137,6 +19186,8 @@ export namespace Prisma {
     description: string
     image: string
     model3dUrl?: string | null
+    model3dPublicId?: string | null
+    sizes?: ClothesCreatesizesInput | string[]
     category: $Enums.Category
     createdAt?: Date | string
   }
@@ -19149,6 +19200,8 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    model3dPublicId?: NullableStringFieldUpdateOperationsInput | string | null
+    sizes?: ClothesUpdatesizesInput | string[]
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -19161,6 +19214,8 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    model3dPublicId?: NullableStringFieldUpdateOperationsInput | string | null
+    sizes?: ClothesUpdatesizesInput | string[]
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -20456,6 +20511,14 @@ export namespace Prisma {
     not?: NestedFloatFilter<$PrismaModel> | number
   }
 
+  export type StringNullableListFilter<$PrismaModel = never> = {
+    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    has?: string | StringFieldRefInput<$PrismaModel> | null
+    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
+    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
   export type EnumCategoryFilter<$PrismaModel = never> = {
     equals?: $Enums.Category | EnumCategoryFieldRefInput<$PrismaModel>
     in?: $Enums.Category[] | ListEnumCategoryFieldRefInput<$PrismaModel>
@@ -20471,6 +20534,8 @@ export namespace Prisma {
     description?: SortOrder
     image?: SortOrder
     model3dUrl?: SortOrder
+    model3dPublicId?: SortOrder
+    sizes?: SortOrder
     category?: SortOrder
     createdAt?: SortOrder
   }
@@ -20488,6 +20553,7 @@ export namespace Prisma {
     description?: SortOrder
     image?: SortOrder
     model3dUrl?: SortOrder
+    model3dPublicId?: SortOrder
     category?: SortOrder
     createdAt?: SortOrder
   }
@@ -20500,6 +20566,7 @@ export namespace Prisma {
     description?: SortOrder
     image?: SortOrder
     model3dUrl?: SortOrder
+    model3dPublicId?: SortOrder
     category?: SortOrder
     createdAt?: SortOrder
   }
@@ -21207,14 +21274,6 @@ export namespace Prisma {
     createdAt?: SortOrder
   }
 
-  export type StringNullableListFilter<$PrismaModel = never> = {
-    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    has?: string | StringFieldRefInput<$PrismaModel> | null
-    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
-    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
-    isEmpty?: boolean
-  }
-
   export type EnumReviewStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.ReviewStatus | EnumReviewStatusFieldRefInput<$PrismaModel>
     in?: $Enums.ReviewStatus[] | ListEnumReviewStatusFieldRefInput<$PrismaModel>
@@ -21405,6 +21464,10 @@ export namespace Prisma {
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutAddressesInput, UserUpdateWithoutAddressesInput>, UserUncheckedUpdateWithoutAddressesInput>
   }
 
+  export type ClothesCreatesizesInput = {
+    set: string[]
+  }
+
   export type ReviewCreateNestedManyWithoutProductInput = {
     create?: XOR<ReviewCreateWithoutProductInput, ReviewUncheckedCreateWithoutProductInput> | ReviewCreateWithoutProductInput[] | ReviewUncheckedCreateWithoutProductInput[]
     connectOrCreate?: ReviewCreateOrConnectWithoutProductInput | ReviewCreateOrConnectWithoutProductInput[]
@@ -21425,6 +21488,11 @@ export namespace Prisma {
     decrement?: number
     multiply?: number
     divide?: number
+  }
+
+  export type ClothesUpdatesizesInput = {
+    set?: string[]
+    push?: string | string[]
   }
 
   export type EnumCategoryFieldUpdateOperationsInput = {
@@ -22932,6 +23000,8 @@ export namespace Prisma {
     description: string
     image: string
     model3dUrl?: string | null
+    model3dPublicId?: string | null
+    sizes?: ClothesCreatesizesInput | string[]
     category: $Enums.Category
     createdAt?: Date | string
   }
@@ -22944,6 +23014,8 @@ export namespace Prisma {
     description: string
     image: string
     model3dUrl?: string | null
+    model3dPublicId?: string | null
+    sizes?: ClothesCreatesizesInput | string[]
     category: $Enums.Category
     createdAt?: Date | string
   }
@@ -23011,6 +23083,8 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    model3dPublicId?: NullableStringFieldUpdateOperationsInput | string | null
+    sizes?: ClothesUpdatesizesInput | string[]
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -23023,6 +23097,8 @@ export namespace Prisma {
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
     model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    model3dPublicId?: NullableStringFieldUpdateOperationsInput | string | null
+    sizes?: ClothesUpdatesizesInput | string[]
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

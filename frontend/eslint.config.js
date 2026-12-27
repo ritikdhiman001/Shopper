@@ -37,12 +37,10 @@ export default [
     },
   },
   {
-    // The 3D viewer is written against React Three Fiber, which renders
-    // three.js objects (`<primitive>`, `<directionalLight>`, …) instead of
-    // DOM elements. The DOM-flavoured rules do not know those names.
-    files: ['src/Components/Product3D/**/*.jsx'],
-    rules: {
-      'react/no-unknown-property': 'off',
+    // The build configuration runs in Node.
+    files: ['vite.config.js', 'vite.analyze.config.js'],
+    languageOptions: {
+      globals: { ...globals.node },
     },
   },
   {

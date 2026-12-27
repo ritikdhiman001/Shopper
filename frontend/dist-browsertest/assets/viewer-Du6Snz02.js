@@ -1,0 +1,1 @@
+import{H as t,j as e}from"./model3d-CnlQTKGD.js";import r from"./ProductViewer3D-DteMR35V.js";import"./rotate-ccw-DdTZjFwJ.js";const o=new URLSearchParams(window.location.search).get("url")||"/triangle.glb";t.createRoot(document.getElementById("root")).render(e.jsx("div",{style:{padding:20},children:e.jsx(r,{url:o,productName:"Test triangle",className:"aspect-[4/5] w-full"})}));
