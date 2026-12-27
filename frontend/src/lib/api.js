@@ -4,7 +4,9 @@
 // traffic to a production backend.
 const RAW_BASE = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
-export const API_BASE = RAW_BASE ? `${RAW_BASE}/api` : "/api";
+export const API_BASE = RAW_BASE
+  ? (RAW_BASE.endsWith("/api") ? RAW_BASE : `${RAW_BASE}/api`)
+  : "/api";
 
 if (!RAW_BASE && import.meta.env.DEV) {
   console.warn(
