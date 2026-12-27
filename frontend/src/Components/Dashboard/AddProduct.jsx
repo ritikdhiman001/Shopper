@@ -16,8 +16,6 @@ const EMPTY = {
 
 const labelClass = "text-xs font-semibold uppercase tracking-wide text-muted";
 
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
-
 const AddProduct = ({ onClose, refreshProducts }) => {
   const [formData, setFormData] = useState(EMPTY);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,12 +51,6 @@ const AddProduct = ({ onClose, refreshProducts }) => {
     if (discountPrice > price)
       return "Discount price cannot be greater than the original price";
     return null;
-  };
-
-  const toggleSize = (size) => {
-    setSelectedSizes((prev) =>
-      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
-    );
   };
 
   const handleSubmit = async (e) => {

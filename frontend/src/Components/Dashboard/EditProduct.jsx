@@ -8,8 +8,6 @@ import Select from "../UI/Select";
 
 const labelClass = "text-xs font-semibold uppercase tracking-wide text-muted";
 
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
-
 const EditProduct = ({ product, onClose, refreshProducts }) => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -21,6 +19,8 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
     description: "",
     category: "",
   });
+  const [selectedSizes, setSelectedSizes] = useState([]);
+  const [model3d, setModel3d] = useState({ file: null, url: "", remove: false });
 
   useEffect(() => {
     if (product) {
@@ -49,12 +49,6 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       ...formData,
       [e.target.name]: e.target.value,
     });
-  };
-
-  const toggleSize = (size) => {
-    setSelectedSizes((prev) =>
-      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
-    );
   };
 
   const handleImageChange = (e) => {
@@ -104,6 +98,11 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       if (selectedFile) {
         form.append("image", selectedFile);
       }
+
+      if (model3d.file) form.append("model3d", model3d.file);
+      if (model3d.url) form.append("model3dUrl", model3d.url);
+      if (model3d.remove) form.append("removeModel3d", "true");
+
       await api.putForm(`/clothes/${product.id}`, form, authHeader());
       toast.success("Product updated successfully");
       refreshProducts();
