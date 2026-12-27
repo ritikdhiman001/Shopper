@@ -66,7 +66,7 @@ const Users = () => {
 
       <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         <div className="max-h-[70vh] overflow-auto">
-          <table className="w-full min-w-[720px] text-left">
+          <table className="w-full min-w-180 text-left">
             <thead className="sticky top-0 z-10 bg-mist">
               <tr className="text-[11px] font-bold uppercase tracking-wider text-muted">
                 <th className="px-5 py-4">#</th>

@@ -106,7 +106,6 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       }
       await api.putForm(`/clothes/${product.id}`, form, authHeader());
       toast.success("Product updated successfully");
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
       refreshProducts();
       onClose();
     } catch (error) {
@@ -121,7 +120,7 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
       role="dialog"
       aria-modal="true"
       aria-label="Edit product"
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4"
+      className="fixed inset-0 z-80 flex items-center justify-center p-4"
     >
       <div
         className="absolute inset-0 animate-fade bg-overlay backdrop-blur-sm"
@@ -209,51 +208,6 @@ const EditProduct = ({ product, onClose, refreshProducts }) => {
                 onChange={handleChange}
                 className={fieldClass}
               />
-<<<<<<< HEAD
-            </div>
-          </div>
-
-          <div className="py-1">
-            <label className="text-[16px] font-medium">Category</label>
-            <select
-              name="category"
-              required
-              value={formData.category}
-              onChange={handleChange}
-              className="w-full border border-gray-300 px-4 py-2 rounded-xl outline-none"
-            >
-              <option value="">Select Category</option>
-              <option value="MEN">Men</option>
-              <option value="WOMEN">Women</option>
-              <option value="KIDS">Kids</option>
-            </select>
-          </div>
-
-          <div className="py-1">
-            <label className="text-[16px] font-medium">Available Sizes</label>
-            <div className="flex flex-wrap gap-2 mt-1.5">
-              {SIZES.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => toggleSize(size)}
-                  className={`px-3.5 py-1.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
-                    selectedSizes.includes(size)
-                      ? "bg-black text-white border-black"
-                      : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="py-1">
-            <label className="block text-[16px] font-medium">
-              Product Description
-=======
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
             </label>
           </div>
 

@@ -62,11 +62,11 @@ export const Hero = () => {
     <section className="relative overflow-hidden bg-mist">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-brand/15 blur-[120px] animate-float-slow"
+        className="pointer-events-none absolute -left-32 -top-32 h-105 w-105 rounded-full bg-brand/15 blur-[120px] animate-float-slow"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 right-0 h-[460px] w-[460px] rounded-full bg-ink/10 blur-[130px]"
+        className="pointer-events-none absolute -bottom-40 right-0 h-115 w-115 rounded-full bg-ink/10 blur-[130px]"
       />
 
       <Container className="relative py-14 sm:py-20 lg:py-24">
@@ -141,7 +141,7 @@ export const Hero = () => {
             <div className="relative mx-auto max-w-md lg:max-w-none">
               <div
                 aria-hidden="true"
-                className="absolute inset-8 rounded-[3rem] bg-gradient-to-br from-brand/25 via-transparent to-ink/10 blur-2xl"
+                className="absolute inset-8 rounded-[3rem] bg-linear-to-br from-brand/25 via-transparent to-ink/10 blur-2xl"
               />
               <img
                 src={optimizeImage(HERO_IMAGE, 800)}

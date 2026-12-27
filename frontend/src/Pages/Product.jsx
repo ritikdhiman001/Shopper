@@ -109,7 +109,7 @@ export const Product = () => {
     return (
       <Container className="py-12">
         <div className="grid gap-10 lg:grid-cols-2">
-          <Skeleton className="aspect-[4/5] w-full rounded-3xl" />
+          <Skeleton className="aspect-4/5 w-full rounded-3xl" />
           <div className="flex flex-col gap-4">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-10 w-3/4" />
@@ -187,7 +187,7 @@ export const Product = () => {
                     alt={product.name}
                     width={800}
                     height={1000}
-                    className="aspect-[4/5] w-full object-cover"
+                    className="aspect-4/5 w-full object-cover"
                   />
                   {off > 0 ? (
                     <div className="absolute left-4 top-4">
