@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "react-hot-toast";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronDown, LoaderCircle, Package, Truck } from "lucide-react";
+import { ChevronDown, Download, LoaderCircle, Package, Truck } from "lucide-react";
 import { useShop } from "../Context/ShopState";
 import {
   currency,
@@ -8,7 +9,7 @@ import {
   paymentMethodLabel,
   statusMeta,
 } from "../lib/format";
-import { getMyOrders } from "../lib/api";
+import { downloadOrderInvoice, getMyOrders } from "../lib/api";
 import { Button, Container, EmptyState } from "../Components/UI/Primitives";
 import Collapse from "../Components/UI/Collapse";
 import OrderTracking from "../Components/Orders/OrderTracking";
@@ -31,6 +32,7 @@ const Orders = () => {
   // the orders kept in this browser, so checkout still works without an
   // account.
   const [serverOrders, setServerOrders] = useState(null);
+  const [downloadingId, setDownloadingId] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -206,6 +208,40 @@ const Orders = () => {
                       <Truck size={15} className="text-brand-text" /> Track order
                     </button>
                   ) : null}
+                  <button
+                    type="button"
+                    disabled={downloadingId === order.id}
+                    onClick={async () => {
+                      setDownloadingId(order.id);
+                      try {
+                        const blob = await downloadOrderInvoice(order.id);
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `Invoice-${order.orderNumber || order.id}.pdf`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 0);
+                      } catch (err) {
+                        console.error("Invoice download failed:", err);
+                        toast.error("Could not download invoice");
+                      } finally {
+                        setDownloadingId("");
+                      }
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {downloadingId === order.id ? (
+                      <>
+                        <LoaderCircle size={15} className="animate-spin" /> Downloading…
+                      </>
+                    ) : (
+                      <>
+                        <Download size={15} className="text-brand-text" /> Download Invoice
+                      </>
+                    )}
+                  </button>
                   <button
                     type="button"
                     onClick={toggle}

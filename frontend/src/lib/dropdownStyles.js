@@ -66,7 +66,7 @@ export const DROPDOWN_SEARCH_CLASS =
  * outline stays legible in both themes.
  */
 export const DROPDOWN_TRIGGER_CLASS =
-  "flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-ink outline-none transition-shadow duration-200 ease-out focus-visible:outline-none motion-reduce:transition-none disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint";
+  "flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-left text-sm text-ink outline-none transition-shadow duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 motion-reduce:transition-none disabled:cursor-not-allowed disabled:bg-mist disabled:text-faint";
 
 /**
  * One row inside a menu (the account menu, the notification popover).

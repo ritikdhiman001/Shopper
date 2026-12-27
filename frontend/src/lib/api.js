@@ -267,6 +267,38 @@ export const getMyOrders = (params) =>
 export const getOrder = (id) =>
   api.get(`/orders/${encodeURIComponent(id)}`, authHeader());
 
+/** Download the invoice PDF for an order (customer or admin). */
+export const downloadOrderInvoice = async (id, admin = false) => {
+  const url = admin
+    ? `/admin/orders/${encodeURIComponent(id)}/invoice`
+    : `/orders/${encodeURIComponent(id)}/invoice`;
+
+  const res = await fetch(`${API_BASE}${url}`, {
+    headers: { ...authHeader() },
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    let message = "Invoice download failed";
+    try {
+      const payload = JSON.parse(text);
+      message = payload?.message || payload?.error || message;
+    } catch {
+      if (text?.trim()) message = text.trim();
+    }
+    const error = new Error(message);
+    error.status = res.status;
+    throw error;
+  }
+
+  const blob = await res.blob();
+  if (blob.type && blob.type !== "application/pdf") {
+    throw new Error("The server did not return a PDF invoice.");
+  }
+  return blob;
+};
+
 /** Guest tracking: order number plus the checkout email. */
 export const trackOrder = (orderNumber, email) =>
   api.get(`/orders/track${queryString({ orderNumber, email })}`);

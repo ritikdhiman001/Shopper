@@ -81,6 +81,7 @@ import {
 import {
   getAdminOrder,
   getMyOrder,
+  getOrderInvoice,
   listAdminOrders,
   listMyOrders,
   trackOrder,
@@ -366,6 +367,7 @@ routes.get(
   trackOrder,
 );
 routes.get("/orders/:id", authMiddleware, getMyOrder);
+routes.get("/orders/:id/invoice", authMiddleware, getOrderInvoice);
 
 // Admin order management.
 routes.get(
@@ -381,6 +383,13 @@ routes.get(
   authMiddleware,
   adminMiddleware,
   getAdminOrder,
+);
+routes.get(
+  "/admin/orders/:id/invoice",
+  adminReadLimit,
+  authMiddleware,
+  adminMiddleware,
+  getOrderInvoice,
 );
 routes.put(
   "/admin/orders/:id/status",

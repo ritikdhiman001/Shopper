@@ -73,7 +73,7 @@ export const corsOptions = () => ({
     // non-browser clients (which send no Origin) are unaffected.
     callback(null, isOriginAllowed(origin));
   },
-  credentials: false,
+  credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   maxAge: 600,

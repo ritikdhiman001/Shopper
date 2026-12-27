@@ -1,5 +1,6 @@
 import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
+import PDFKit from "pdfkit";
 import {
   describeOrderEvent,
   isOrderStatus,
@@ -289,6 +290,147 @@ export const updateOrderStatus = async (req, res) => {
  * delivery date. No courier API is called — the admin enters real details.
  * A no-op update does not append a duplicate timeline event.
  */
+export const getOrderInvoice = async (req, res) => {
+  try {
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+      include: { items: true },
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    const isAdmin = req.user?.role === "ADMIN";
+    const isOwner = Boolean(req.user?.id) && order.userId === req.user.id;
+    if (!isAdmin && !isOwner) {
+      return res.status(403).json({ success: false, message: "Not authorized" });
+    }
+
+    const safeNumber = (value) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : 0;
+    };
+    const formatCurrency = (value) => `₹${safeNumber(value).toFixed(2)}`;
+    const invoiceNumber = `INV-${order.orderNumber}`;
+    const safeFilename = String(order.orderNumber || order.id).replace(/[^a-z0-9_-]/gi, "-");
+
+    const doc = new PDFKit({
+      margin: 40,
+      size: "A4",
+      info: { Title: `Invoice ${invoiceNumber}` },
+    });
+    const buffer = await new Promise((resolve, reject) => {
+      const chunks = [];
+      doc.on("data", (chunk) => chunks.push(chunk));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+
+      const pageWidth = doc.page.width - 80;
+      const headerHeight = 60;
+      const drawHeader = () => {
+        doc.fillColor("#ff5a1f").rect(40, 40, pageWidth, headerHeight).fill();
+        doc.fillColor("#fff").font("Helvetica-Bold").fontSize(22).text("Shopper", 60, 52);
+        doc.fontSize(12).text("ORDER INVOICE", 60, 78);
+        doc.font("Helvetica").fontSize(9)
+          .text(`Invoice #${invoiceNumber}`, 40, 52, { width: pageWidth - 20, align: "right" })
+          .text(`Date: ${new Date(order.createdAt).toLocaleDateString()}`, 40, 68, { width: pageWidth - 20, align: "right" });
+      };
+
+      drawHeader();
+      doc.fillColor("#212121").font("Helvetica").fontSize(9);
+      doc.text(`Order ID: ${order.orderNumber || order.id}`, 40, 112);
+      doc.text(`Customer: ${order.customerName || "Guest"}`, 40, 128);
+      doc.text(`Email: ${order.email || "-"}`, 40, 144);
+      doc.text(`Phone: ${order.phone || "-"}`, 40, 160);
+      doc.text(`Billing Address: ${order.address || "-"}`, 40, 176, { width: pageWidth });
+      doc.text(`Shipping Address: ${order.address || "-"}`, 40, 192, { width: pageWidth });
+
+      const tableTop = 220;
+      const rowHeight = 18;
+      const colProduct = 40;
+      const colQty = 320;
+      const colPrice = 360;
+      const colTotal = 460;
+      let rowY = tableTop;
+
+      const drawTableHeader = (y) => {
+        doc.fillColor("#ff5a1f").rect(40, y - 4, pageWidth, 22).fill();
+        doc.fillColor("#fff").font("Helvetica-Bold").fontSize(9);
+        doc.text("Product", colProduct + 6, y, { width: 270 });
+        doc.text("Qty", colQty, y, { width: 35, align: "right" });
+        doc.text("Unit Price", colPrice, y, { width: 95, align: "right" });
+        doc.text("Total", colTotal, y, { width: 55, align: "right" });
+      };
+
+      drawTableHeader(rowY);
+      rowY += 28;
+
+      const items = Array.isArray(order.items) ? order.items : [];
+      items.forEach((item, index) => {
+        if (rowY + rowHeight > doc.page.height - 140) {
+          doc.addPage();
+          drawHeader();
+          rowY = 112;
+          drawTableHeader(rowY);
+          rowY += 28;
+        }
+
+        if (index % 2 === 1) {
+          doc.fillColor("#f5f5f5").rect(40, rowY - 4, pageWidth, rowHeight).fill();
+        }
+        const price = safeNumber(item.price);
+        const quantity = Math.max(1, Math.trunc(safeNumber(item.qty)));
+        const lineTotal = item.lineTotal == null ? price * quantity : safeNumber(item.lineTotal);
+
+        doc.fillColor("#212121").font("Helvetica").fontSize(8);
+        doc.text(String(item.name || "Unknown"), colProduct + 6, rowY, { width: 270, ellipsis: true });
+        doc.text(String(quantity), colQty, rowY, { width: 35, align: "right" });
+        doc.text(formatCurrency(price), colPrice, rowY, { width: 95, align: "right" });
+        doc.text(formatCurrency(lineTotal), colTotal, rowY, { width: 55, align: "right" });
+        rowY += rowHeight;
+      });
+
+      if (!items.length) {
+        doc.fillColor("#666").fontSize(9).text("No items found.", colProduct + 6, rowY);
+        rowY += rowHeight;
+      }
+
+      let summaryY = rowY + 16;
+      if (summaryY > doc.page.height - 120) {
+        doc.addPage();
+        drawHeader();
+        summaryY = 112;
+      }
+
+      doc.fillColor("#212121").font("Helvetica").fontSize(9);
+      doc.text(`Subtotal: ${formatCurrency(order.subtotal)}`, 40, summaryY, { align: "right", width: pageWidth });
+      doc.text(`Discount: -${formatCurrency(order.discount)}`, 40, summaryY + 16, { align: "right", width: pageWidth });
+      doc.text(`Shipping: ${formatCurrency(order.shipping)}`, 40, summaryY + 32, { align: "right", width: pageWidth });
+      doc.font("Helvetica-Bold").fontSize(11)
+        .text(`Grand Total: ${formatCurrency(order.total)}`, 40, summaryY + 52, { align: "right", width: pageWidth });
+
+      const status = String(order.paymentStatus || "PENDING").toUpperCase();
+      doc.fillColor(status === "PAID" ? "#4caf50" : "#ff9800")
+        .font("Helvetica-Bold").fontSize(9)
+        .text(`STATUS: ${status}`, 40, summaryY + 74, { align: "right", width: pageWidth });
+
+      const footerY = doc.page.height - 70;
+      doc.fillColor("#ff5a1f").font("Helvetica-Bold").fontSize(8).text("Shopper", 40, footerY);
+      doc.fillColor("#666").font("Helvetica").text("Thank you for your order!", 40, footerY + 12);
+      doc.text("Please contact us if you have any questions.", 40, footerY + 24);
+      doc.end();
+    });
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="invoice-${safeFilename}.pdf"`);
+    res.setHeader("Content-Length", buffer.length);
+    return res.status(200).send(buffer);
+  } catch (error) {
+    return sendServerError(res, error);
+  }
+};
+
 export const updateOrderShipment = async (req, res) => {
   try {
     const order = await prisma.order.findUnique({

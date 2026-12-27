@@ -2,6 +2,7 @@ import { FIELD_FOCUS_RING } from "../../lib/fieldStyles";
 import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
+  Download,
   LoaderCircle,
   Package,
   PackageSearch,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import {
+  downloadOrderInvoice,
   getAdminOrders,
   handleAdminAuthFailure,
   updateAdminOrderShipment,
@@ -181,6 +183,7 @@ const AdminOrders = () => {
   const [busyId, setBusyId] = useState("");
   const [shipmentBusyId, setShipmentBusyId] = useState("");
   const [openId, setOpenId] = useState("");
+  const [downloadingId, setDownloadingId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -426,6 +429,42 @@ const AdminOrders = () => {
             Deliver to {order.customer?.name || "customer"} — {order.address}
           </p>
         ) : null}
+
+        <div className="mt-3">
+          <button
+            type="button"
+            disabled={downloadingId === order.id}
+            onClick={async () => {
+              setDownloadingId(order.id);
+              try {
+                const blob = await downloadOrderInvoice(order.id, true);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `Invoice-${order.orderNumber || order.id}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+              } catch (err) {
+                toast.error(err?.message || "Could not download invoice");
+              } finally {
+                setDownloadingId("");
+              }
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {downloadingId === order.id ? (
+              <>
+                <LoaderCircle size={15} className="animate-spin" /> Downloading…
+              </>
+            ) : (
+              <>
+                <Download size={15} className="text-brand-text" /> Download Invoice
+              </>
+            )}
+          </button>
+        </div>
 
         <ShipmentEditor
           key={order.id}

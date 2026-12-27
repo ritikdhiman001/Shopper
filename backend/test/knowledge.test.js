@@ -376,11 +376,19 @@ describe("filesystem security", () => {
     await assert.rejects(fs.access(outside));
   });
 
-  it("ignores and refuses symlinks pointing outside the directory", async () => {
+  it("ignores and refuses symlinks pointing outside the directory", async (t) => {
     const root = await makeRoot();
     const outside = path.join(os.tmpdir(), `shopper-secret-${Date.now()}.md`);
     await fs.writeFile(outside, "---\ntitle: Secret\n---\n\nPrivate order data.", "utf8");
-    await fs.symlink(outside, path.join(root, "leak.md"));
+    try {
+      await fs.symlink(outside, path.join(root, "leak.md"));
+    } catch (error) {
+      if (error?.code === "EPERM" || error?.code === "EACCES") {
+        t.skip("Symlink creation is not permitted on this platform");
+        return;
+      }
+      throw error;
+    }
 
     await expectKnowledgeError(readDocument("leak", root), 400);
 

@@ -167,6 +167,49 @@ describe("serialiseOrder", () => {
   });
 });
 
+describe("order invoice", () => {
+  let restore = () => {};
+
+  afterEach(() => {
+    restore();
+    restore = () => {};
+  });
+
+  it("returns a PDF for the order owner", async () => {
+    restore = patchPrisma({
+      order: {
+        findUnique: async () => orderRow(),
+      },
+    });
+
+    const res = await fetch(`${baseUrl}/api/orders/order-1/invoice`, {
+      headers: { Authorization: `Bearer ${tokenFor("user-1")}` },
+    });
+
+    const failureBody = res.status === 200 ? null : await res.json();
+    assert.equal(res.status, 200, failureBody ? JSON.stringify(failureBody) : undefined);
+    assert.equal(res.headers.get("content-type"), "application/pdf");
+    assert.match(res.headers.get("content-disposition") || "", /\.pdf/);
+    const bytes = await res.arrayBuffer();
+    assert.ok(bytes.byteLength > 100);
+    assert.equal(Buffer.from(bytes).subarray(0, 4).toString(), "%PDF");
+  });
+
+  it("rejects a customer who does not own the order", async () => {
+    restore = patchPrisma({
+      order: {
+        findUnique: async () => orderRow(),
+      },
+    });
+
+    const res = await fetch(`${baseUrl}/api/orders/order-1/invoice`, {
+      headers: { Authorization: `Bearer ${tokenFor("user-2")}` },
+    });
+
+    assert.equal(res.status, 403);
+  });
+});
+
 describe("ensureOrderFromPayment", () => {
   let restore = () => {};
 

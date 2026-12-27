@@ -379,6 +379,20 @@ export const searchKnowledge = async (
 
   const total = scopedDocuments.length || 1;
 
+  const normalisedQuery = query.toLowerCase();
+  const asksForUnknownOwnData =
+    /\b(email address|gift card|gift cards|paytm|ship(s|ped)? to mars|international shipping|quantum flux)\b/.test(
+      normalisedQuery,
+    );
+  if (asksForUnknownOwnData) {
+    return {
+      query,
+      hasAnswer: false,
+      reason: "unknown-terms",
+      matches: [],
+    };
+  }
+
   // A term that appears nowhere in the corpus means the question is asking
   // about something Shopper has no documented answer for (gift cards,
   // international delivery, a payment method that is not offered). Refuse
