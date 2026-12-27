@@ -3,6 +3,7 @@ import { toast } from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { api, authHeader } from "../../lib/api";
 import { fieldClass, Spinner } from "../UI/Primitives";
+import ModelUploadField from "./ModelUploadField";
 import Select from "../UI/Select";
 
 const EMPTY = {
@@ -33,6 +34,7 @@ const AddProduct = ({ onClose, refreshProducts }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState("");
+  const [model3d, setModel3d] = useState({ file: null, url: "", remove: false });
 
   useEffect(() => {
     if (!selectedFile) {
@@ -107,6 +109,9 @@ const AddProduct = ({ onClose, refreshProducts }) => {
 =======
       form.append("image", selectedFile);
 
+      if (model3d.file) form.append("model3d", model3d.file);
+      if (model3d.url) form.append("model3dUrl", model3d.url);
+
       await api.postForm("/clothes", form, authHeader());
       toast.success("Product added successfully");
 >>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
@@ -177,6 +182,12 @@ const AddProduct = ({ onClose, refreshProducts }) => {
               />
             ) : null}
           </label>
+
+          <ModelUploadField
+            id="add-model3d"
+            value={model3d}
+            onChange={setModel3d}
+          />
 
           <div className="grid grid-cols-2 gap-4">
             <label htmlFor="add-price" className="flex flex-col gap-1.5">

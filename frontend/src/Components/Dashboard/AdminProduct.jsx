@@ -1,5 +1,12 @@
 import { api, authHeader, handleAdminAuthFailure } from "../../lib/api";
-import { LoaderCircle, ShoppingBag, Edit3, Trash2, Plus } from "lucide-react";
+import {
+  Box,
+  LoaderCircle,
+  ShoppingBag,
+  Edit3,
+  Trash2,
+  Plus,
+} from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useEffect, useRef, useState } from "react";
 import AddProduct from "./AddProduct";
@@ -184,6 +191,11 @@ const AdminProduct = () => {
                         <span className="max-w-40 font-medium text-ink">
                           {elem.name}
                         </span>
+                        {elem.has3dModel ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-solid/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-text">
+                            <Box size={10} /> 3D
+                          </span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="px-5 py-4">

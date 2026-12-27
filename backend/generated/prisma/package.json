@@ -1,9 +1,5 @@
 {
-<<<<<<< HEAD
-  "name": "prisma-client-2ecf9ccffccb6b825fdba088b5d246980db5027f7dd6d9e408d5c9cc41c65e9b",
-=======
   "name": "prisma-client-e67b4488df9a8fe3b360b40d44c76fe75e76967514cf8cbabaeb9b073e66f9d5",
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
   "main": "index.js",
   "types": "index.d.ts",
   "browser": "default.js",

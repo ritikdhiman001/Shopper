@@ -4573,6 +4573,7 @@ export namespace Prisma {
     discountPrice: number | null
     description: string | null
     image: string | null
+    model3dUrl: string | null
     category: $Enums.Category | null
     createdAt: Date | null
   }
@@ -4584,6 +4585,7 @@ export namespace Prisma {
     discountPrice: number | null
     description: string | null
     image: string | null
+    model3dUrl: string | null
     category: $Enums.Category | null
     createdAt: Date | null
   }
@@ -4595,6 +4597,7 @@ export namespace Prisma {
     discountPrice: number
     description: number
     image: number
+    model3dUrl: number
     category: number
     sizes: number
     createdAt: number
@@ -4619,6 +4622,7 @@ export namespace Prisma {
     discountPrice?: true
     description?: true
     image?: true
+    model3dUrl?: true
     category?: true
     createdAt?: true
   }
@@ -4630,6 +4634,7 @@ export namespace Prisma {
     discountPrice?: true
     description?: true
     image?: true
+    model3dUrl?: true
     category?: true
     createdAt?: true
   }
@@ -4641,6 +4646,7 @@ export namespace Prisma {
     discountPrice?: true
     description?: true
     image?: true
+    model3dUrl?: true
     category?: true
     sizes?: true
     createdAt?: true
@@ -4740,6 +4746,7 @@ export namespace Prisma {
     discountPrice: number
     description: string
     image: string
+    model3dUrl: string | null
     category: $Enums.Category
     sizes: string[]
     createdAt: Date
@@ -4771,6 +4778,7 @@ export namespace Prisma {
     discountPrice?: boolean
     description?: boolean
     image?: boolean
+    model3dUrl?: boolean
     category?: boolean
     sizes?: boolean
     createdAt?: boolean
@@ -4785,6 +4793,7 @@ export namespace Prisma {
     discountPrice?: boolean
     description?: boolean
     image?: boolean
+    model3dUrl?: boolean
     category?: boolean
     sizes?: boolean
     createdAt?: boolean
@@ -4797,6 +4806,7 @@ export namespace Prisma {
     discountPrice?: boolean
     description?: boolean
     image?: boolean
+    model3dUrl?: boolean
     category?: boolean
     sizes?: boolean
     createdAt?: boolean
@@ -4809,14 +4819,12 @@ export namespace Prisma {
     discountPrice?: boolean
     description?: boolean
     image?: boolean
+    model3dUrl?: boolean
     category?: boolean
     sizes?: boolean
     createdAt?: boolean
   }
 
-<<<<<<< HEAD
-  export type ClothesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "price" | "discountPrice" | "description" | "image" | "category" | "sizes" | "createdAt", ExtArgs["result"]["clothes"]>
-=======
   export type ClothesOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "price" | "discountPrice" | "description" | "image" | "category" | "createdAt", ExtArgs["result"]["clothes"]>
   export type ClothesInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     reviews?: boolean | Clothes$reviewsArgs<ExtArgs>
@@ -4838,6 +4846,11 @@ export namespace Prisma {
       discountPrice: number
       description: string
       image: string
+      /**
+       * Optional 3D model (GLB/GLTF) used by the interactive product viewer.
+       * When it is empty the storefront keeps showing the product image.
+       */
+      model3dUrl: string | null
       category: $Enums.Category
       sizes: string[]
       createdAt: Date
@@ -5271,6 +5284,7 @@ export namespace Prisma {
     readonly discountPrice: FieldRef<"Clothes", 'Float'>
     readonly description: FieldRef<"Clothes", 'String'>
     readonly image: FieldRef<"Clothes", 'String'>
+    readonly model3dUrl: FieldRef<"Clothes", 'String'>
     readonly category: FieldRef<"Clothes", 'Category'>
     readonly sizes: FieldRef<"Clothes", 'String[]'>
     readonly createdAt: FieldRef<"Clothes", 'DateTime'>
@@ -17306,6 +17320,7 @@ export namespace Prisma {
     discountPrice: 'discountPrice',
     description: 'description',
     image: 'image',
+    model3dUrl: 'model3dUrl',
     category: 'category',
     sizes: 'sizes',
     createdAt: 'createdAt'
@@ -17892,6 +17907,7 @@ export namespace Prisma {
     discountPrice?: FloatFilter<"Clothes"> | number
     description?: StringFilter<"Clothes"> | string
     image?: StringFilter<"Clothes"> | string
+    model3dUrl?: StringNullableFilter<"Clothes"> | string | null
     category?: EnumCategoryFilter<"Clothes"> | $Enums.Category
     sizes?: StringNullableListFilter<"Clothes">
     createdAt?: DateTimeFilter<"Clothes"> | Date | string
@@ -17905,6 +17921,7 @@ export namespace Prisma {
     discountPrice?: SortOrder
     description?: SortOrder
     image?: SortOrder
+    model3dUrl?: SortOrderInput | SortOrder
     category?: SortOrder
     sizes?: SortOrder
     createdAt?: SortOrder
@@ -17921,6 +17938,7 @@ export namespace Prisma {
     discountPrice?: FloatFilter<"Clothes"> | number
     description?: StringFilter<"Clothes"> | string
     image?: StringFilter<"Clothes"> | string
+    model3dUrl?: StringNullableFilter<"Clothes"> | string | null
     category?: EnumCategoryFilter<"Clothes"> | $Enums.Category
     sizes?: StringNullableListFilter<"Clothes">
     createdAt?: DateTimeFilter<"Clothes"> | Date | string
@@ -17934,6 +17952,7 @@ export namespace Prisma {
     discountPrice?: SortOrder
     description?: SortOrder
     image?: SortOrder
+    model3dUrl?: SortOrderInput | SortOrder
     category?: SortOrder
     sizes?: SortOrder
     createdAt?: SortOrder
@@ -17954,6 +17973,7 @@ export namespace Prisma {
     discountPrice?: FloatWithAggregatesFilter<"Clothes"> | number
     description?: StringWithAggregatesFilter<"Clothes"> | string
     image?: StringWithAggregatesFilter<"Clothes"> | string
+    model3dUrl?: StringNullableWithAggregatesFilter<"Clothes"> | string | null
     category?: EnumCategoryWithAggregatesFilter<"Clothes"> | $Enums.Category
     sizes?: StringNullableListFilter<"Clothes">
     createdAt?: DateTimeWithAggregatesFilter<"Clothes"> | Date | string
@@ -19080,6 +19100,7 @@ export namespace Prisma {
     discountPrice: number
     description: string
     image: string
+    model3dUrl?: string | null
     category: $Enums.Category
     sizes?: ClothesCreatesizesInput | string[]
     createdAt?: Date | string
@@ -19093,6 +19114,7 @@ export namespace Prisma {
     discountPrice: number
     description: string
     image: string
+    model3dUrl?: string | null
     category: $Enums.Category
     sizes?: ClothesCreatesizesInput | string[]
     createdAt?: Date | string
@@ -19106,6 +19128,7 @@ export namespace Prisma {
     discountPrice?: FloatFieldUpdateOperationsInput | number
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
+    model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     sizes?: ClothesUpdatesizesInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -19119,6 +19142,7 @@ export namespace Prisma {
     discountPrice?: FloatFieldUpdateOperationsInput | number
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
+    model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     sizes?: ClothesUpdatesizesInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -19132,6 +19156,7 @@ export namespace Prisma {
     discountPrice: number
     description: string
     image: string
+    model3dUrl?: string | null
     category: $Enums.Category
     sizes?: ClothesCreatesizesInput | string[]
     createdAt?: Date | string
@@ -19144,6 +19169,7 @@ export namespace Prisma {
     discountPrice?: FloatFieldUpdateOperationsInput | number
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
+    model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     sizes?: ClothesUpdatesizesInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -19156,6 +19182,7 @@ export namespace Prisma {
     discountPrice?: FloatFieldUpdateOperationsInput | number
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
+    model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     sizes?: ClothesUpdatesizesInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -20474,6 +20501,7 @@ export namespace Prisma {
     discountPrice?: SortOrder
     description?: SortOrder
     image?: SortOrder
+    model3dUrl?: SortOrder
     category?: SortOrder
     sizes?: SortOrder
     createdAt?: SortOrder
@@ -20491,6 +20519,7 @@ export namespace Prisma {
     discountPrice?: SortOrder
     description?: SortOrder
     image?: SortOrder
+    model3dUrl?: SortOrder
     category?: SortOrder
     createdAt?: SortOrder
   }
@@ -20502,6 +20531,7 @@ export namespace Prisma {
     discountPrice?: SortOrder
     description?: SortOrder
     image?: SortOrder
+    model3dUrl?: SortOrder
     category?: SortOrder
     createdAt?: SortOrder
   }
@@ -22945,6 +22975,7 @@ export namespace Prisma {
     discountPrice: number
     description: string
     image: string
+    model3dUrl?: string | null
     category: $Enums.Category
     createdAt?: Date | string
   }
@@ -22956,6 +22987,7 @@ export namespace Prisma {
     discountPrice: number
     description: string
     image: string
+    model3dUrl?: string | null
     category: $Enums.Category
     createdAt?: Date | string
   }
@@ -23022,6 +23054,7 @@ export namespace Prisma {
     discountPrice?: FloatFieldUpdateOperationsInput | number
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
+    model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -23033,6 +23066,7 @@ export namespace Prisma {
     discountPrice?: FloatFieldUpdateOperationsInput | number
     description?: StringFieldUpdateOperationsInput | string
     image?: StringFieldUpdateOperationsInput | string
+    model3dUrl?: NullableStringFieldUpdateOperationsInput | string | null
     category?: EnumCategoryFieldUpdateOperationsInput | $Enums.Category
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

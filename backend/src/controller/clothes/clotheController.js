@@ -2,22 +2,9 @@ import prisma from "../../../PrismaClient.js";
 import { sendServerError } from "../../lib/errors.js";
 import { withRating, withRatings } from "../../lib/ratings.js";
 import cloudinary from "../../config/cloudinary.js";
+import { uploadModel, deleteModel } from "../../lib/modelStorage.js";
+import { validateModelUrl } from "../../lib/modelUploads.js";
 
-<<<<<<< HEAD
-const parseSizes = (sizes) => {
-  if (!sizes) return [];
-  if (Array.isArray(sizes)) return sizes;
-  if (typeof sizes === "string") {
-    try {
-      const parsed = JSON.parse(sizes);
-      if (Array.isArray(parsed)) return parsed;
-      return [parsed];
-    } catch {
-      return sizes.split(",").map((s) => s.trim()).filter(Boolean);
-    }
-  }
-  return [];
-=======
 const CATEGORIES = ["MEN", "WOMEN", "KIDS"];
 
 const isValidCategory = (value) => CATEGORIES.includes(String(value).toUpperCase());
@@ -37,6 +24,13 @@ const uploadImage = (file) =>
     stream.end(file.buffer);
   });
 
+/**
+ * Adds the `has3dModel` flag the storefront and the admin studio read to
+ * decide whether the 3D viewer is offered for a product.
+ */
+export const withModelFlag = (product) =>
+  product ? { ...product, has3dModel: Boolean(product.model3dUrl) } : product;
+
 export const validateProduct = ({ name, price, discountPrice, description, category }) => {
   if (!name || !String(name).trim()) return "Product name is required";
   if (!description || !String(description).trim())
@@ -54,14 +48,23 @@ export const validateProduct = ({ name, price, discountPrice, description, categ
     return "Discount price cannot be greater than the original price";
 
   return null;
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
 };
 
 export const addClothes = async (req, res) => {
   try {
-    const { name, price, discountPrice, description, category, sizes } = req.body;
+    const {
+      name,
+      price,
+      discountPrice,
+      description,
+      category,
+      model3dUrl,
+    } = req.body;
 
-    if (!req.file) {
+    const image = req.files?.image?.[0] || req.file;
+    const model = req.files?.model3d?.[0] || null;
+
+    if (!image) {
       return res.status(400).json({
         success: false,
         message: "Image is required",
@@ -79,28 +82,32 @@ export const addClothes = async (req, res) => {
       return res.status(400).json({ success: false, message: invalid });
     }
 
-    const uploadedImage = await uploadImage(req.file);
+    // A model may arrive as an uploaded file or as a link the admin typed
+    // in. The link is checked first so a mistyped URL never reaches storage.
+    const urlError = validateModelUrl(model3dUrl);
+    if (urlError) {
+      return res.status(400).json({ success: false, message: urlError });
+    }
+
+    const uploadedImage = await uploadImage(image);
+    const storedModel = model
+      ? await uploadModel(model)
+      : String(model3dUrl || "").trim() || null;
 
     const cloth = await prisma.clothes.create({
       data: {
         name: String(name).trim(),
         price: Number(price),
         discountPrice: Number(discountPrice),
-<<<<<<< HEAD
-        description,
-        image: result.secure_url,
-        category,
-        sizes: parseSizes(sizes),
-=======
         description: String(description).trim(),
         image: uploadedImage.secure_url,
+        model3dUrl: storedModel,
         category: String(category).toUpperCase(),
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
       },
     });
     res.status(201).json({
       success: true,
-      data: cloth,
+      data: withModelFlag(cloth),
     });
   } catch (error) {
     return sendServerError(res, error);
@@ -125,7 +132,7 @@ export const getClothes = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: await withRatings(clothes),
+      data: (await withRatings(clothes)).map(withModelFlag),
     });
   } catch (error) {
     return sendServerError(res, error);
@@ -149,7 +156,7 @@ export const getClothesById = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Cloth fetch Successfull",
-      data: await withRating(cloth),
+      data: withModelFlag(await withRating(cloth)),
     });
   } catch (error) {
     return sendServerError(res, error);
@@ -159,7 +166,15 @@ export const getClothesById = async (req, res) => {
 export const updateClothes = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, price, discountPrice, description, category, sizes } = req.body;
+    const {
+      name,
+      price,
+      discountPrice,
+      description,
+      category,
+      model3dUrl,
+      removeModel3d,
+    } = req.body;
 
     const existing = await prisma.clothes.findUnique({ where: { id } });
     if (!existing) {
@@ -169,30 +184,24 @@ export const updateClothes = async (req, res) => {
       });
     }
 
-<<<<<<< HEAD
-    const cloth = await prisma.clothes.update({
-      where: { id },
-      data: {
-        name,
-        price: Number(price),
-        discountPrice: Number(discountPrice),
-        description,
-        category,
-        ...(sizes !== undefined && { sizes: parseSizes(sizes) }),
-        ...(imageUrl && { image: imageUrl }),
-      },
-=======
     const invalid = validateProduct({
       name,
       price,
       discountPrice,
       description,
       category,
->>>>>>> 6ac5c0d8a112fb005a62e3e151260f0f78067261
     });
     if (invalid) {
       return res.status(400).json({ success: false, message: invalid });
     }
+
+    const urlError = validateModelUrl(model3dUrl);
+    if (urlError) {
+      return res.status(400).json({ success: false, message: urlError });
+    }
+
+    const image = req.files?.image?.[0] || req.file || null;
+    const model = req.files?.model3d?.[0] || null;
 
     const data = {
       name: String(name).trim(),
@@ -202,17 +211,38 @@ export const updateClothes = async (req, res) => {
       category: String(category).toUpperCase(),
     };
 
-    if (req.file) {
-      const uploadedImage = await uploadImage(req.file);
+    if (image) {
+      const uploadedImage = await uploadImage(image);
       data.image = uploadedImage.secure_url;
+    }
+
+    // The model is optional, so the product keeps its current one unless a
+    // new file is uploaded, a new link is given, or it is explicitly
+    // removed.
+    if (model) {
+      data.model3dUrl = await uploadModel(model);
+    } else if (String(model3dUrl || "").trim()) {
+      data.model3dUrl = String(model3dUrl).trim();
+    } else if (String(removeModel3d || "").toLowerCase() === "true") {
+      data.model3dUrl = null;
     }
 
     const cloth = await prisma.clothes.update({ where: { id }, data });
 
+    // The old file is only removed once the product record is updated, so a
+    // failed update never leaves the product without a model.
+    if (
+      data.model3dUrl === null &&
+      existing.model3dUrl &&
+      existing.model3dUrl !== data.model3dUrl
+    ) {
+      await deleteModel(existing.model3dUrl);
+    }
+
     res.status(200).json({
       success: true,
       message: "Product updated successfully",
-      data: cloth,
+      data: withModelFlag(cloth),
     });
   } catch (error) {
     return sendServerError(res, error);
